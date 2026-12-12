@@ -1,10 +1,11 @@
 fastapi==0.141.1
 uvicorn[standard]==0.52.1
 pydantic==2.13.4
-numpy==2.5.1
+# Figé à 2.3.5 : paddlex 3.7.x (requis par paddleocr 3.7.0) impose numpy>=1.24,<2.4
+numpy==2.3.5
 tabpfn==8.2.0
 # Figé à 1.9.0 : scikit-learn>=1.10 retire sklearn.utils._dataframe.is_pandas_df utilisé par tabpfn 8.2.0
-scikit-learn==1.9.0 
+scikit-learn==1.9.0
 httpx==0.28.1
 
 # OCR local (Partie C — pipeline scan document, voir README.md et main.py)
