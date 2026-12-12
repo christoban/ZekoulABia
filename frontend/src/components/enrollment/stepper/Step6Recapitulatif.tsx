@@ -253,7 +253,7 @@ export default function Step6Recapitulatif({
               display: 'inline-flex',
               alignItems: 'center',
               gap: 8,
-              boxShadow: '0 2px 8px rgba(180,83,42,0.3)',
+              boxShadow: '0 2px 8px rgba(5, 150, 105,0.3)',
             }}
           >
             {loading ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle2 size={15} />}

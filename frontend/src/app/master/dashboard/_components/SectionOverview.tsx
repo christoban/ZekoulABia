@@ -188,7 +188,7 @@ const btnPrimary: React.CSSProperties = {
   padding: '9px 16px', borderRadius: 9, fontSize: 13, fontWeight: 800,
   background: 'linear-gradient(135deg,var(--primary),var(--primary-hover))', color: 'white',
   border: 'none', cursor: 'pointer', fontFamily: 'inherit', minHeight: 38,
-  boxShadow: '0 2px 8px rgba(142,42,58,0.18)', display: 'inline-flex', alignItems: 'center', gap: 6
+  boxShadow: '0 2px 8px rgba(5, 150, 105,0.18)', display: 'inline-flex', alignItems: 'center', gap: 6
 }
 const btnSecondarySmall: React.CSSProperties = {
   padding: '4px 10px', borderRadius: 6, fontSize: 12, fontWeight: 800,

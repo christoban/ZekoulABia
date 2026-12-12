@@ -418,7 +418,7 @@ export default function SectionAdmissions({ schoolInfo }: { schoolInfo?: { id?: 
             border: 'none',
             cursor: saving ? 'wait' : 'pointer',
             opacity: saving ? 0.7 : 1,
-            boxShadow: '0 2px 6px rgba(180,83,42,0.25)',
+            boxShadow: '0 2px 6px rgba(5, 150, 105,0.25)',
           }}
         >
           <Save size={16} />

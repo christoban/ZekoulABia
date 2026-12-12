@@ -49,7 +49,7 @@ function DisciplineStudentPicker({
     <div>
       <label style={labelSt}>{t('form_fields.student_label')}</label>
       {selectedStudent ? (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', background: 'var(--green-light)', borderRadius: 8, border: '1px solid rgba(142,42,58,0.3)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', background: 'var(--green-light)', borderRadius: 8, border: '1px solid rgba(5, 150, 105,0.3)' }}>
           <span style={{ fontWeight: 700, color: 'var(--green)', flex: 1, display: 'flex', alignItems: 'center', gap: 5, fontSize: 13 }}>
             <Check size={14} strokeWidth={2} /> {selectedStudent.firstName} {selectedStudent.lastName}
           </span>

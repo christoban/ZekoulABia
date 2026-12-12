@@ -207,22 +207,27 @@ export function registerUserRoutes(app: Application, prismaParam: typeof prisma 
       ? 'ZekoulABia Master — Réinitialisation de votre mot de passe temporaire'
       : 'ZekoulABia Master — Invitation à rejoindre le Hub de Contrôle';
     const html = `
-      <div style="font-family: sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; border: 1px solid #e5d8cc; border-radius: 12px; background: #fbf7f2; color: #2a1a15;">
-        <h2 style="margin-top: 0; color: #3a2419;">${isReset ? 'Nouveau mot de passe temporaire Master' : 'Bienvenue dans l’équipe Master ZekoulABia'}</h2>
-        <p>Bonjour <strong>${recipientName}</strong>,</p>
-        <p>${
-          isReset
-            ? 'Votre mot de passe d’accès au Hub de Contrôle Master ZekoulABia a été réinitialisé par le Super Administrateur.'
-            : `Un compte opérateur Master (rôle : <strong>${role}</strong>) vient d’être créé pour vous sur ZekoulABia.`
-        }</p>
-        <div style="background: #ffffff; border: 1px solid #e5d8cc; border-radius: 8px; padding: 16px; margin: 16px 0;">
-          <p style="margin: 0 0 8px 0;"><strong>Identifiant (Email) :</strong> ${recipientEmail}</p>
-          <p style="margin: 0;"><strong>Mot de passe temporaire :</strong> <code style="font-size: 15px; font-weight: bold; background: #f4ece3; padding: 3px 8px; border-radius: 4px;">${temporaryPassword}</code></p>
+      <div style="font-family: sans-serif; max-width: 560px; margin: 0 auto; border: 1px solid #DDD7C7; border-radius: 12px; overflow: hidden; background: #F6F3EC; color: #142419;">
+        <div style="background: #1A2D1F; border-bottom: 3px solid #059669; padding: 18px 24px;">
+          <div style="font-size: 20px; font-weight: 800; color: #F6F3EC; letter-spacing: -0.01em;">Zekoul<span style="color: #34D399;">ABia</span> <span style="font-size: 12px; font-weight: 600; color: #F4C475; margin-left: 6px;">Master</span></div>
         </div>
-        <p style="margin: 20px 0;">
-          <a href="${loginUrl}" style="display: inline-block; background: #b4532a; color: #ffffff; text-decoration: none; font-weight: bold; padding: 10px 18px; border-radius: 8px;">Se connecter au portail Master</a>
-        </p>
-        <p style="font-size: 12px; color: #76645d;">Lien direct : <a href="${loginUrl}">${loginUrl}</a><br/>Lors de votre connexion, un code de sécurité (OTP) vous sera envoyé sur cette adresse email.</p>
+        <div style="padding: 24px;">
+          <h2 style="margin-top: 0; color: #1A2D1F;">${isReset ? 'Nouveau mot de passe temporaire Master' : 'Bienvenue dans l’équipe Master ZekoulABia'}</h2>
+          <p>Bonjour <strong>${recipientName}</strong>,</p>
+          <p>${
+            isReset
+              ? 'Votre mot de passe d’accès au Hub de Contrôle Master ZekoulABia a été réinitialisé par le Super Administrateur.'
+              : `Un compte opérateur Master (rôle : <strong>${role}</strong>) vient d’être créé pour vous sur ZekoulABia.`
+          }</p>
+          <div style="background: #FFFFFF; border: 1px solid #DDD7C7; border-radius: 8px; padding: 16px; margin: 16px 0;">
+            <p style="margin: 0 0 8px 0;"><strong>Identifiant (Email) :</strong> ${recipientEmail}</p>
+            <p style="margin: 0;"><strong>Mot de passe temporaire :</strong> <code style="font-size: 15px; font-weight: bold; background: #ECE7DA; color: #142419; padding: 3px 8px; border-radius: 4px;">${temporaryPassword}</code></p>
+          </div>
+          <p style="margin: 20px 0;">
+            <a href="${loginUrl}" style="display: inline-block; background: #059669; color: #FFFFFF; text-decoration: none; font-weight: bold; padding: 11px 20px; border-radius: 8px;">Se connecter au portail Master</a>
+          </p>
+          <p style="font-size: 12px; color: #4A5F51;">Lien direct : <a href="${loginUrl}" style="color: #059669;">${loginUrl}</a><br/>Lors de votre connexion, un code de sécurité (OTP) vous sera envoyé sur cette adresse email.</p>
+        </div>
       </div>
     `;
     const result = await sendTransactionalEmail({

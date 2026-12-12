@@ -334,7 +334,7 @@ export const ONBOARDING_STYLES = {
   } as React.CSSProperties,
   bubble: {
     background: 'var(--green-light)',
-    border: '1.5px solid rgba(142,42,58,0.18)',
+    border: '1.5px solid rgba(5, 150, 105,0.18)',
     borderRadius: 14,
     padding: '14px 16px',
     fontSize: 15,

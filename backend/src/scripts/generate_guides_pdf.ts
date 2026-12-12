@@ -4,15 +4,15 @@ import PDFDocument from 'pdfkit';
 
 type PdfDoc = InstanceType<typeof PDFDocument>;
 
-// Couleurs professionnelles
-const C_PRIMARY = '#B4532A'; // Terracotta ZekoulABia
-const C_DARK = '#2A1A15';
-const C_GRAY = '#5C4B44';
-const C_LIGHT_GRAY = '#F4ECE3';
-const C_BORDER = '#E5D8CC';
+// Couleurs professionnelles (Charte officielle ZekoulABia — Forêt & Émeraude)
+const C_PRIMARY = '#059669'; // Émeraude ZekoulABia
+const C_DARK = '#1A2D1F';    // Vert Forêt profond
+const C_GRAY = '#4A5F51';
+const C_LIGHT_GRAY = '#ECE7DA';
+const C_BORDER = '#DDD7C7';
 const C_BLUE = '#1D4ED8';
-const C_GREEN = '#2F8F5B';
-const C_BG_CODE = '#F8F6F2';
+const C_GREEN = '#16A34A';
+const C_BG_CODE = '#F6F3EC';
 
 function createBasePdf(outputPath: string, title: string, subtitle: string) {
   const doc = new PDFDocument({
@@ -318,13 +318,13 @@ export async function generateFrontendPdf(destPath: string) {
   addTable(doc,
     ['Variable CSS', 'Rôle dans l\'application', 'Valeur actuelle'],
     [
-      ['--primary', 'Couleur principale (boutons, actions, liens)', '#B4532A (Terracotta)'],
-      ['--sidebar-bg', 'Fond de la barre latérale gauche', '#3A2419 (Cacao)'],
-      ['--accent', 'Couleur d\'accentuation et éléments actifs', '#E3B04B (Or)'],
+      ['--primary', 'Couleur principale (boutons, actions, liens)', '#059669 (Émeraude)'],
+      ['--sidebar-bg', 'Fond de la barre latérale gauche', '#1A2D1F (Vert Forêt)'],
+      ['--accent', 'Couleur d\'accentuation et éléments actifs', '#E5A93C (Or Soleil)'],
       ['--surface', 'Fond des cartes et tableaux', '#FFFFFF (Blanc)'],
-      ['--bg', 'Fond général de l\'application', '#FBF7F2 (Crème)'],
-      ['--green', 'Statuts validés, succès, reçus soldés', '#2F8F5B (Vert)'],
-      ['--red', 'Alertes critiques, factures impayées', '#D9481F (Rouge)'],
+      ['--bg', 'Fond général de l\'application', '#F6F3EC (Crème Ivoire)'],
+      ['--green', 'Statuts validés, succès, reçus soldés', '#16A34A (Vert)'],
+      ['--red', 'Alertes critiques, factures impayées', '#DC2626 (Rouge)'],
       ['--amber', 'Alertes moyennes, paiements en attente', '#D97706 (Ambre)'],
     ],
     [105, 235, 165]
@@ -332,7 +332,7 @@ export async function generateFrontendPdf(destPath: string) {
 
   addSubTitle(doc, 'Exemple : Passer toute l\'application en Bleu en 1 seconde :');
   addCodeBlock(doc, `/* Dans frontend/src/app/globals.css (ligne 45) */
---primary: #2563EB;        /* Ancien : #B4532A */
+--primary: #2563EB;        /* Ancien : #059669 */
 --primary-hover: #1D4ED8;`, 'CSS');
 
   addSectionTitle(doc, '3. Modifier les Textes et Libellés (i18n)');

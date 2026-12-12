@@ -172,7 +172,7 @@ export default function SectionBulletinValidation({ onToast }: Props) {
                 <div className="pt-1">
                   {s.status === 'SUBMITTED' && (
                     <button
-                      style={{ width: '100%', minHeight: 38, borderRadius: 7, fontSize: 12.5, fontWeight: 700, background: 'var(--green-light)', color: 'var(--green)', border: '1px solid rgba(142,42,58,0.25)', cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+                      style={{ width: '100%', minHeight: 38, borderRadius: 7, fontSize: 12.5, fontWeight: 700, background: 'var(--green-light)', color: 'var(--green)', border: '1px solid rgba(5, 150, 105,0.25)', cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
                       onClick={() => handleValidate(s.id)}
                       disabled={isLoading}>
                       {isLoading ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle2 size={14} />}

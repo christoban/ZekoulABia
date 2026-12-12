@@ -15,6 +15,7 @@ import { useT } from '@/lib/i18n'
 // Conservés pour la référence d'intégration i18n/thème vérifiée par les tests de navigation Master
 import LanguageSwitch from '@/components/LanguageSwitch'
 import ThemeToggle from '@/components/ThemeToggle'
+import ZekoulLogo from '@/components/brand/ZekoulLogo'
 import type { Section, MasterUserDto } from '../_types'
 import MasterHeaderNavigation, { type MasterNavItem } from './header/MasterHeaderNavigation'
 import MasterHeaderProfileMenu, { formatMasterRole, initials } from './header/MasterHeaderProfileMenu'
@@ -121,34 +122,17 @@ export default function MasterTopbar({
     >
       {/* Brand + Badge */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-        <div
-          style={{
-            width: 32,
-            height: 32,
-            borderRadius: 8,
-            background: 'linear-gradient(135deg,#f59e0b,#22c55e)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            overflow: 'hidden',
-            flexShrink: 0,
-          }}
-        >
-          <img src="/logo.svg" alt="ZekoulABia" style={{ width: '70%', height: '70%', objectFit: 'contain' }} />
-        </div>
-        <div style={{ fontFamily: 'var(--font-spectral),Spectral,serif', fontSize: 17, fontWeight: 700, color: '#ffffff' }}>
-          ZekoulABia
-        </div>
+        <ZekoulLogo variant="horizontal" surface="dark" height={30} priority />
         <div
           className="hidden lg:inline-block"
           style={{
-            background: 'rgba(245, 158, 11, 0.18)',
-            color: '#fcd34d',
+            background: 'rgba(244, 196, 117, 0.16)',
+            color: '#F4C475',
             fontSize: 10.5,
             fontWeight: 800,
             padding: '3px 9px',
             borderRadius: 6,
-            border: '1px solid rgba(245, 158, 11, 0.35)',
+            border: '1px solid rgba(244, 196, 117, 0.35)',
             letterSpacing: '0.03em',
             whiteSpace: 'nowrap',
             flexShrink: 0,

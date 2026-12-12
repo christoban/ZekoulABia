@@ -144,7 +144,7 @@ export default function LandingHeroSection({ hero, stats, onOpenDemo }: LandingH
               style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 24 }}>
               <motion.button onClick={onOpenDemo}
                 style={{ ...btnPrimary, fontSize: 13, padding: '9px 20px', display: 'inline-flex', alignItems: 'center', gap: 6 }}
-                whileHover={{ scale: 1.03, boxShadow: '0 4px 14px rgba(142,42,58,0.3)' }}
+                whileHover={{ scale: 1.03, boxShadow: '0 4px 14px rgba(5, 150, 105,0.3)' }}
                 whileTap={{ scale: 0.98 }}
                 transition={{ type: 'spring', stiffness: 350, damping: 20 }}
               ><GraduationCap size={14} strokeWidth={2} />{hero.cta1}</motion.button>

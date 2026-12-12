@@ -63,7 +63,7 @@ export default function ReferentielsSummaryHeader({ summary, onCreate, onCreateU
                 background: 'linear-gradient(135deg,var(--primary),var(--primary-hover))', color: 'white', border: 'none', borderRadius: 9,
                 padding: '9px 16px', fontSize: 13, fontWeight: 800, cursor: 'pointer', minHeight: 38,
                 display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: 'inherit',
-                boxShadow: '0 2px 8px rgba(142,42,58,0.18)',
+                boxShadow: '0 2px 8px rgba(5, 150, 105,0.18)',
               }}
             >
               <Plus size={15} />

@@ -19,7 +19,7 @@ export function OnboardingInvalidScreen({ loadState, errorMsg }: { loadState: 'i
   const info = {
     invalid: { icon: Lock, title: t('phase1.invite.invalid.title'), color: 'var(--red)', bg: 'var(--red-light)', border: 'rgba(220,38,38,0.2)' },
     expired: { icon: AlarmClock, title: t('phase1.invite.expired.title'), color: 'var(--amber)', bg: 'var(--amber-light)', border: 'rgba(217,119,6,0.2)' },
-    used: { icon: CheckCircle2, title: t('phase1.invite.used.title'), color: 'var(--green)', bg: 'var(--green-light)', border: 'rgba(142,42,58,0.2)' },
+    used: { icon: CheckCircle2, title: t('phase1.invite.used.title'), color: 'var(--green)', bg: 'var(--green-light)', border: 'rgba(5, 150, 105,0.2)' },
   }[loadState]
   const InfoIcon = info.icon
 
@@ -58,7 +58,7 @@ export function OnboardingDoneScreen({
       <div style={{ fontFamily: 'var(--font-spectral),Spectral,serif', fontSize: 30, fontWeight: 700, color: 'var(--text)', marginBottom: 10 }}>
         {t('phase1.done.title')}
       </div>
-      <div style={{ padding: '16px 20px', background: 'var(--green-light)', border: '1.5px solid rgba(142,42,58,0.2)', borderRadius: 12, marginBottom: 20, fontSize: 15, fontWeight: 600, color: 'var(--green)', lineHeight: 1.8, display: 'flex', alignItems: 'flex-start', gap: 6, textAlign: 'left' }}>
+      <div style={{ padding: '16px 20px', background: 'var(--green-light)', border: '1.5px solid rgba(5, 150, 105,0.2)', borderRadius: 12, marginBottom: 20, fontSize: 15, fontWeight: 600, color: 'var(--green)', lineHeight: 1.8, display: 'flex', alignItems: 'flex-start', gap: 6, textAlign: 'left' }}>
         <CheckCircle2 size={17} strokeWidth={2} style={{ flexShrink: 0, marginTop: 2 }} />
         <span>
           <strong>{schoolName}</strong> {t('phase1.done.pendingMsg')}
@@ -104,7 +104,7 @@ export function OnboardingDoneScreen({
             fontWeight: 700,
             fontSize: 16,
             textDecoration: 'none',
-            boxShadow: '0 4px 12px rgba(142,42,58,0.25)',
+            boxShadow: '0 4px 12px rgba(5, 150, 105,0.25)',
           }}
         >
           {t('phase1.done.loginCta')} →

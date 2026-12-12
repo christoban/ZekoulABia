@@ -1,6 +1,7 @@
 'use client'
 
 import { useT } from '@/lib/i18n'
+import ZekoulLogo from '@/components/brand/ZekoulLogo'
 import { STEPPER_LABELS } from './_helpers/constants'
 import { useOnboardingWizard } from './_helpers/useOnboardingWizard'
 import { Alert } from './_components/OnboardingPrimitives'
@@ -116,7 +117,7 @@ export default function OnboardingPage() {
         }
         .edu-step.s-done:not(:last-child)::after,
         .edu-step.s-active:not(:last-child)::after { background: var(--primary); }
-        .edu-field:focus { border-color: var(--primary) !important; background: #f0ece6 !important; box-shadow: 0 0 0 3px rgba(142,42,58,0.08); }
+        .edu-field:focus { border-color: var(--primary) !important; background: #f0ece6 !important; box-shadow: 0 0 0 3px rgba(5, 150, 105,0.08); }
         @keyframes edu-spin { to { transform: rotate(360deg); } }
         @keyframes edu-fadeUp { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
         @keyframes edu-fadeDown { from { opacity:0; transform:translateY(-12px); } to { opacity:1; transform:translateY(0); } }
@@ -132,14 +133,9 @@ export default function OnboardingPage() {
         <div className="deco-band" style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10, height: 5 }} />
 
         <header style={{ position: 'absolute', top: 5, left: 0, right: 0, zIndex: 10, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 24px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div style={{ width: 38, height: 38, borderRadius: 10, background: 'linear-gradient(135deg,var(--primary),var(--accent))', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 10px rgba(180,83,42,0.22)', overflow: 'hidden' }}>
-              <img src="/logo.svg" alt="ZekoulABia" style={{ width: '65%', height: '65%', objectFit: 'contain' }} />
-            </div>
-            <div>
-              <span style={{ fontFamily: 'var(--font-spectral),Spectral,serif', fontSize: 20, fontWeight: 700, color: 'var(--text)' }}>ZekoulABia</span>
-              <span style={{ display: 'block', fontSize: 11, color: 'var(--text-muted)', fontWeight: 600 }}>{t('phase1.leftPanel.brandTagline')}</span>
-            </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <ZekoulLogo variant="horizontal" surface="auto" height={32} priority />
+            <span style={{ display: 'block', fontSize: 11, color: 'var(--text-muted)', fontWeight: 600 }}>{t('phase1.leftPanel.brandTagline')}</span>
           </div>
 
           <div role="group" aria-label="Language / Langue" style={{ display: 'flex', gap: 4 }}>
@@ -162,7 +158,7 @@ export default function OnboardingPage() {
           </div>
         </header>
 
-        <main style={{ position: 'relative', zIndex: 1, maxWidth: 680, width: 'calc(100% - 32px)', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 16, padding: '32px 28px', boxShadow: '0 10px 40px rgba(58, 36, 25, 0.10)' }}>
+        <main style={{ position: 'relative', zIndex: 1, maxWidth: 680, width: 'calc(100% - 32px)', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 16, padding: '32px 28px', boxShadow: '0 10px 40px rgba(26, 45, 31, 0.10)' }}>
           {content}
         </main>
       </div>

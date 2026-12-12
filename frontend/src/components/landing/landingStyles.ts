@@ -33,7 +33,7 @@ export const btnPrimary: CSSProperties = {
   borderRadius: 8,
   border: 'none',
   cursor: 'pointer',
-  boxShadow: '0 2px 8px rgba(142,42,58,0.18)',
+  boxShadow: '0 2px 8px rgba(5, 150, 105,0.18)',
   fontFamily: 'inherit',
   transition: 'all 150ms',
   display: 'inline-block',

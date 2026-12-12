@@ -250,7 +250,7 @@ export default function PresenceModePanels({
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 8,
-                  boxShadow: '0 2px 6px rgba(180, 83, 42, 0.25)',
+                  boxShadow: '0 2px 6px rgba(5, 150, 105, 0.25)',
                 }}
               >
                 {submitting ? <Loader2 size={15} className="animate-spin" /> : <UserCheck size={16} />}

@@ -30,7 +30,7 @@ export default function OnboardingStep3({ w }: { w: WizardState }) {
 
       {/* Q4 — Template détecté */}
       {w.template && !w.template.isComplexe && (
-        <div style={{ padding: '14px 16px', background: 'rgba(5,150,105,0.06)', border: '1.5px solid rgba(142,42,58,0.2)', borderRadius: 12, marginBottom: 16 }}>
+        <div style={{ padding: '14px 16px', background: 'rgba(5,150,105,0.06)', border: '1.5px solid rgba(5, 150, 105,0.2)', borderRadius: 12, marginBottom: 16 }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text2)', marginBottom: 4 }}>{t('phase1.step3.templateDetected.title')}</div>
           <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--green2)' }}>{templateDisplayName(w.template, w.currentLang === 'en' ? 'en' : 'fr')}</div>
           <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 4 }}>{t('phase1.step3.templateDetected.hint')}</div>

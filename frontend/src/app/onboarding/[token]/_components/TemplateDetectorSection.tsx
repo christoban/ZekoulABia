@@ -35,7 +35,7 @@ export default function TemplateDetectorSection({
     <>
       {/* Template détecté */}
       {template && (
-        <div style={{ padding: '12px 14px', background: 'rgba(5,150,105,0.06)', border: '1.5px solid rgba(142,42,58,0.2)', borderRadius: 12, marginBottom: 12 }}>
+        <div style={{ padding: '12px 14px', background: 'rgba(5,150,105,0.06)', border: '1.5px solid rgba(5, 150, 105,0.2)', borderRadius: 12, marginBottom: 12 }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text2)', marginBottom: 4 }}>{t('phase1.step1.templateDetected.title')}</div>
           <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--green2)' }}>{templateDisplayName(template, currentLang === 'en' ? 'en' : 'fr')}</div>
 
@@ -58,7 +58,7 @@ export default function TemplateDetectorSection({
                         padding: '8px 10px',
                         border: `2px solid ${active ? 'var(--primary)' : 'var(--border2)'}`,
                         borderRadius: 10,
-                        background: active ? 'rgba(180,83,42,0.07)' : 'white',
+                        background: active ? 'rgba(5, 150, 105,0.07)' : 'white',
                         cursor: 'pointer',
                         fontFamily: 'inherit',
                         fontSize: 13,
@@ -98,7 +98,7 @@ export default function TemplateDetectorSection({
                         padding: '8px 10px',
                         border: `2px solid ${active ? 'var(--primary)' : 'var(--border2)'}`,
                         borderRadius: 10,
-                        background: active ? 'rgba(180,83,42,0.07)' : 'white',
+                        background: active ? 'rgba(5, 150, 105,0.07)' : 'white',
                         cursor: 'pointer',
                         fontFamily: 'inherit',
                         fontSize: 13,
@@ -136,7 +136,7 @@ export default function TemplateDetectorSection({
                     padding: '8px 10px',
                     border: `2px solid ${active ? 'var(--primary)' : 'var(--border2)'}`,
                     borderRadius: 10,
-                    background: active ? 'rgba(180,83,42,0.07)' : 'white',
+                    background: active ? 'rgba(5, 150, 105,0.07)' : 'white',
                     cursor: 'pointer',
                     fontFamily: 'inherit',
                     fontSize: 13,

@@ -44,7 +44,7 @@ const inpStyle: React.CSSProperties = {
 const btnGreenStyle: React.CSSProperties = {
   padding: '9px 16px', background: 'linear-gradient(135deg,var(--primary),var(--primary-hover))', color: 'white',
   border: 'none', borderRadius: 9, fontSize: 13, fontWeight: 800, cursor: 'pointer',
-  fontFamily: 'inherit', boxShadow: '0 2px 8px rgba(142,42,58,0.18)',
+  fontFamily: 'inherit', boxShadow: '0 2px 8px rgba(5, 150, 105,0.18)',
 }
 const btnGrayStyle: React.CSSProperties = {
   padding: '9px 14px', background: 'var(--surface)', color: 'var(--text2)', border: '1px solid var(--border2)',
@@ -222,7 +222,7 @@ export default function LogsSecurityTab({ mfaEnabled, onChangePwd, onMfaChange }
             <Smartphone size={17} />
             <span style={{ fontSize: 14, fontWeight: 800, color: 'var(--text)' }}>Authentification à deux facteurs (MFA)</span>
           </div>
-          <span style={{ padding: '3px 10px', borderRadius: 12, fontSize: 11, fontWeight: 800, background: mfaEnabled ? 'rgba(142,42,58,0.1)' : 'rgba(220,38,38,0.08)', color: mfaEnabled ? 'var(--primary)' : '#dc2626', border: `1px solid ${mfaEnabled ? 'rgba(142,42,58,0.25)' : 'rgba(220,38,38,0.2)'}`, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+          <span style={{ padding: '3px 10px', borderRadius: 12, fontSize: 11, fontWeight: 800, background: mfaEnabled ? 'rgba(5, 150, 105,0.1)' : 'rgba(220,38,38,0.08)', color: mfaEnabled ? 'var(--primary)' : '#dc2626', border: `1px solid ${mfaEnabled ? 'rgba(5, 150, 105,0.25)' : 'rgba(220,38,38,0.2)'}`, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
             {mfaEnabled ? <><CheckCircle2 size={14} /> Actif</> : <><XCircle size={14} /> Inactif</>}
           </span>
         </div>

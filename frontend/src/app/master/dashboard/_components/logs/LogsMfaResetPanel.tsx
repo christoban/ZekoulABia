@@ -61,7 +61,7 @@ export default function LogsMfaResetPanel() {
           </div>
         )}
         {done && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '9px 12px', background: 'var(--green-light)', border: '1px solid rgba(142,42,58,0.2)', borderRadius: 8, fontSize: 12, color: 'var(--primary)', fontWeight: 600, marginBottom: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '9px 12px', background: 'var(--green-light)', border: '1px solid rgba(5, 150, 105,0.2)', borderRadius: 8, fontSize: 12, color: 'var(--primary)', fontWeight: 600, marginBottom: 12 }}>
             <CheckCircle2 size={16} /> MFA réinitialisé — le compte devra le reconfigurer à sa prochaine connexion.
           </div>
         )}

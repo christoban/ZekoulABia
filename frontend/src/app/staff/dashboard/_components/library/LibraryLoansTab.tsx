@@ -86,7 +86,7 @@ export default function LibraryLoansTab({
                   {(l.status === 'ACTIVE' || l.status === 'OVERDUE') && (
                     <div className="flex items-center gap-2 pt-1">
                       <button
-                        style={{ padding: '6px 12px', borderRadius: 8, fontSize: 12, fontWeight: 600, background: 'var(--green-light)', color: 'var(--green)', border: '1px solid rgba(142,42,58,0.25)', cursor: 'pointer', fontFamily: 'inherit' }}
+                        style={{ padding: '6px 12px', borderRadius: 8, fontSize: 12, fontWeight: 600, background: 'var(--green-light)', color: 'var(--green)', border: '1px solid rgba(5, 150, 105,0.25)', cursor: 'pointer', fontFamily: 'inherit' }}
                         className="flex-1 min-h-[38px] flex items-center justify-center font-bold"
                         onClick={() => onReturnLoan(l.id, l.book.title)}
                         disabled={returningId === l.id}
@@ -147,7 +147,7 @@ export default function LibraryLoansTab({
                         {(l.status === 'ACTIVE' || l.status === 'OVERDUE') && (
                           <>
                             <button
-                              style={{ padding: '4px 9px', borderRadius: 6, fontSize: 11.5, fontWeight: 600, background: 'var(--green-light)', color: 'var(--green)', border: '1px solid rgba(142,42,58,0.25)', cursor: 'pointer', fontFamily: 'inherit', marginRight: 5 }}
+                              style={{ padding: '4px 9px', borderRadius: 6, fontSize: 11.5, fontWeight: 600, background: 'var(--green-light)', color: 'var(--green)', border: '1px solid rgba(5, 150, 105,0.25)', cursor: 'pointer', fontFamily: 'inherit', marginRight: 5 }}
                               onClick={() => onReturnLoan(l.id, l.book.title)}
                               disabled={returningId === l.id}
                             >

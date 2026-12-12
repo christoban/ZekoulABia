@@ -25,23 +25,23 @@ const shell = (title: string, subtitle: string, body: string) => {
       <meta name="viewport" content="width=device-width,initial-scale=1" />
       <title>${title}</title>
     </head>
-    <body style="margin:0;background:#f6f8fb;font-family:Segoe UI,Arial,sans-serif;color:#1f2937;">
+    <body style="margin:0;background:#F6F3EC;font-family:Segoe UI,Arial,sans-serif;color:#142419;">
       <table width="100%" cellpadding="0" cellspacing="0" style="padding:24px 12px;">
         <tr>
           <td align="center">
-            <table width="640" cellpadding="0" cellspacing="0" style="max-width:640px;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e5e7eb;">
+            <table width="640" cellpadding="0" cellspacing="0" style="max-width:640px;background:#FFFFFF;border-radius:12px;overflow:hidden;border:1px solid #DDD7C7;">
               <tr>
-                <td style="background:#0f766e;color:#ffffff;padding:20px 24px;">
-                  <div style="font-size:22px;font-weight:700;">ZEKOULABIA</div>
-                  <div style="font-size:14px;opacity:0.9;">${subtitle}</div>
+                <td style="background:#1A2D1F;border-bottom:3px solid #059669;color:#F6F3EC;padding:20px 24px;">
+                  <div style="font-size:22px;font-weight:800;letter-spacing:-0.01em;">Zekoul<span style="color:#34D399;">ABia</span></div>
+                  <div style="font-size:14px;color:#B0C4B5;margin-top:2px;">${subtitle}</div>
                 </td>
               </tr>
               <tr>
                 <td style="padding:24px;line-height:1.6;font-size:15px;">${body}</td>
               </tr>
               <tr>
-                <td style="padding:16px 24px;background:#f9fafb;color:#6b7280;font-size:12px;">
-                  Message automatique ZEKOULABIA. Merci de ne pas repondre a cet email.
+                <td style="padding:16px 24px;background:#F6F3EC;color:#4A5F51;font-size:12px;border-top:1px solid #DDD7C7;">
+                  Message automatique ZekoulABia. Merci de ne pas repondre a cet email.
                 </td>
               </tr>
             </table>

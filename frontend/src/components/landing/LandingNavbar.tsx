@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { ArrowRight, Menu, X } from 'lucide-react'
 import LanguageSwitch from '@/components/LanguageSwitch'
 import ThemeToggle from '@/components/ThemeToggle'
+import ZekoulLogo from '@/components/brand/ZekoulLogo'
 import type { LandingTexts } from './landingTexts'
 
 interface LandingNavbarProps {
@@ -47,8 +48,7 @@ export default function LandingNavbar({
       }}>
         {/* Logo */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0, minWidth: 0 }}>
-          <img src="/logo.svg" alt="ZekoulABia" style={{ width: 28, height: 28, flexShrink: 0 }} />
-          <span className="text-[16px] sm:text-[18px]" style={{ fontFamily: 'var(--font-spectral),Spectral,serif', fontWeight: 700, color: 'var(--text)' }}>ZekoulABia</span>
+          <ZekoulLogo variant="horizontal" surface="auto" height={30} priority />
           <span className="hidden xl:inline-block" style={{ background: 'var(--bg2)', border: '1px solid var(--border)', color: 'var(--text3)', fontSize: 11, fontWeight: 700, borderRadius: 16, padding: '1px 8px', marginLeft: 3, whiteSpace: 'nowrap' }}>
             {tx.badge}
           </span>
@@ -106,7 +106,7 @@ export default function LandingNavbar({
               border: 'none',
               cursor: 'pointer',
               fontFamily: 'inherit',
-              boxShadow: '0 2px 6px rgba(142,42,58,0.2)',
+              boxShadow: 'var(--shadow-primary)',
               whiteSpace: 'nowrap',
             }}
           >

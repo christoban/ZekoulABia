@@ -34,7 +34,7 @@ export function Field({ label, required, children }: { label: string; required?:
 export function Alert({ msg, type }: { msg: string; type: 'error' | 'success' | 'info' }) {
   const styles = {
     error: { bg: 'var(--red-light)', border: 'rgba(220,38,38,0.25)', color: 'var(--red)', icon: AlertTriangle },
-    success: { bg: 'var(--green-light)', border: 'rgba(142,42,58,0.25)', color: 'var(--green)', icon: CheckCircle2 },
+    success: { bg: 'var(--green-light)', border: 'rgba(5, 150, 105,0.25)', color: 'var(--green)', icon: CheckCircle2 },
     info: { bg: 'var(--blue-light)', border: 'rgba(37,99,235,0.25)', color: 'var(--blue)', icon: Info },
   }[type]
   const Icon = styles.icon
@@ -68,7 +68,7 @@ export function RadioCards({
               padding: '10px 8px',
               border: `2px solid ${active ? 'var(--primary)' : 'var(--border2)'}`,
               borderRadius: 10,
-              background: active ? 'rgba(180,83,42,0.07)' : 'white',
+              background: active ? 'rgba(5, 150, 105,0.07)' : 'white',
               cursor: 'pointer',
               fontFamily: 'inherit',
               transition: 'all 0.15s',
@@ -118,7 +118,7 @@ export function SubmitBtn({
         borderRadius: 10,
         cursor: loading || disabled ? 'not-allowed' : 'pointer',
         fontFamily: 'inherit',
-        boxShadow: loading || disabled ? 'none' : '0 4px 16px rgba(142,42,58,0.25)',
+        boxShadow: loading || disabled ? 'none' : '0 4px 16px rgba(5, 150, 105,0.25)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -166,7 +166,7 @@ export function CheckboxGroup({
                 padding: '7px 12px',
                 border: `2px solid ${checked ? 'var(--primary)' : 'var(--border2)'}`,
                 borderRadius: 8,
-                background: checked ? 'rgba(180,83,42,0.07)' : 'white',
+                background: checked ? 'rgba(5, 150, 105,0.07)' : 'white',
                 cursor: 'pointer',
                 fontSize: 14,
                 fontWeight: 700,

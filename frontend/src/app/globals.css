@@ -9,202 +9,204 @@
   --font-spectral: var(--font-spectral);
 }
 
-/* ── DESIGN TOKENS ZEKOULABIA ── */
+/* ── DESIGN TOKENS ZEKOULABIA (PALETTE OFFICIELLE FORÊT & ÉMERAUDE) ── */
 :root {
   /* ==========================================================================
-     PALETTE DU THÈME CLAIR (Actif par défaut sur l'ensemble de l'application)
-     Si tu veux modifier l'apparence visuelle, les couleurs ou les dimensions
-     globales du logiciel, modifie les valeurs hexadécimales ci-dessous.
+     PALETTE DU THÈME CLAIR (Actif par défaut — harmonisée avec le logo officiel)
+     Vert Forêt (#1A2D1F) · Émeraude (#059669) · Crème Ivoire (#F6F3EC) · Or (#E5A93C)
      ========================================================================== */
 
   /* ── 1. ARRIÈRE-PLANS & SURFACES ── */
-  --bg: #FBF7F2;              /* Fond général de l'écran : couleur de toile de fond derrière toutes les pages */
-  --bg2: #F4ECE3;             /* Fond secondaire : utilisé pour les barres d'outils, filtres, en-têtes et lignes alternées */
+  --bg: #F6F3EC;              /* Fond général ivoire naturel (identique au fond officiel du logo clair) */
+  --bg2: #ECE7DA;             /* Fond secondaire : barres d'outils, filtres, en-têtes et lignes alternées */
   --surface: #FFFFFF;         /* Fond des cartes (cards), fenêtres modales, formulaires et conteneurs principaux */
-  --surface-2: #F4ECE3;       /* Fond des sous-cartes, blocs de détails et zones imbriquées */
+  --surface-2: #EFECE3;       /* Fond des sous-cartes, blocs de détails et zones imbriquées */
 
   /* ── 2. BARRE LATÉRALE DE NAVIGATION (SIDEBAR GAUCHE) ── */
-  --sidebar-bg: #3A2419;          /* Fond de la barre latérale gauche : change ici si tu veux modifier la couleur du menu principal */
-  --sidebar-hover: #4A2D20;       /* Couleur de fond d'un onglet du menu lorsque la souris passe dessus (effet hover) */
-  --sidebar-border: #5B392A;      /* Bordure droite de la barre latérale et lignes de séparation internes du menu */
-  --sidebar-text: #F5E9DF;        /* Couleur d'écriture des libellés et noms d'onglets du menu */
-  --sidebar-text-muted: #CDB7AA;  /* Couleur des icônes inactives, sous-titres et chevrons du menu */
-  --sidebar: var(--sidebar-bg);   /* Alias pratique pointant vers le fond de la barre latérale */
-  --sidebar2: var(--sidebar-hover);/* Alias pratique pointant vers le survol de la barre latérale */
-  --sidebar3: var(--sidebar-border);/* Alias pratique pointant vers la bordure de la barre latérale */
-  --sidebar-active: #E3B04B;      /* Couleur d'accentuation dorée de l'onglet actuellement sélectionné / ouvert */
-  --sidebar-width: 200px;         /* Largeur de la barre latérale sur écran d'ordinateur (desktop) */
+  --sidebar-bg: #1A2D1F;          /* Vert forêt profond du logo officiel */
+  --sidebar-hover: #233B2A;       /* Survol d'un onglet du menu */
+  --sidebar-border: #2D4A35;      /* Bordure droite et séparateurs internes */
+  --sidebar-text: #F6F3EC;        /* Libellés et noms d'onglets (contraste AAA) */
+  --sidebar-text-muted: #B0C4B5;  /* Icônes inactives, sous-titres et chevrons */
+  --sidebar: var(--sidebar-bg);
+  --sidebar2: var(--sidebar-hover);
+  --sidebar3: var(--sidebar-border);
+  --sidebar-active: #F4C475;      /* Accent or soleil du logo pour l'onglet actif */
+  --sidebar-width: 200px;
 
   /* ── 3. BORDURES & LIGNES DE SÉPARATION ── */
-  --border: #E5D8CC;          /* Bordure fine autour des cartes, des tableaux de données, modales et champs de saisie */
-  --border2: #DED3C8;         /* Bordure secondaire plus marquée pour délimiter les blocs contrastés */
+  --border: #DDD7C7;          /* Bordure fine autour des cartes, tableaux, modales et inputs */
+  --border2: #CDC5B3;         /* Bordure secondaire plus marquée pour les blocs contrastés */
 
   /* ── 4. COULEURS DE TYPOGRAPHIE (TEXTES) ── */
-  --text: #2A1A15;            /* Texte principal : titres h1/h2, données importantes, valeurs chiffrées, paragraphes */
-  --text2: #76645D;           /* Texte secondaire : sous-titres, libellés de champs (labels), descriptions et aides */
-  --text3: #9E8C84;           /* Texte tertiaire : textes d'exemple dans les champs vides (placeholders), dates discrètes */
-  --text-muted: var(--text2); /* Alias pointant vers la couleur de texte secondaire estompée */
+  --text: #142419;            /* Encre vert forêt sombre : titres, données importantes, paragraphes */
+  --text2: #4A5F51;           /* Texte secondaire : sous-titres, labels, descriptions (AA+) */
+  --text3: #6C7F72;           /* Texte tertiaire : placeholders, métadonnées et dates discrètes */
+  --text-muted: var(--text2);
   --text-primary: var(--text);
   --text-secondary: var(--text2);
 
   /* ── 5. COULEUR DE MARQUE & BOUTONS D'ACTION (PRIMARY & ACCENT) ── */
-  --primary: #B4532A;                      /* Couleur principale de la marque : boutons 'Enregistrer', 'Créer', liens et onglets actifs */
-  --primary-hover: #963F20;                /* Couleur des boutons principaux lorsque la souris passe dessus */
-  --primary-light: rgba(180, 83, 42, 0.12); /* Voile transparent léger de la couleur principale (fond des badges actifs et sélections) */
-  --accent: #E3B04B;                       /* Couleur d'accentuation dorée : distinctions, badges de réussite, étoiles de notation */
+  --primary: #059669;                      /* Émeraude officiel ZekoulABia : boutons principaux, liens, onglets actifs */
+  --primary-hover: #047857;                /* Émeraude profond au survol (contraste AA texte blanc) */
+  --primary-light: rgba(5, 150, 105, 0.12);/* Voile émeraude léger pour badges actifs et sélections */
+  --brand-bright: #059669;                 /* Couleur de marque lumineuse pour icônes/liens */
+  --accent: #E5A93C;                       /* Or soleil officiel du logo : distinctions, badges, étoiles */
 
   /* ── 6. ÉCHELLE TYPOGRAPHIQUE (TAILLES DE POLICE) ── */
-  --text-xs: 9px;             /* Très petite taille : micro-badges, indices et mentions légales */
-  --text-sm: 10px;            /* Petite taille : dates, badges de statut, compteurs secondaires */
-  --text-md: 11px;            /* Taille compacte standard */
-  --text-base: 11px;          /* Taille de base de l'application pour la lecture courante */
-  --text-lg: 12px;            /* Titres de sous-cartes, onglets et boutons d'action */
-  --text-xl: 13px;            /* Titres de sections et en-têtes de modales */
-  --text-2xl: 14px;           /* Titres de niveau 2 (titres de rubriques principales) */
-  --text-3xl: 16px;           /* Grands titres de pages */
-  --text-4xl: 18px;           /* Chiffres clés des indicateurs et statistiques majeures */
-  --text-hero: 24px;          /* Titre monumental (écrans d'accueil ou montants financiers totaux) */
+  --text-xs: 9px;
+  --text-sm: 10px;
+  --text-md: 11px;
+  --text-base: 11px;
+  --text-lg: 12px;
+  --text-xl: 13px;
+  --text-2xl: 14px;
+  --text-3xl: 16px;
+  --text-4xl: 18px;
+  --text-hero: 24px;
 
   /* ── 7. ESPACEMENTS (MARGES ET PADDINGS) ── */
-  --space-1: 3px;             /* Micro-espacement : écart serré entre icône et texte proche */
-  --space-2: 6px;             /* Petit espacement : rembourrage interne des badges et puces */
-  --space-3: 9px;             /* Espacement intermédiaire */
-  --space-4: 12px;            /* Espacement standard : marges entre boutons et champs de saisie */
-  --space-5: 16px;            /* Espacement moyen : marges intérieures des cartes (cards) */
-  --space-6: 18px;            /* Grand espacement : séparation entre grandes sections */
+  --space-1: 3px;
+  --space-2: 6px;
+  --space-3: 9px;
+  --space-4: 12px;
+  --space-5: 16px;
+  --space-6: 18px;
 
   /* ── 8. DIMENSIONS & RAYONS D'ARRONDI ── */
-  --topbar-height: 40px;      /* Hauteur de la barre d'en-tête supérieure fixée en haut de l'écran */
-  --radius-card: 7px;         /* Arrondi des angles des cartes, conteneurs et tableaux */
-  --radius-btn: 6px;          /* Arrondi des angles des boutons, sélecteurs et champs de saisie */
+  --topbar-height: 40px;
+  --radius-card: 7px;
+  --radius-btn: 6px;
 
   /* ── 9. COULEURS SÉMANTIQUES (STATUTS & ÉTATS MÉTIER) ── */
-  --success: #2F8F5B;         /* Vert succès : paiements régularisés, cours validés, assiduité parfaite, sauvegardes OK */
-  --green: var(--success);    /* Alias pour la couleur verte */
-  --green2: #276749;          /* Vert foncé pour texte bien lisible sur fond blanc ou clair */
-  --green-light: #D1E7DD;     /* Fond vert pastel très clair pour les badges de statut réussi */
+  --success: #16A34A;         /* Vert succès franc (distinct de l'émeraude de marque) */
+  --green: var(--success);
+  --green2: #15803D;          /* Vert foncé lisible sur fond clair */
+  --green-light: #DCFCE7;     /* Fond vert pastel clair pour badges de statut réussi */
 
-  --danger: #D9481F;          /* Rouge alerte / danger : impayés, absences injustifiées, suppressions critiques, erreurs */
-  --red: var(--danger);       /* Alias pour la couleur rouge */
-  --red-light: #FCE2D9;       /* Fond rouge pastel très clair pour badges d'alerte et bannières de risque */
+  --danger: #DC2626;          /* Rouge alerte / danger */
+  --red: var(--danger);
+  --red-light: #FEE2E2;       /* Fond rouge pastel clair */
 
-  --blue: #1d4ed8;            /* Bleu information : liens de documentation, dossiers réguliers, profils scolaires */
-  --blue-light: #dbeafe;      /* Fond bleu pastel pour badges d'information neutre */
+  --blue: #1D4ED8;            /* Bleu information */
+  --blue-light: #DBEAFE;
 
-  --amber: #d97706;           /* Ambre / Jaune attention : paiements partiels, retards, dossiers en attente de validation */
-  --amber-light: #fef3c7;     /* Fond ambre pastel pour badges d'avertissement */
+  --amber: #D97706;           /* Ambre / Jaune attention */
+  --amber-light: #FEF3C7;
 
-  --purple: #7c3aed;          /* Violet : fonctionnalités intelligentes, prédictions de risques scolaires, orientations */
-  --purple-light: #ede9fe;    /* Fond violet pastel pour badges des modules spécialisés */
+  --purple: #7C3AED;          /* Violet : IA, prédictions, orientation */
+  --purple-light: #EDE9FE;
 
-  --orange: #ea580c;          /* Orange d'attention : statuts intermédiaires et notifications d'action requise */
-  --orange-light: #ffedd5;    /* Fond orange pastel pour alertes secondaires */
+  --orange: #EA580C;          /* Orange d'attention */
+  --orange-light: #FFEDD5;
 
   /* ── 10. BABILLARD SCOLAIRE (PANNEAU D'AFFICHAGE OFFICIEL DES NOTES & CIRCULAIRES) ── */
-  --board-bg: #F4ECE3;              /* Fond général de la page du tableau d'affichage */
-  --board-texture: radial-gradient(#E5D8CC 1.2px, transparent 1.2px); /* Texture pointillée imitant le mur de fond */
-  --cork-panel-bg: #EFE4D6;         /* Fond imitation panneau de liège où sont punaisées les circulaires */
-  --cork-panel-border: #8D5B3A;     /* Bordure effet cadre en bois autour du tableau d'affichage */
-  --cork-panel-dots: #D6C2A8;       /* Petits grains de texture du liège */
-  --cork-panel-title: #2A1A15;      /* Couleur d'écriture du grand titre du babillard */
-  --cork-panel-text: #76645D;       /* Couleur d'écriture des textes descriptifs du babillard */
-  --paper: #FFFFFF;                 /* Fond blanc d'une note de service ou circulaire punaisée */
-  --paper-edge: #E5D8CC;            /* Bordure d'une feuille de circulaire */
-  --paper-text: #2A1A15;            /* Texte principal d'une note affichée */
-  --paper-text-muted: #5C4B44;      /* Métadonnées de la note (date d'affichage, auteur, classe concernée) */
-  --paper-text-sub: #76645D;        /* Sous-titres et signatures des circulaires */
-  --paper-footer-bg: #FBF7F2;       /* Fond du bas d'une circulaire punaisée */
-  --paper-footer-border: #F0E6DC;   /* Filet de séparation avant les boutons du bas de note */
-  --paper-shadow: 0 4px 12px rgba(45, 35, 20, 0.08), 0 1px 3px rgba(45, 35, 20, 0.06); /* Ombre portée sous la feuille punaisée */
-  --paper-shadow-hover: 0 8px 24px rgba(45, 35, 20, 0.14), 0 2px 6px rgba(45, 35, 20, 0.08); /* Ombre agrandie lors du survol de la note */
-  --pin-red: #D9481F;               /* Punaise rouge pour les notes urgentes */
-  --pin-orange: #EA580C;            /* Punaise orange pour les notes importantes */
-  --pin-green: #2F8F5B;             /* Punaise verte pour les notes d'information générale */
+  --board-bg: #ECE7DA;
+  --board-texture: radial-gradient(#D5CEBC 1.2px, transparent 1.2px);
+  --cork-panel-bg: #EAE3D2;
+  --cork-panel-border: #2F4F38;
+  --cork-panel-dots: #CFC6B0;
+  --cork-panel-title: #142419;
+  --cork-panel-text: #4A5F51;
+  --paper: #FFFFFF;
+  --paper-edge: #DDD7C7;
+  --paper-text: #142419;
+  --paper-text-muted: #3F5346;
+  --paper-text-sub: #5E7365;
+  --paper-footer-bg: #F6F3EC;
+  --paper-footer-border: #E6E0D2;
+  --paper-shadow: 0 4px 12px rgba(20, 36, 25, 0.08), 0 1px 3px rgba(20, 36, 25, 0.05);
+  --paper-shadow-hover: 0 8px 24px rgba(20, 36, 25, 0.14), 0 2px 6px rgba(20, 36, 25, 0.08);
+  --pin-red: #DC2626;
+  --pin-orange: #EA580C;
+  --pin-green: #059669;
 
   /* ── 11. OMBRES PORTÉES (EFFET DE RELIEF & PROFONDEUR) ── */
-  --shadow-sm: 0 1px 3px rgba(40, 30, 15, 0.06); /* Ombre légère pour boutons et petits badges */
-  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.06);     /* Ombre moyenne pour cartes et menus déroulants */
-  --shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.08);    /* Ombre prononcée pour fenêtres modales et panneaux latéraux */
+  --shadow-sm: 0 1px 3px rgba(20, 36, 25, 0.06);
+  --shadow-md: 0 2px 8px rgba(20, 36, 25, 0.07);
+  --shadow-lg: 0 4px 16px rgba(20, 36, 25, 0.10);
+  --shadow-card-lg: 0 10px 40px rgba(26, 45, 31, 0.10);
+  --shadow-primary: 0 4px 14px rgba(5, 150, 105, 0.25);
 }
 
 /* ==========================================================================
    PALETTE DU THÈME SOMBRE (.dark)
-   S'active automatiquement quand l'utilisateur bascule en mode nuit.
-   Chaque variable ci-dessous remplace sa version claire correspondante.
+   Noir Forêt (#121513 — identique au fond officiel du logo sombre) · Émeraude (#059669 / #34D399)
    ========================================================================== */
 .dark {
   /* ── 1. ARRIÈRE-PLANS & SURFACES EN MODE SOMBRE ── */
-  --bg: #16100C;              /* Fond général en mode nuit (ton marron-nuit très sombre et reposant pour les yeux) */
-  --bg2: #2B1D17;             /* Fond secondaire sombre pour tableaux et barres de filtres */
-  --surface: #211612;         /* Fond sombre des cartes (cards), modales et boîtes de dialogue */
-  --surface-2: #2B1D17;       /* Fond sombre des sous-cartes et sections imbriquées */
+  --bg: #121513;              /* Noir forêt reposant (identique au fond officiel des logos sombres) */
+  --bg2: #1E2721;             /* Fond secondaire sombre pour tableaux et barres de filtres */
+  --surface: #181F1A;         /* Fond sombre des cartes (cards), modales et boîtes de dialogue */
+  --surface-2: #212B24;       /* Fond sombre des sous-cartes et sections imbriquées */
 
   /* ── 2. BARRE LATÉRALE EN MODE SOMBRE ── */
-  --sidebar-bg: #3A2419;          /* Fond de la barre latérale gauche en mode nuit */
-  --sidebar-hover: #4A2D20;       /* Fond d'un onglet au survol de la souris en mode nuit */
-  --sidebar-border: #5B392A;      /* Bordure droite et séparateurs de la barre latérale en mode nuit */
-  --sidebar-text: #F5E9DF;        /* Couleur d'écriture des éléments du menu en mode nuit */
-  --sidebar-text-muted: #CDB7AA;  /* Couleur des textes et icônes secondaires du menu en mode nuit */
+  --sidebar-bg: #0E1711;          /* Vert forêt nuit très profond */
+  --sidebar-hover: #1A2D1F;       /* Survol onglet en mode nuit */
+  --sidebar-border: #243B2A;      /* Bordure et séparateurs sidebar en mode nuit */
+  --sidebar-text: #F6F3EC;
+  --sidebar-text-muted: #9BB2A1;
   --sidebar: var(--sidebar-bg);
   --sidebar2: var(--sidebar-hover);
   --sidebar3: var(--sidebar-border);
-  --sidebar-active: #E3B04B;      /* Accent doré de l'onglet actif en mode nuit */
+  --sidebar-active: #F4C475;      /* Accent doré soleil en mode nuit */
 
   /* ── 3. BORDURES EN MODE SOMBRE ── */
-  --border: #443027;          /* Bordures fines des cartes et tableaux en mode nuit */
-  --border2: #553C31;         /* Bordures secondaires plus marquées en mode nuit */
+  --border: #28362C;
+  --border2: #35473A;
 
   /* ── 4. COULEURS DE TEXTE EN MODE SOMBRE ── */
-  --text: #F3E9E1;            /* Texte principal clair, à fort contraste sur fond sombre */
-  --text2: #B8A49B;           /* Texte secondaire estompé (descriptions, libellés) */
-  --text3: #8D7970;           /* Texte tertiaire discret (champs vides, dates secondaires) */
+  --text: #F3F1EA;            /* Texte principal clair à fort contraste (AAA) */
+  --text2: #A6B8AC;           /* Texte secondaire doux et très lisible (AAA) */
+  --text3: #7A8F81;           /* Texte tertiaire discret mais lisible (AA) */
   --text-muted: var(--text2);
   --text-primary: var(--text);
   --text-secondary: var(--text2);
 
   /* ── 5. COULEUR DE MARQUE & BOUTONS D'ACTION EN MODE SOMBRE ── */
-  --primary: #B4532A;                      /* Couleur d'action principale en mode nuit */
-  --primary-hover: #C76335;                /* Couleur des boutons principaux au survol en mode nuit */
-  --primary-light: rgba(180, 83, 42, 0.18); /* Fond transparent pour sélections actives en mode nuit */
-  --accent: #E3B04B;                       /* Accent doré en mode nuit */
+  --primary: #059669;                      /* Émeraude contrasté pour boutons texte blanc */
+  --primary-hover: #10B981;                /* Émeraude plus lumineux au survol */
+  --primary-light: rgba(52, 211, 153, 0.16);/* Voile émeraude lumineux pour sélections actives */
+  --brand-bright: #34D399;                 /* Émeraude lumineux du logo sombre */
+  --accent: #F4C475;                       /* Or soleil lumineux du logo sombre */
 
   /* ── 6. COULEURS SÉMANTIQUES ADAPTÉES AU MODE SOMBRE ── */
-  --success: #4ade80;         /* Vert succès clair à fort contraste sur --green-light (#14532d) et --surface */
+  --success: #4ADE80;
   --green: var(--success);
-  --green2: #86efac;
-  --green-light: rgba(20, 83, 45, 0.55); /* Fond vert sombre translucide en mode nuit */
+  --green2: #86EFAC;
+  --green-light: rgba(20, 83, 45, 0.55);
 
-  --danger: #f87171;          /* Rouge alerte clair à fort contraste sur --red-light (#450a0a) et --surface */
+  --danger: #F87171;
   --red: var(--danger);
-  --red-light: rgba(127, 29, 29, 0.45);  /* Fond rouge sombre translucide en mode nuit */
+  --red-light: rgba(127, 29, 29, 0.45);
 
-  --blue: #60a5fa;            /* Bleu information clair adapté au mode nuit */
-  --blue-light: rgba(30, 58, 95, 0.55);  /* Fond bleu sombre translucide */
+  --blue: #60A5FA;
+  --blue-light: rgba(30, 58, 95, 0.55);
 
-  --amber: #fbbf24;           /* Ambre avertissement clair à fort contraste sur --amber-light */
-  --amber-light: rgba(120, 53, 15, 0.5); /* Fond ambre sombre translucide */
+  --amber: #FBBF24;
+  --amber-light: rgba(120, 53, 15, 0.50);
 
-  --purple: #8b5cf6;          /* Violet adapté au mode nuit */
-  --purple-light: #2e1065;    /* Fond violet foncé */
+  --purple: #A78BFA;
+  --purple-light: rgba(76, 29, 149, 0.45);
 
-  --orange: #f97316;          /* Orange adapté au mode nuit */
-  --orange-light: #431407;    /* Fond orange foncé */
+  --orange: #FB923C;
+  --orange-light: rgba(124, 45, 18, 0.45);
 
   /* ── 7. BABILLARD EN MODE SOMBRE ── */
-  --board-bg: #16100C;
-  --board-texture: radial-gradient(#2B1D17 1.2px, transparent 1.2px);
-  --cork-panel-bg: #231812;
-  --cork-panel-border: #4D3022;
-  --cork-panel-dots: #35231A;
-  --cork-panel-title: #F3E9E1;
-  --cork-panel-text: #B8A49B;
-  --paper: #281B15;           /* Fond sombre des feuilles de circulaire en mode nuit */
-  --paper-edge: #443027;
-  --paper-text: #F3E9E1;
-  --paper-text-muted: #CDB7AA;
-  --paper-text-sub: #9E8C84;
-  --paper-footer-bg: #201510;
-  --paper-footer-border: #3A2419;
+  --board-bg: #121513;
+  --board-texture: radial-gradient(#243128 1.2px, transparent 1.2px);
+  --cork-panel-bg: #17201A;
+  --cork-panel-border: #2E4D37;
+  --cork-panel-dots: #223026;
+  --cork-panel-title: #F3F1EA;
+  --cork-panel-text: #A6B8AC;
+  --paper: #1C2620;
+  --paper-edge: #2C3D31;
+  --paper-text: #F3F1EA;
+  --paper-text-muted: #B6C7BA;
+  --paper-text-sub: #889D8E;
+  --paper-footer-bg: #151D18;
+  --paper-footer-border: #243329;
   --paper-shadow: 0 4px 16px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3);
   --paper-shadow-hover: 0 8px 28px rgba(0, 0, 0, 0.6), 0 3px 8px rgba(0, 0, 0, 0.4);
 
@@ -212,6 +214,8 @@
   --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.35);
   --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.45);
   --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.55);
+  --shadow-card-lg: 0 12px 44px rgba(0, 0, 0, 0.52);
+  --shadow-primary: 0 4px 16px rgba(16, 185, 129, 0.30);
 }
 
 /* -- BASE STYLES --
@@ -336,12 +340,20 @@ body {
   position: absolute;
   inset: -50px;
   background-image:
-    radial-gradient(circle at 50% 50%, rgba(227, 176, 75, 0.06) 0%, transparent 65%),
-    url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg stroke='%23B4532A' stroke-width='1.2' stroke-opacity='0.06'%3E%3Cpath d='M30 0L60 30L30 60L0 30z'/%3E%3Cpath d='M30 10L50 30L30 50L10 30z'/%3E%3C/g%3E%3Cg stroke='%23E3B04B' stroke-width='1' stroke-opacity='0.05'%3E%3Ccircle cx='30' cy='30' r='5'/%3E%3Cpath d='M0 0l15 15M60 0L45 15M0 60l15-15M60 60L45 45'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    radial-gradient(circle at 50% 42%, rgba(5, 150, 105, 0.08) 0%, transparent 62%),
+    radial-gradient(circle at 80% 20%, rgba(229, 169, 60, 0.06) 0%, transparent 50%),
+    url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg stroke='%23059669' stroke-width='1.1' stroke-opacity='0.065'%3E%3Cpath d='M30 0L60 30L30 60L0 30z'/%3E%3Cpath d='M30 10L50 30L30 50L10 30z'/%3E%3C/g%3E%3Cg stroke='%23E5A93C' stroke-width='1' stroke-opacity='0.06'%3E%3Ccircle cx='30' cy='30' r='5'/%3E%3Cpath d='M0 0l15 15M60 0L45 15M0 60l15-15M60 60L45 45'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
   background-repeat: repeat;
-  background-size: auto, 60px 60px;
+  background-size: auto, auto, 60px 60px;
   opacity: 0.9;
   animation: loginBgSlowFloat 60s linear infinite;
+}
+
+.dark .login-bg::before {
+  background-image:
+    radial-gradient(circle at 50% 42%, rgba(52, 211, 153, 0.09) 0%, transparent 62%),
+    radial-gradient(circle at 80% 20%, rgba(244, 196, 117, 0.06) 0%, transparent 50%),
+    url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg stroke='%2334D399' stroke-width='1.1' stroke-opacity='0.07'%3E%3Cpath d='M30 0L60 30L30 60L0 30z'/%3E%3Cpath d='M30 10L50 30L30 50L10 30z'/%3E%3C/g%3E%3Cg stroke='%23F4C475' stroke-width='1' stroke-opacity='0.06'%3E%3Ccircle cx='30' cy='30' r='5'/%3E%3Cpath d='M0 0l15 15M60 0L45 15M0 60l15-15M60 60L45 45'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
 }
 
 @keyframes loginBgSlowFloat {

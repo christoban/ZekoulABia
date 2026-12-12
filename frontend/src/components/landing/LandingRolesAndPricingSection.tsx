@@ -45,7 +45,7 @@ export default function LandingRolesAndPricingSection({
                     display: 'inline-flex', alignItems: 'center', gap: 6,
                     background: tabRole === i ? 'var(--primary)' : 'var(--surface)',
                     color: tabRole === i ? 'white' : 'var(--text2)',
-                    boxShadow: tabRole === i ? '0 3px 10px rgba(180,83,42,0.25)' : '0 1px 4px rgba(0,0,0,0.05)',
+                    boxShadow: tabRole === i ? '0 3px 10px rgba(5, 150, 105,0.25)' : '0 1px 4px rgba(0,0,0,0.05)',
                     border: tabRole !== i ? '1px solid var(--border)' : '1px solid transparent',
                   }}>
                   <Icon size={13} strokeWidth={2} /> {r.label}
@@ -98,19 +98,19 @@ export default function LandingRolesAndPricingSection({
               <div key={plan.name} className="px-5 md:px-6 py-5 md:py-6" style={{
                 background: 'var(--surface)', borderRadius: 14,
                 border: plan.recommended ? '2px solid var(--primary)' : '1px solid var(--border)',
-                boxShadow: plan.recommended ? '0 8px 24px rgba(180,83,42,0.15)' : '0 2px 6px rgba(0,0,0,0.04)',
+                boxShadow: plan.recommended ? '0 8px 24px rgba(5, 150, 105,0.15)' : '0 2px 6px rgba(0,0,0,0.04)',
                 position: 'relative',
                 transition: 'transform 200ms,box-shadow 200ms',
               }}
                 onMouseEnter={e => {
                   const el = e.currentTarget as HTMLElement
                   el.style.transform = 'translateY(-4px)'
-                  el.style.boxShadow = plan.recommended ? '0 14px 32px rgba(180,83,42,0.22)' : '0 6px 20px rgba(0,0,0,0.07)'
+                  el.style.boxShadow = plan.recommended ? '0 14px 32px rgba(5, 150, 105,0.22)' : '0 6px 20px rgba(0,0,0,0.07)'
                 }}
                 onMouseLeave={e => {
                   const el = e.currentTarget as HTMLElement
                   el.style.transform = 'translateY(0)'
-                  el.style.boxShadow = plan.recommended ? '0 8px 24px rgba(180,83,42,0.15)' : '0 2px 6px rgba(0,0,0,0.04)'
+                  el.style.boxShadow = plan.recommended ? '0 8px 24px rgba(5, 150, 105,0.15)' : '0 2px 6px rgba(0,0,0,0.04)'
                 }}
               >
                 {plan.recommended && (

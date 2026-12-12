@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Nunito, Spectral } from 'next/font/google'
 import './globals.css'
 import { SmoothScrollProvider } from '@/components/SmoothScrollProvider'
@@ -32,14 +32,21 @@ export const metadata: Metadata = {
   // sur les chemins contenant une apostrophe (ex. "God's Grace" dans le chemin du projet) :
   // "Module parse failed: Unexpected token" au build production (voir next build --webpack).
   icons: {
-    icon: '/favicon.png',
-    apple: '/icons/icon-192.png',
+    icon: '/favicon.png?v=2',
+    apple: '/icons/icon-192.png?v=2',
   },
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
     title: 'ZekoulABia',
   },
+}
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f6f3ec' },
+    { media: '(prefers-color-scheme: dark)', color: '#121513' },
+  ],
 }
 
 export default function RootLayout({
