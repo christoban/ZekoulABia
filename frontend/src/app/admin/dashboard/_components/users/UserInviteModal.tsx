@@ -203,7 +203,7 @@ export default function UserInviteModal({ onClose, onSuccess, staffTitles }: Use
                           const isInherited = mergePermissions(form.selectedTitles, [], staffTitles).includes(perm)
                           const isChecked = mergedPerms.includes(perm)
                           return (
-                            <label key={perm} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 8px', borderRadius: 6, background: isInherited ? 'var(--green-light)' : 'white', border: `1px solid ${isInherited ? 'rgba(142,42,58,0.2)' : 'var(--border)'}`, cursor: isInherited ? 'default' : 'pointer', opacity: 1 }}>
+                            <label key={perm} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 8px', borderRadius: 6, background: isInherited ? 'var(--green-light)' : 'white', border: `1px solid ${isInherited ? 'rgba(5, 150, 105,0.2)' : 'var(--border)'}`, cursor: isInherited ? 'default' : 'pointer', opacity: 1 }}>
                               <input type="checkbox" checked={isChecked} disabled={isInherited} onChange={() => !isInherited && toggleCustomPerm(perm)} style={{ accentColor: 'var(--green)', width: 13, height: 13, flexShrink: 0 }} />
                               <span style={{ fontSize: 11.5, fontWeight: 600, color: isInherited ? 'var(--green)' : 'var(--text2)', lineHeight: 1.2 }}>
                                 {t(`users.permissions.${perm}`)}
@@ -217,7 +217,7 @@ export default function UserInviteModal({ onClose, onSuccess, staffTitles }: Use
                   )}
 
                   {mergedPerms.length > 0 && (
-                    <div style={{ marginTop: 10, padding: '8px 12px', background: 'var(--green-light)', borderRadius: 8, border: '1px solid rgba(142,42,58,0.2)', fontSize: 11.5, color: 'var(--green)', fontWeight: 600 }}>
+                    <div style={{ marginTop: 10, padding: '8px 12px', background: 'var(--green-light)', borderRadius: 8, border: '1px solid rgba(5, 150, 105,0.2)', fontSize: 11.5, color: 'var(--green)', fontWeight: 600 }}>
                       {t('users.invite_modal.merged_count').replace('{count}', String(mergedPerms.length))} :&nbsp;
                       {mergedPerms.slice(0, 5).map(p => t(`users.permissions.${p}`)).join(', ')}
                       {mergedPerms.length > 5 ? t('users.invite_modal.merged_plus').replace('{count}', String(mergedPerms.length - 5)) : ''}

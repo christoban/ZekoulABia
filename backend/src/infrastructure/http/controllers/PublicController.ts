@@ -51,7 +51,7 @@ export class PublicController {
       // (Gmail desktop, Outlook, Apple Mail, mobile)
       const html = `
         <table width="100%" cellspacing="0" cellpadding="0" border="0"
-          style="font-family:Arial,sans-serif;background-color:#f7f3ee;">
+          style="font-family:Arial,sans-serif;background-color:#F6F3EC;">
           <tr>
             <td align="center" style="padding:20px 12px;">
 
@@ -61,8 +61,8 @@ export class PublicController {
 
                 <!-- En-tête vert foncé -->
                 <tr>
-                  <td align="center" bgcolor="#1a2e1e"
-                    style="background-color:#1a2e1e;padding:22px 20px;border-radius:12px 12px 0 0;">
+                  <td align="center" bgcolor="#1A2D1F"
+                    style="background-color:#1A2D1F;padding:22px 20px;border-radius:12px 12px 0 0;">
                     <p style="color:white;margin:0;font-size:20px;font-weight:bold;
                       font-family:Arial,sans-serif;">
                       🎓 ZekoulABia — Nouvelle demande de démo
@@ -73,9 +73,9 @@ export class PublicController {
                 <!-- Corps blanc -->
                 <tr>
                   <td style="background-color:#ffffff;padding:26px 22px;
-                    border-radius:0 0 12px 12px;border:1px solid #e8e0d4;">
+                    border-radius:0 0 12px 12px;border:1px solid #DDD7C7;">
 
-                    <p style="color:#1a1209;font-size:15px;margin:0 0 18px;
+                    <p style="color:#142419;font-size:15px;margin:0 0 18px;
                       font-family:Arial,sans-serif;">
                       Une nouvelle demande de démonstration vient d'être soumise
                       depuis la landing page.
@@ -88,15 +88,15 @@ export class PublicController {
                       style="font-size:14px;margin-bottom:20px;
                         border-collapse:collapse;">
                       <tr>
-                        <td style="padding:9px 10px;color:#6b5c45;font-weight:600;
-                          width:38%;border-bottom:1px solid #f0ebe3;">Nom complet</td>
-                        <td style="padding:9px 10px;color:#1a1209;font-weight:800;
-                          border-bottom:1px solid #f0ebe3;">${nom.trim()}</td>
+                        <td style="padding:9px 10px;color:#4A5F51;font-weight:600;
+                          width:38%;border-bottom:1px solid #ECE7DA;">Nom complet</td>
+                        <td style="padding:9px 10px;color:#142419;font-weight:800;
+                          border-bottom:1px solid #ECE7DA;">${nom.trim()}</td>
                       </tr>
                       <tr>
-                        <td style="padding:9px 10px;color:#6b5c45;font-weight:600;
-                          border-bottom:1px solid #f0ebe3;">Email</td>
-                        <td style="padding:9px 10px;border-bottom:1px solid #f0ebe3;">
+                        <td style="padding:9px 10px;color:#4A5F51;font-weight:600;
+                          border-bottom:1px solid #ECE7DA;">Email</td>
+                        <td style="padding:9px 10px;border-bottom:1px solid #ECE7DA;">
                           <a href="mailto:${email.trim()}"
                             style="color:#059669;font-weight:700;text-decoration:none;">
                             ${email.trim()}
@@ -104,10 +104,10 @@ export class PublicController {
                         </td>
                       </tr>
                       <tr>
-                        <td style="padding:9px 10px;color:#6b5c45;font-weight:600;">
+                        <td style="padding:9px 10px;color:#4A5F51;font-weight:600;">
                           Téléphone (WhatsApp)
                         </td>
-                        <td style="padding:9px 10px;color:#1a1209;">${whatsappLink}</td>
+                        <td style="padding:9px 10px;color:#142419;">${whatsappLink}</td>
                       </tr>
                     </table>
 
@@ -117,22 +117,22 @@ export class PublicController {
                     <table width="100%" cellspacing="0" cellpadding="0" border="0"
                       style="font-size:14px;margin-bottom:20px;border-collapse:collapse;">
                       <tr>
-                        <td style="padding:9px 10px;color:#6b5c45;font-weight:600;
-                          width:38%;border-bottom:1px solid #f0ebe3;">Nom</td>
-                        <td style="padding:9px 10px;color:#1a1209;font-weight:800;
-                          border-bottom:1px solid #f0ebe3;">${nomEtablissement.trim()}</td>
+                        <td style="padding:9px 10px;color:#4A5F51;font-weight:600;
+                          width:38%;border-bottom:1px solid #ECE7DA;">Nom</td>
+                        <td style="padding:9px 10px;color:#142419;font-weight:800;
+                          border-bottom:1px solid #ECE7DA;">${nomEtablissement.trim()}</td>
                       </tr>
                       <tr>
-                        <td style="padding:9px 10px;color:#6b5c45;font-weight:600;
-                          border-bottom:1px solid #f0ebe3;">Ville</td>
-                        <td style="padding:9px 10px;color:#1a1209;
-                          border-bottom:1px solid #f0ebe3;">${ville?.trim() || '—'}</td>
+                        <td style="padding:9px 10px;color:#4A5F51;font-weight:600;
+                          border-bottom:1px solid #ECE7DA;">Ville</td>
+                        <td style="padding:9px 10px;color:#142419;
+                          border-bottom:1px solid #ECE7DA;">${ville?.trim() || '—'}</td>
                       </tr>
                       <tr>
-                        <td style="padding:9px 10px;color:#6b5c45;font-weight:600;">
+                        <td style="padding:9px 10px;color:#4A5F51;font-weight:600;">
                           Élèves (approx.)
                         </td>
-                        <td style="padding:9px 10px;color:#1a1209;">
+                        <td style="padding:9px 10px;color:#142419;">
                           ${nbEleves ? (nbElevesLabel[nbEleves] ?? nbEleves) : '—'}
                         </td>
                       </tr>
@@ -145,8 +145,8 @@ export class PublicController {
                     <table width="100%" cellspacing="0" cellpadding="0" border="0"
                       style="margin-bottom:20px;">
                       <tr>
-                        <td style="background-color:#f7f3ee;border-radius:8px;
-                          padding:14px;font-size:13px;color:#6b5c45;line-height:1.65;
+                        <td style="background-color:#F6F3EC;border-radius:8px;
+                          padding:14px;font-size:13px;color:#4A5F51;line-height:1.65;
                           border-left:3px solid #7c3aed;">
                           ${message.trim().replace(/\n/g, '<br>')}
                         </td>
@@ -154,7 +154,7 @@ export class PublicController {
                     </table>
                     ` : ''}
 
-                    <hr style="border:none;border-top:1px solid #e8e0d4;margin:18px 0;" />
+                    <hr style="border:none;border-top:1px solid #DDD7C7;margin:18px 0;" />
                     <p style="color:#a89478;font-size:11px;text-align:center;margin:0;
                       font-family:Arial,sans-serif;">
                       ZekoulABia · Plateforme de gestion scolaire · Cameroun

@@ -247,52 +247,52 @@ export class InviteOnboardingController {
         subject: `🏫 Nouvelle demande ZekoulABia — ${String(nom).trim()}`,
         html: `
           <div style="font-family:Arial,sans-serif;max-width:620px;margin:0 auto;">
-            <div style="background:#1a2e1e;padding:24px;border-radius:12px 12px 0 0;text-align:center;">
+            <div style="background:#1A2D1F;padding:24px;border-radius:12px 12px 0 0;text-align:center;">
               <h1 style="color:white;margin:0;font-size:22px;">🎓 ZekoulABia — Nouvelle demande d'inscription</h1>
             </div>
-            <div style="background:#ffffff;padding:32px;border-radius:0 0 12px 12px;border:1px solid #e8e0d4;">
-              <p style="color:#1a1209;font-size:16px;margin-top:0;">
+            <div style="background:#ffffff;padding:32px;border-radius:0 0 12px 12px;border:1px solid #DDD7C7;">
+              <p style="color:#142419;font-size:16px;margin-top:0;">
                 Un établissement vient de compléter son formulaire d'inscription et attend votre approbation.
               </p>
 
               <h2 style="color:#059669;font-size:18px;margin-bottom:16px;">🏫 Informations sur l'établissement</h2>
               <table style="width:100%;border-collapse:collapse;font-size:15px;">
-                <tr style="border-bottom:1px solid #f0ebe3;">
-                  <td style="padding:10px 12px;color:#6b5c45;font-weight:600;width:40%;">Nom</td>
-                  <td style="padding:10px 12px;color:#1a1209;font-weight:800;">${String(nom).trim()}</td>
+                <tr style="border-bottom:1px solid #ECE7DA;">
+                  <td style="padding:10px 12px;color:#4A5F51;font-weight:600;width:40%;">Nom</td>
+                  <td style="padding:10px 12px;color:#142419;font-weight:800;">${String(nom).trim()}</td>
                 </tr>
-                <tr style="border-bottom:1px solid #f0ebe3;">
-                  <td style="padding:10px 12px;color:#6b5c45;font-weight:600;">Sous-domaine</td>
-                  <td style="padding:10px 12px;color:#1a1209;font-family:monospace;">${subdomainClean}</td>
+                <tr style="border-bottom:1px solid #ECE7DA;">
+                  <td style="padding:10px 12px;color:#4A5F51;font-weight:600;">Sous-domaine</td>
+                  <td style="padding:10px 12px;color:#142419;font-family:monospace;">${subdomainClean}</td>
                 </tr>
-                <tr style="border-bottom:1px solid #f0ebe3;">
-                  <td style="padding:10px 12px;color:#6b5c45;font-weight:600;">Plan tarifaire</td>
-                  <td style="padding:10px 12px;color:#1a1209;">${planLabels[invite2.plan] ?? invite2.plan}</td>
+                <tr style="border-bottom:1px solid #ECE7DA;">
+                  <td style="padding:10px 12px;color:#4A5F51;font-weight:600;">Plan tarifaire</td>
+                  <td style="padding:10px 12px;color:#142419;">${planLabels[invite2.plan] ?? invite2.plan}</td>
                 </tr>
-                <tr style="border-bottom:1px solid #f0ebe3;">
-                  <td style="padding:10px 12px;color:#6b5c45;font-weight:600;">Sous-système</td>
-                  <td style="padding:10px 12px;color:#1a1209;">${subsystem ?? '—'}</td>
+                <tr style="border-bottom:1px solid #ECE7DA;">
+                  <td style="padding:10px 12px;color:#4A5F51;font-weight:600;">Sous-système</td>
+                  <td style="padding:10px 12px;color:#142419;">${subsystem ?? '—'}</td>
                 </tr>
-                <tr style="border-bottom:1px solid #f0ebe3;">
-                  <td style="padding:10px 12px;color:#6b5c45;font-weight:600;">Type d'enseignement</td>
-                  <td style="padding:10px 12px;color:#1a1209;">${educationType ?? '—'}</td>
+                <tr style="border-bottom:1px solid #ECE7DA;">
+                  <td style="padding:10px 12px;color:#4A5F51;font-weight:600;">Type d'enseignement</td>
+                  <td style="padding:10px 12px;color:#142419;">${educationType ?? '—'}</td>
                 </tr>
-                <tr style="border-bottom:1px solid #f0ebe3;">
-                  <td style="padding:10px 12px;color:#6b5c45;font-weight:600;">Statut juridique</td>
-                  <td style="padding:10px 12px;color:#1a1209;">${ownership ?? '—'}</td>
+                <tr style="border-bottom:1px solid #ECE7DA;">
+                  <td style="padding:10px 12px;color:#4A5F51;font-weight:600;">Statut juridique</td>
+                  <td style="padding:10px 12px;color:#142419;">${ownership ?? '—'}</td>
                 </tr>
-                ${ville ? `<tr style="border-bottom:1px solid #f0ebe3;"><td style="padding:10px 12px;color:#6b5c45;font-weight:600;">Ville</td><td style="padding:10px 12px;color:#1a1209;">${String(ville).trim()}${region ? ` · ${String(region).trim()}` : ''}</td></tr>` : ''}
-                ${telephone ? `<tr style="border-bottom:1px solid #f0ebe3;"><td style="padding:10px 12px;color:#6b5c45;font-weight:600;">Téléphone</td><td style="padding:10px 12px;color:#1a1209;">${String(telephone).trim()}</td></tr>` : ''}
+                ${ville ? `<tr style="border-bottom:1px solid #ECE7DA;"><td style="padding:10px 12px;color:#4A5F51;font-weight:600;">Ville</td><td style="padding:10px 12px;color:#142419;">${String(ville).trim()}${region ? ` · ${String(region).trim()}` : ''}</td></tr>` : ''}
+                ${telephone ? `<tr style="border-bottom:1px solid #ECE7DA;"><td style="padding:10px 12px;color:#4A5F51;font-weight:600;">Téléphone</td><td style="padding:10px 12px;color:#142419;">${String(telephone).trim()}</td></tr>` : ''}
               </table>
 
               <h2 style="color:#1d4ed8;font-size:18px;margin-top:28px;margin-bottom:16px;">👤 Administrateur de l'établissement</h2>
               <table style="width:100%;border-collapse:collapse;font-size:15px;">
-                <tr style="border-bottom:1px solid #f0ebe3;">
-                  <td style="padding:10px 12px;color:#6b5c45;font-weight:600;width:40%;">Nom complet</td>
-                  <td style="padding:10px 12px;color:#1a1209;font-weight:800;">${String(adminPrenom).trim()} ${String(adminNom).trim()}</td>
+                <tr style="border-bottom:1px solid #ECE7DA;">
+                  <td style="padding:10px 12px;color:#4A5F51;font-weight:600;width:40%;">Nom complet</td>
+                  <td style="padding:10px 12px;color:#142419;font-weight:800;">${String(adminPrenom).trim()} ${String(adminNom).trim()}</td>
                 </tr>
                 <tr>
-                  <td style="padding:10px 12px;color:#6b5c45;font-weight:600;">Email</td>
+                  <td style="padding:10px 12px;color:#4A5F51;font-weight:600;">Email</td>
                   <td style="padding:10px 12px;"><a href="mailto:${String(adminEmail).trim()}" style="color:#059669;font-weight:700;">${String(adminEmail).trim()}</a></td>
                 </tr>
               </table>
@@ -306,7 +306,7 @@ export class InviteOnboardingController {
               <p style="color:#a89478;font-size:13px;text-align:center;margin:0;">
                 Lien direct : <a href="${masterDashboardUrl}" style="color:#059669;">${masterDashboardUrl}</a>
               </p>
-              <hr style="border:none;border-top:1px solid #e8e0d4;margin:24px 0;" />
+              <hr style="border:none;border-top:1px solid #DDD7C7;margin:24px 0;" />
               <p style="color:#a89478;font-size:12px;text-align:center;margin:0;">
                 ZekoulABia · Plateforme de gestion scolaire · Cameroun
               </p>

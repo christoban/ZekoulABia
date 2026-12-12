@@ -5,6 +5,7 @@ import { motion } from 'framer-motion'
 import { Loader2, User } from 'lucide-react'
 import LanguageSwitch from '@/components/LanguageSwitch'
 import ThemeToggle from '@/components/ThemeToggle'
+import ZekoulLogo from '@/components/brand/ZekoulLogo'
 import { getDashboardLanguageKey, isLanguage, useT } from '@/lib/i18n'
 import { resetNotificationSocket } from '@/lib/notificationSocket'
 import { ROLE_CONFIG, type LoginData, type LoginStep, type SuccessInfo } from './_helpers/loginConfig'
@@ -88,20 +89,8 @@ export default function LoginPage() {
           fontFamily: 'var(--font-nunito), Nunito, sans-serif',
         }}
       >
-        <div
-          style={{
-            width: 50,
-            height: 50,
-            borderRadius: 12,
-            background: 'linear-gradient(135deg,var(--primary),var(--accent))',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            boxShadow: '0 4px 14px rgba(180,83,42,0.25)',
-            marginBottom: 18,
-          }}
-        >
-          <img src="/logo.svg" alt="ZekoulABia" style={{ width: '65%', height: '65%', objectFit: 'contain' }} />
+        <div style={{ marginBottom: 20 }}>
+          <ZekoulLogo variant="vertical" surface="auto" height={96} priority />
         </div>
         <Loader2 size={24} className="animate-spin" style={{ color: 'var(--primary)', marginBottom: 12 }} />
         <span style={{ fontSize: 13, color: 'var(--text2)', fontWeight: 600 }}>
@@ -147,30 +136,11 @@ export default function LoginPage() {
           padding: '16px 24px',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div
-            style={{
-              width: 38,
-              height: 38,
-              borderRadius: 10,
-              background: 'linear-gradient(135deg,var(--primary),var(--accent))',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: '0 2px 10px rgba(180,83,42,0.22)',
-              overflow: 'hidden',
-            }}
-          >
-            <img src="/logo.svg" alt="ZekoulABia" style={{ width: '65%', height: '65%', objectFit: 'contain' }} />
-          </div>
-          <div>
-            <span style={{ fontFamily: 'var(--font-spectral),Spectral,serif', fontSize: 20, fontWeight: 700, color: 'var(--text)' }}>
-              ZekoulABia
-            </span>
-            <span style={{ display: 'block', fontSize: 11, color: 'var(--text-muted)', fontWeight: 600 }}>
-              {t('login.tagline')}
-            </span>
-          </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <ZekoulLogo variant="horizontal" surface="auto" height={32} priority />
+          <span style={{ display: 'block', fontSize: 11, color: 'var(--text-muted)', fontWeight: 600 }}>
+            {t('login.tagline')}
+          </span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <ThemeToggle />
@@ -192,9 +162,12 @@ export default function LoginPage() {
           border: '1px solid var(--border)',
           borderRadius: 16,
           padding: '32px 28px',
-          boxShadow: '0 10px 40px rgba(58, 36, 25, 0.10)',
+          boxShadow: 'var(--shadow-card-lg)',
         }}
       >
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 20 }}>
+          <ZekoulLogo variant="vertical" surface="auto" height={86} priority />
+        </div>
         {session.inactiveUser ? (
           <UnlockSessionForm
             inactiveUser={session.inactiveUser}

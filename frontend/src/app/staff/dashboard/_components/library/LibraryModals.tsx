@@ -133,7 +133,7 @@ export function LibraryBorrowModal({
           <div>
             <label style={labelSt}>{t('library.bookLabel')}</label>
             {form.bookId ? (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', background: 'var(--green-light)', borderRadius: 8, border: '1px solid rgba(142,42,58,0.3)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', background: 'var(--green-light)', borderRadius: 8, border: '1px solid rgba(5, 150, 105,0.3)' }}>
                 <span style={{ fontWeight: 600, color: 'var(--green)', flex: 1, display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5 }}><BookOpen size={15} strokeWidth={2} /> {form.bookTitle}</span>
                 <button onClick={() => setForm(f => ({ ...f, bookId: '', bookTitle: '' }))} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--green)', fontSize: 15, display: 'inline-flex' }}><X size={15} strokeWidth={2} /></button>
               </div>
@@ -145,7 +145,7 @@ export function LibraryBorrowModal({
           <div>
             <label style={labelSt}>{t('library.studentLabel')}</label>
             {form.selectedStudent ? (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', background: 'var(--green-light)', borderRadius: 8, border: '1px solid rgba(142,42,58,0.3)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', background: 'var(--green-light)', borderRadius: 8, border: '1px solid rgba(5, 150, 105,0.3)' }}>
                 <span style={{ fontWeight: 600, color: 'var(--green)', flex: 1, display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5 }}><Check size={15} strokeWidth={2} /> {form.selectedStudent.firstName} {form.selectedStudent.lastName}</span>
                 <button onClick={() => setForm(f => ({ ...f, selectedStudent: null, studentSearch: '', studentResults: [] }))} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--green)', fontSize: 15, display: 'inline-flex' }}><X size={15} strokeWidth={2} /></button>
               </div>

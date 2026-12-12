@@ -3,6 +3,8 @@ import { useEffect, useState, Suspense } from 'react'
 import { useParams } from 'next/navigation'
 import { Loader2, CheckCircle, XCircle, Printer } from 'lucide-react'
 import LanguageSwitch from '@/components/LanguageSwitch'
+import ThemeToggle from '@/components/ThemeToggle'
+import ZekoulLogo from '@/components/brand/ZekoulLogo'
 
 type Row = {
   code: string
@@ -70,7 +72,7 @@ function AnonymatListContent() {
       <div style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg)', padding: 24, position: 'relative' }}>
         <div className="login-bg" />
         <div className="deco-band" style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10, height: 5 }} />
-        <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 16, padding: 40, maxWidth: 480, width: '100%', textAlign: 'center', boxShadow: '0 10px 40px rgba(58, 36, 25, 0.10)', position: 'relative', zIndex: 1 }}>
+        <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 16, padding: 40, maxWidth: 480, width: '100%', textAlign: 'center', boxShadow: '0 10px 40px rgba(26, 45, 31, 0.10)', position: 'relative', zIndex: 1 }}>
           <XCircle size={48} style={{ color: 'var(--red)', margin: '0 auto 16px' }} />
           <h2 style={{ fontFamily: 'var(--font-spectral),Spectral,serif', fontSize: 22, fontWeight: 700, color: 'var(--text)', margin: '0 0 8px' }}>Liste inaccessible</h2>
           <p style={{ color: 'var(--text2)', fontSize: 14, margin: 0 }}>{error}</p>
@@ -84,7 +86,7 @@ function AnonymatListContent() {
       <div style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg)', padding: 24, position: 'relative' }}>
         <div className="login-bg" />
         <div className="deco-band" style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10, height: 5 }} />
-        <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 16, padding: 40, maxWidth: 480, width: '100%', textAlign: 'center', boxShadow: '0 10px 40px rgba(58, 36, 25, 0.10)', position: 'relative', zIndex: 1 }}>
+        <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 16, padding: 40, maxWidth: 480, width: '100%', textAlign: 'center', boxShadow: '0 10px 40px rgba(26, 45, 31, 0.10)', position: 'relative', zIndex: 1 }}>
           <CheckCircle size={48} style={{ color: 'var(--success)', margin: '0 auto 16px' }} />
           <h2 style={{ fontFamily: 'var(--font-spectral),Spectral,serif', fontSize: 22, fontWeight: 700, color: 'var(--text)', margin: '0 0 8px' }}>Merci</h2>
           <p style={{ color: 'var(--text2)', fontSize: 14, margin: 0 }}>Votre lot est marqué terminé. Cette liste n'est plus accessible.</p>
@@ -104,23 +106,14 @@ function AnonymatListContent() {
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         padding: '16px 24px'
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{
-            width: 38, height: 38, borderRadius: 10,
-            background: 'linear-gradient(135deg,var(--primary),var(--accent))',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            boxShadow: '0 2px 10px rgba(180,83,42,0.22)', overflow: 'hidden'
-          }}>
-            <img src="/logo.svg" alt="ZekoulABia" style={{ width: '65%', height: '65%', objectFit: 'contain' }} />
-          </div>
-          <span style={{ fontFamily: 'var(--font-spectral),Spectral,serif', fontSize: 20, fontWeight: 700, color: 'var(--text)' }}>
-            ZekoulABia
-          </span>
+        <ZekoulLogo variant="horizontal" surface="auto" height={32} priority />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <ThemeToggle />
+          <LanguageSwitch compact />
         </div>
-        <LanguageSwitch compact />
       </header>
 
-      <div style={{ maxWidth: 720, margin: '0 auto', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 16, padding: '32px 28px', boxShadow: '0 10px 40px rgba(58, 36, 25, 0.10)', position: 'relative', zIndex: 1 }}>
+      <div style={{ maxWidth: 720, margin: '0 auto', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 16, padding: '32px 28px', boxShadow: '0 10px 40px rgba(26, 45, 31, 0.10)', position: 'relative', zIndex: 1 }}>
         <h1 style={{ fontFamily: 'var(--font-spectral),Spectral,serif', fontSize: 24, fontWeight: 700, color: 'var(--text)', marginBottom: 8 }}>
           Liste d'anonymisation
         </h1>

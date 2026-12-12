@@ -215,7 +215,7 @@ export default function CredentialsStep({
           cursor: loading ? 'not-allowed' : 'pointer',
           fontFamily: 'inherit',
           transition: 'background 0.2s',
-          boxShadow: '0 4px 14px rgba(180,83,42,0.22)',
+          boxShadow: '0 4px 14px rgba(5, 150, 105,0.22)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',

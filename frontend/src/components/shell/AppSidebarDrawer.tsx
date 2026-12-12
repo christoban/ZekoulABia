@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Camera, LogOut, X } from 'lucide-react'
 import { useT } from '@/lib/i18n'
 import ChangeAvatarModal from '@/components/ChangeAvatarModal'
+import ZekoulLogo from '@/components/brand/ZekoulLogo'
 
 interface AppSidebarDrawerProps {
   roleBrandLabel: string
@@ -79,18 +80,10 @@ export function AppSidebarDrawer({
         }}
       />
 
-      <div className="flex items-center justify-between border-b border-white/[0.07]" style={{ padding: '12px 12px', flexShrink: 0 }}>
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div
-            className="w-7.5 h-7.5 rounded-[8px] flex items-center justify-center flex-shrink-0 overflow-hidden"
-            style={{ background: 'linear-gradient(135deg,var(--amber),var(--accent))' }}
-          >
-            <img src="/logo.svg" alt="ZekoulABia" style={{ width: '70%', height: '70%', objectFit: 'contain' }} />
-          </div>
-          <div className="min-w-0">
-            <div className="font-spectral text-[16px] font-bold text-white leading-tight truncate">ZekoulABia</div>
-            <div className="text-[11px] text-white/35 font-semibold truncate">{roleBrandLabel}</div>
-          </div>
+      <div className="flex items-center justify-between border-b border-white/[0.08]" style={{ padding: '12px 12px', flexShrink: 0 }}>
+        <div className="min-w-0 flex flex-col gap-1">
+          <ZekoulLogo variant="horizontal" surface="dark" height={28} priority />
+          <div className="text-[11px] text-[var(--sidebar-text-muted)] font-semibold truncate pl-0.5">{roleBrandLabel}</div>
         </div>
         {onMobileClose && (
           <button

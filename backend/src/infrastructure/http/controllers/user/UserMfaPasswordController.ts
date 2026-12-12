@@ -112,9 +112,10 @@ export class UserMfaPasswordController {
           template: 'password_reset',
           eventType: 'password_reset',
           html: `
-            <div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:32px;background:#f9f7f4;border-radius:12px">
-              <div style="background:linear-gradient(135deg,#059669,#047857);border-radius:10px;padding:24px 28px;margin-bottom:28px">
-                <h1 style="color:white;margin:0;font-size:22px;font-weight:800">🔐 Réinitialisation du mot de passe</h1>
+            <div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:32px;background:#F6F3EC;border-radius:12px;border:1px solid #DDD7C7">
+              <div style="background:#1A2D1F;border-bottom:3px solid #059669;border-radius:10px;padding:22px 26px;margin-bottom:24px">
+                <div style="color:#F6F3EC;font-size:18px;font-weight:800;margin-bottom:6px">Zekoul<span style="color:#34D399">ABia</span></div>
+                <h1 style="color:#F6F3EC;margin:0;font-size:20px;font-weight:800">🔐 Réinitialisation du mot de passe</h1>
               </div>
               <p style="color:#374151;font-size:16px">Bonjour <strong>${name}</strong>,</p>
               <p style="color:#374151;font-size:15px">Vous avez demandé la réinitialisation de votre mot de passe pour votre compte ZekoulABia.</p>

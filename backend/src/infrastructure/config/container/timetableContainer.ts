@@ -6,6 +6,10 @@ import { PrismaTimetableRepository } from '@infrastructure/persistence/prisma/Pr
 import { PrismaProgrammeRepository } from '@infrastructure/persistence/prisma/PrismaProgrammeRepository';
 import { PrismaChapitreRepository } from '@infrastructure/persistence/prisma/PrismaChapitreRepository';
 import { PrismaCahierDeTexteRepository } from '@infrastructure/persistence/prisma/PrismaCahierDeTexteRepository';
+import { PrismaMaterialisationProgrammeRepository } from '@infrastructure/persistence/prisma/PrismaMaterialisationProgrammeRepository';
+import { PrismaChapitreAvancementRepository } from '@infrastructure/persistence/prisma/PrismaChapitreAvancementRepository';
+import { PrismaSynchronisationProgrammeRepository } from '@infrastructure/persistence/prisma/PrismaSynchronisationProgrammeRepository';
+import { FeatureFlaggedAutoMaterialisationService } from '@infrastructure/services/pedagogie/FeatureFlaggedAutoMaterialisationService';
 import { SchedulingGridAdapter } from '@infrastructure/scheduling/SchedulingGridAdapter';
 import { ORToolsWasmAdapter } from '@infrastructure/scheduling/ORToolsWasmAdapter';
 import { JwtQrTokenService } from '@infrastructure/services/qr/QrTokenService';
@@ -49,6 +53,16 @@ import { GererCahierDeTexteUseCase } from '@application/pedagogie/GererCahierDeT
 import { CalculerProgressionProgrammeUseCase } from '@application/pedagogie/CalculerProgressionProgrammeUseCase';
 import { ObtenirSlotDuJourUseCase } from '@application/pedagogie/ObtenirSlotDuJourUseCase';
 import { GenererRapportPedagogieUseCase } from '@application/pedagogie/GenererRapportPedagogieUseCase';
+import { ProposerInitialisationProgrammesClasseUseCase } from '@application/pedagogie/ProposerInitialisationProgrammesClasseUseCase';
+import { AppliquerInitialisationProgrammesClasseUseCase } from '@application/pedagogie/AppliquerInitialisationProgrammesClasseUseCase';
+import { BasculerAvancementChapitreUseCase } from '@application/pedagogie/BasculerAvancementChapitreUseCase';
+import { BasculerModuleActifUseCase } from '@application/pedagogie/BasculerModuleActifUseCase';
+import { InitialiserProgrammesEcoleUseCase } from '@application/pedagogie/InitialiserProgrammesEcoleUseCase';
+import { ListerDerivesProgrammesEcoleUseCase } from '@application/pedagogie/ListerDerivesProgrammesEcoleUseCase';
+import { ProposerSynchronisationProgrammeUseCase } from '@application/pedagogie/ProposerSynchronisationProgrammeUseCase';
+import { AppliquerSynchronisationProgrammeUseCase } from '@application/pedagogie/AppliquerSynchronisationProgrammeUseCase';
+import { GenererRapportAvancementProgrammesUseCase } from '@application/pedagogie/GenererRapportAvancementProgrammesUseCase';
+import { RelancerRetardsProgrammesUseCase } from '@application/pedagogie/RelancerRetardsProgrammesUseCase';
 import type { CoreContainerContext } from './coreContext';
 
 export function createTimetableContainer(core: CoreContainerContext) {
@@ -61,6 +75,34 @@ export function createTimetableContainer(core: CoreContainerContext) {
   const programmeRepository = new PrismaProgrammeRepository(prisma);
   const chapitreRepository = new PrismaChapitreRepository(prisma);
   const cahierDeTexteRepository = new PrismaCahierDeTexteRepository(prisma);
+  const materialisationProgrammeRepository = new PrismaMaterialisationProgrammeRepository(prisma);
+  const chapitreAvancementRepository = new PrismaChapitreAvancementRepository(prisma);
+  const synchronisationProgrammeRepository = new PrismaSynchronisationProgrammeRepository(prisma);
+  const proposerInitialisationProgrammesClasse = new ProposerInitialisationProgrammesClasseUseCase(
+    materialisationProgrammeRepository,
+  );
+  const appliquerInitialisationProgrammesClasse = new AppliquerInitialisationProgrammesClasseUseCase(
+    proposerInitialisationProgrammesClasse,
+    materialisationProgrammeRepository,
+  );
+  const initialiserProgrammesEcole = new InitialiserProgrammesEcoleUseCase(
+    synchronisationProgrammeRepository,
+    proposerInitialisationProgrammesClasse,
+    appliquerInitialisationProgrammesClasse,
+  );
+  const calculerProgressionProgramme = new CalculerProgressionProgrammeUseCase(
+    programmeRepository,
+    cahierDeTexteRepository,
+    core.classeRepository,
+    core.anneeRepository,
+    chapitreAvancementRepository,
+    core.departmentRepository,
+    core.rattachementRepository,
+  );
+  const autoMaterialisationProgrammes = new FeatureFlaggedAutoMaterialisationService(
+    appliquerInitialisationProgrammesClasse,
+    initialiserProgrammesEcole,
+  );
 
   const proposerEmploiDuTempsUseCase = new ProposerEmploiDuTempsUseCase(
     timetableRepository,
@@ -153,26 +195,58 @@ export function createTimetableContainer(core: CoreContainerContext) {
       staffAttendanceRepository: core.staffAttendanceRepository,
     },
     pedagogie: {
-      listerProgramme: new ListerProgrammeUseCase(programmeRepository),
-      gererProgramme: new GererProgrammeUseCase(programmeRepository, core.anneeRepository),
-      gererChapitre: new GererChapitreUseCase(chapitreRepository, programmeRepository),
+      listerProgramme: new ListerProgrammeUseCase(programmeRepository, core.departmentRepository),
+      gererProgramme: new GererProgrammeUseCase(
+        programmeRepository,
+        core.anneeRepository,
+        core.departmentRepository,
+      ),
+      gererChapitre: new GererChapitreUseCase(
+        chapitreRepository,
+        programmeRepository,
+        core.departmentRepository,
+      ),
       gererCahier: new GererCahierDeTexteUseCase(
         cahierDeTexteRepository,
         core.anneeRepository,
         core.rattachementRepository,
         verifierPresenceAvantCahier,
       ),
-      calculerProgression: new CalculerProgressionProgrammeUseCase(
-        programmeRepository,
-        cahierDeTexteRepository,
-        core.classeRepository,
-        core.anneeRepository,
-      ),
+      calculerProgression: calculerProgressionProgramme,
       obtenirSlot: new ObtenirSlotDuJourUseCase(timetableRepository, core.anneeRepository),
       genererRapport: new GenererRapportPedagogieUseCase(
         cahierDeTexteRepository,
         core.departmentRepository,
         core.anneeRepository,
+      ),
+      genererRapportAvancement: new GenererRapportAvancementProgrammesUseCase(
+        programmeRepository,
+        cahierDeTexteRepository,
+        core.classeRepository,
+        core.anneeRepository,
+        chapitreAvancementRepository,
+        core.departmentRepository,
+      ),
+      relancerRetardsProgrammes: new RelancerRetardsProgrammesUseCase(
+        calculerProgressionProgramme,
+        core.departmentRepository,
+        core.notificationService,
+      ),
+      proposerInitialisationClasse: proposerInitialisationProgrammesClasse,
+      appliquerInitialisationClasse: appliquerInitialisationProgrammesClasse,
+      initialiserEcole: initialiserProgrammesEcole,
+      listerDerivesEcole: new ListerDerivesProgrammesEcoleUseCase(synchronisationProgrammeRepository),
+      proposerSynchronisation: new ProposerSynchronisationProgrammeUseCase(synchronisationProgrammeRepository),
+      appliquerSynchronisation: new AppliquerSynchronisationProgrammeUseCase(synchronisationProgrammeRepository),
+      autoMaterialisation: autoMaterialisationProgrammes,
+      basculerAvancementChapitre: new BasculerAvancementChapitreUseCase(
+        chapitreAvancementRepository,
+        cahierDeTexteRepository,
+        core.rattachementRepository,
+      ),
+      basculerModuleActif: new BasculerModuleActifUseCase(
+        chapitreAvancementRepository,
+        core.rattachementRepository,
       ),
     },
   };

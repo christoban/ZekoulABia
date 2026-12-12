@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import PasswordStrengthBar, { getPasswordStrength } from '@/components/PasswordStrengthBar'
 import { Eye, EyeOff, KeyRound, AlertTriangle } from 'lucide-react'
 import LanguageSwitch from '@/components/LanguageSwitch'
+import ThemeToggle from '@/components/ThemeToggle'
+import ZekoulLogo from '@/components/brand/ZekoulLogo'
 
 export default function ChangePasswordPage() {
   const router = useRouter()
@@ -98,22 +100,11 @@ export default function ChangePasswordPage() {
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         padding: '16px 24px'
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{
-            width: 38, height: 38, borderRadius: 10,
-            background: 'linear-gradient(135deg,var(--primary),var(--accent))',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            boxShadow: '0 2px 10px rgba(180,83,42,0.22)', overflow: 'hidden'
-          }}>
-            <img src="/logo.svg" alt="ZekoulABia" style={{ width: '65%', height: '65%', objectFit: 'contain' }} />
-          </div>
-          <div>
-            <span style={{ fontFamily: 'var(--font-spectral),Spectral,serif', fontSize: 20, fontWeight: 700, color: 'var(--text)' }}>
-              ZekoulABia
-            </span>
-          </div>
+        <ZekoulLogo variant="horizontal" surface="auto" height={32} priority />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <ThemeToggle />
+          <LanguageSwitch compact />
         </div>
-        <LanguageSwitch compact />
       </header>
 
       {/* Carte formulaire */}
@@ -126,7 +117,7 @@ export default function ChangePasswordPage() {
         border: '1px solid var(--border)',
         borderRadius: 16,
         padding: '32px 28px',
-        boxShadow: '0 10px 40px rgba(58, 36, 25, 0.10)',
+        boxShadow: '0 10px 40px rgba(26, 45, 31, 0.10)',
       }}>
         <form onSubmit={submit}>
           <div style={{ textAlign: 'center', marginBottom: 24 }}>

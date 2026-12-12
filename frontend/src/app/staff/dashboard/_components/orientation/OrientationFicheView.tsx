@@ -289,7 +289,7 @@ export default function OrientationFicheView({
                     }} />
                     {reco.status === 'PROPOSEE' && (
                       <button onClick={onValiderReco} disabled={validatingReco}
-                        style={{ padding: '4px 10px', borderRadius: 6, fontSize: 11.5, fontWeight: 700, background: 'var(--green-light)', color: 'var(--green)', border: '1px solid rgba(142,42,58,0.3)', cursor: validatingReco ? 'wait' : 'pointer', fontFamily: 'inherit' }}>
+                        style={{ padding: '4px 10px', borderRadius: 6, fontSize: 11.5, fontWeight: 700, background: 'var(--green-light)', color: 'var(--green)', border: '1px solid rgba(5, 150, 105,0.3)', cursor: validatingReco ? 'wait' : 'pointer', fontFamily: 'inherit' }}>
                         {validatingReco ? <Loader2 size={12} strokeWidth={2} className="animate-spin" /> : t('orientation.validateReco')}
                       </button>
                     )}

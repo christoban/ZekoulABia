@@ -43,7 +43,7 @@ export default function UnlockSessionForm({
             justifyContent: 'center',
             margin: '0 auto 12px',
             color: 'white',
-            boxShadow: '0 4px 14px rgba(180,83,42,0.22)',
+            boxShadow: '0 4px 14px rgba(5, 150, 105,0.22)',
           }}
         >
           <Lock size={24} />
@@ -146,7 +146,7 @@ export default function UnlockSessionForm({
           alignItems: 'center',
           justifyContent: 'center',
           gap: 8,
-          boxShadow: '0 4px 14px rgba(180,83,42,0.22)',
+          boxShadow: '0 4px 14px rgba(5, 150, 105,0.22)',
           marginBottom: 14,
           opacity: unlockLoading ? 0.8 : 1,
         }}

@@ -68,7 +68,7 @@ const SUBJECT_PALETTES = [
   { bg: 'rgba(217,119,6,0.09)', border: 'var(--amber)', text: 'var(--amber)' },
   { bg: 'rgba(139,92,246,0.09)', border: 'var(--purple)', text: 'var(--purple)' },
   { bg: 'rgba(236,72,153,0.09)', border: 'var(--red)', text: 'var(--red)' },
-  { bg: 'rgba(142,42,58,0.09)', border: 'var(--primary)', text: 'var(--primary)' },
+  { bg: 'rgba(5, 150, 105,0.09)', border: 'var(--primary)', text: 'var(--primary)' },
   { bg: 'rgba(239,68,68,0.09)', border: 'var(--red)', text: 'var(--red)' },
   { bg: 'rgba(251,146,60,0.09)', border: 'var(--orange)', text: 'var(--orange)' },
 ]

@@ -5,19 +5,19 @@ import PDFDocument from 'pdfkit';
 type PdfDoc = InstanceType<typeof PDFDocument>;
 
 // Charte graphique officielle ZekoulABia
-const C_FOREST = '#1a2e1e';
+const C_FOREST = '#1A2D1F';
 const C_FOREST_DARK = '#0f1c12';
 const C_PRIMARY = '#059669';
 const C_PRIMARY_DARK = '#047857';
 const C_PRIMARY_LIGHT = '#ecfdf5';
 const C_GOLD = '#d97706';
 const C_GOLD_LIGHT = '#fef3c7';
-const C_TEXT = '#1a1209';
+const C_TEXT = '#142419';
 const C_TEXT_MUTED = '#5c5042';
 const C_TEXT_LIGHT = '#8c7b68';
 const C_BG_WARM = '#fcfaf6';
 const C_SURFACE = '#ffffff';
-const C_BORDER = '#e8e0d4';
+const C_BORDER = '#DDD7C7';
 const C_RED = '#b91c1c';
 const C_RED_LIGHT = '#fee2e2';
 
@@ -277,7 +277,7 @@ function buildProspectusPdf(outputPath: string) {
   // Encadré Réalités Cameroun
   const specY = curY;
   const specHeight = 62;
-  doc.roundedRect(36, specY, contentWidth, specHeight, 6).fill('#fbf7f2');
+  doc.roundedRect(36, specY, contentWidth, specHeight, 6).fill('#F6F3EC');
   doc.roundedRect(36, specY, contentWidth, specHeight, 6).lineWidth(1).stroke(C_BORDER);
   doc.roundedRect(36, specY, 4, specHeight, 2).fill(C_GOLD);
 

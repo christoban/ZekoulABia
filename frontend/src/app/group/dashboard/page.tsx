@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { LogOut, Building2 } from 'lucide-react'
+import { LogOut } from 'lucide-react'
+import ZekoulLogo from '@/components/brand/ZekoulLogo'
+import ThemeToggle from '@/components/ThemeToggle'
 import SectionGroupOverview, { type KpisGroupe } from './_components/SectionGroupOverview'
 import SectionGroupSchools, { type EcoleMembre } from './_components/SectionGroupSchools'
 import SectionGroupTransfers from './_components/SectionGroupTransfers'
@@ -61,7 +63,7 @@ export default function GroupDashboardPage() {
   if (loading) {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg)', fontFamily: 'var(--font-nunito),Nunito,sans-serif' }}>
-        <div style={{ width: 32, height: 32, border: '3px solid #d4c8b8', borderTopColor: 'var(--primary)', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
+        <div style={{ width: 32, height: 32, border: '3px solid var(--border2)', borderTopColor: 'var(--primary)', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
         <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
       </div>
     )
@@ -71,19 +73,20 @@ export default function GroupDashboardPage() {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg)', fontFamily: 'var(--font-nunito),Nunito,sans-serif' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px 32px', background: 'white', borderBottom: '1px solid #e5decf' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ width: 40, height: 40, borderRadius: 12, background: 'linear-gradient(135deg,var(--primary),var(--accent))', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Building2 size={20} color="white" />
-          </div>
-          <div>
-            <div style={{ fontWeight: 800, fontSize: 18, color: '#1a1209' }}>ZekoulABia · Groupe Scolaire</div>
-            <div style={{ fontSize: 14, color: '#6b5c45' }}>{owner.name} — {owner.email}</div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 32px', background: 'var(--surface)', borderBottom: '1px solid var(--border)', gap: 12, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <ZekoulLogo variant="horizontal" surface="auto" height={34} priority />
+          <div style={{ borderLeft: '1px solid var(--border)', paddingLeft: 14 }}>
+            <div style={{ fontWeight: 800, fontSize: 13.5, color: 'var(--text)' }}>Groupe Scolaire</div>
+            <div style={{ fontSize: 12.5, color: 'var(--text2)' }}>{owner.name} — {owner.email}</div>
           </div>
         </div>
-        <button onClick={handleLogout} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '10px 16px', background: 'none', border: '1.5px solid #d4c8b8', borderRadius: 10, color: '#6b5c45', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
-          <LogOut size={16} /> Déconnexion
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <ThemeToggle />
+          <button onClick={handleLogout} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 15px', background: 'none', border: '1.5px solid var(--border2)', borderRadius: 10, color: 'var(--text2)', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
+            <LogOut size={16} /> Déconnexion
+          </button>
+        </div>
       </div>
 
       <div style={{ padding: '0 32px', maxWidth: 1100, margin: '0 auto' }}>
@@ -92,8 +95,8 @@ export default function GroupDashboardPage() {
             <button key={t} onClick={() => setTab(t)}
               style={{
                 padding: '10px 18px', border: 'none', borderRadius: '10px 10px 0 0', cursor: 'pointer', fontFamily: 'inherit',
-                fontWeight: 700, fontSize: 14, background: tab === t ? 'white' : 'transparent',
-                color: tab === t ? 'var(--primary)' : '#6b5c45',
+                fontWeight: 700, fontSize: 14, background: tab === t ? 'var(--surface)' : 'transparent',
+                color: tab === t ? 'var(--primary)' : 'var(--text2)',
               }}>
               {t === 'overview' ? "Vue d'ensemble" : t === 'transfers' ? 'Transferts' : 'Sécurité & 2FA'}
             </button>

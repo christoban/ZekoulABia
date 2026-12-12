@@ -4,6 +4,8 @@ import { useState, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Check } from 'lucide-react'
 import LanguageSwitch from '@/components/LanguageSwitch'
+import ThemeToggle from '@/components/ThemeToggle'
+import ZekoulLogo from '@/components/brand/ZekoulLogo'
 import type { AlertState } from './_components/LoginPrimitives'
 import { Step1Credentials, Step2EmailOtp, Step3MfaVerification } from './_components/LoginStepViews'
 import ForgotPasswordModal from './_components/ForgotPasswordModal'
@@ -233,25 +235,16 @@ export default function SuperAdminLogin() {
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         padding: '16px 24px'
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{
-            width: 38, height: 38, borderRadius: 10,
-            background: 'linear-gradient(135deg,var(--primary),var(--accent))',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            boxShadow: '0 2px 10px rgba(180,83,42,0.22)', overflow: 'hidden'
-          }}>
-            <img src="/logo.svg" alt="ZekoulABia" style={{ width: '65%', height: '65%', objectFit: 'contain' }} />
-          </div>
-          <div>
-            <span style={{ fontFamily: 'var(--font-spectral),Spectral,serif', fontSize: 20, fontWeight: 700, color: 'var(--text)' }}>
-              ZekoulABia
-            </span>
-            <span style={{ display: 'block', fontSize: 11, color: 'var(--text-muted)', fontWeight: 600 }}>
-              Accès Administrateur Plateforme
-            </span>
-          </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <ZekoulLogo variant="horizontal" surface="auto" height={32} priority />
+          <span style={{ display: 'block', fontSize: 11, color: 'var(--text-muted)', fontWeight: 600 }}>
+            Accès Administrateur Plateforme
+          </span>
         </div>
-        <LanguageSwitch compact />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <ThemeToggle />
+          <LanguageSwitch compact />
+        </div>
       </header>
 
       {/* Form Card */}
@@ -264,8 +257,11 @@ export default function SuperAdminLogin() {
         border: '1px solid var(--border)',
         borderRadius: 16,
         padding: '32px 28px',
-        boxShadow: '0 10px 40px rgba(58, 36, 25, 0.10)',
+        boxShadow: 'var(--shadow-card-lg)',
       }}>
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 18 }}>
+          <ZekoulLogo variant="vertical" surface="auto" height={82} priority />
+        </div>
         {/* Stepper */}
         <div style={{ marginBottom: 20 }}>
           <div style={{ display: 'flex', alignItems: 'center' }}>

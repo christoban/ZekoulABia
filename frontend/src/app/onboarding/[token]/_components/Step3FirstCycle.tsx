@@ -99,7 +99,7 @@ export default function Step3FirstCycle({
                   padding: '10px 14px',
                   border: `2px solid ${active ? 'var(--primary)' : 'var(--border2)'}`,
                   borderRadius: 10,
-                  background: active ? 'rgba(180,83,42,0.07)' : 'white',
+                  background: active ? 'rgba(5, 150, 105,0.07)' : 'white',
                   cursor: 'pointer',
                   transition: 'all 0.15s',
                 }}
@@ -141,7 +141,7 @@ export default function Step3FirstCycle({
                   padding: '10px 8px',
                   border: `2px solid ${form.lv2Debut === opt ? 'var(--primary)' : 'var(--border2)'}`,
                   borderRadius: 10,
-                  background: form.lv2Debut === opt ? 'rgba(180,83,42,0.07)' : 'white',
+                  background: form.lv2Debut === opt ? 'rgba(5, 150, 105,0.07)' : 'white',
                   cursor: 'pointer',
                   fontFamily: 'inherit',
                   fontSize: 14,

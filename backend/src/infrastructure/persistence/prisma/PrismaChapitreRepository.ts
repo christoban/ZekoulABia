@@ -4,8 +4,14 @@ import type { ChapitreRepository, ChapitreProps, ChapitreCreateData, ChapitreUpd
 export class PrismaChapitreRepository implements ChapitreRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async findByIdAndSchool(id: string, schoolId: string): Promise<(ChapitreProps & { programme: { schoolId: string } }) | null> {
-    return this.prisma.chapitre.findFirst({ where: { id, programme: { schoolId } }, include: { programme: { select: { schoolId: true } } } });
+  async findByIdAndSchool(
+    id: string,
+    schoolId: string,
+  ): Promise<(ChapitreProps & { programme: { schoolId: string; subjectId?: string; source?: string } }) | null> {
+    return this.prisma.chapitre.findFirst({
+      where: { id, programme: { schoolId } },
+      include: { programme: { select: { schoolId: true, subjectId: true, source: true } } },
+    });
   }
 
   async findNextOrdre(programmeId: string): Promise<number> {
@@ -14,7 +20,31 @@ export class PrismaChapitreRepository implements ChapitreRepository {
   }
 
   async create(data: ChapitreCreateData): Promise<ChapitreProps> {
-    return this.prisma.chapitre.create({ data: { programmeId: data.programmeId, titre: data.titre, ordre: data.ordre, volumeHeuresPrevu: data.volumeHeuresPrevu, sequenceCibleFin: data.sequenceCibleFin } });
+    // Garde-fou après DROP DEFAULT en base : une création directe manuelle (sans officialProgressionId)
+    // avec volumeHeuresPrevu undefined retombe systématiquement sur 2h.
+    const volumeHeuresPrevu =
+      data.volumeHeuresPrevu !== undefined
+        ? data.volumeHeuresPrevu
+        : data.officialProgressionId
+          ? null
+          : 2;
+
+    return this.prisma.chapitre.create({
+      data: {
+        programmeId: data.programmeId,
+        titre: data.titre,
+        ordre: data.ordre,
+        volumeHeuresPrevu,
+        sequenceCibleFin: data.sequenceCibleFin,
+        ...(data.officialProgressionId !== undefined && { officialProgressionId: data.officialProgressionId }),
+        ...(data.moduleOrdre !== undefined && { moduleOrdre: data.moduleOrdre }),
+        ...(data.moduleTitre !== undefined && { moduleTitre: data.moduleTitre }),
+        ...(data.positionDansModule !== undefined && { positionDansModule: data.positionDansModule }),
+        ...(data.numeroAffiche !== undefined && { numeroAffiche: data.numeroAffiche }),
+        ...(data.sourceUrl !== undefined && { sourceUrl: data.sourceUrl }),
+        ...(data.sourceKey !== undefined && { sourceKey: data.sourceKey }),
+      },
+    });
   }
 
   async update(data: ChapitreUpdateData): Promise<ChapitreProps> {

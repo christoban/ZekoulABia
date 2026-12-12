@@ -82,7 +82,7 @@ export default function TeamSectionHeader({ showCreateForm, onRefresh, onToggleC
             borderRadius: 9,
             border: 'none',
             background: 'linear-gradient(135deg,var(--primary),var(--primary-hover))',
-            boxShadow: '0 2px 8px rgba(142,42,58,0.18)',
+            boxShadow: '0 2px 8px rgba(5, 150, 105,0.18)',
             color: '#fff',
             fontSize: 13,
             fontWeight: 800,

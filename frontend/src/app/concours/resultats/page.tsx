@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { Award, Search, Calendar, Hash, CheckCircle2, Clock, XCircle, AlertCircle, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import LanguageSwitch from '@/components/LanguageSwitch';
+import ThemeToggle from '@/components/ThemeToggle';
+import ZekoulLogo from '@/components/brand/ZekoulLogo';
 
 interface GradeItem {
   subjectName: string;
@@ -123,21 +125,15 @@ export default function ResultatsConcoursPublicPage() {
       {/* Header */}
       <header style={{ borderBottom: '1px solid var(--border)', background: 'var(--surface)', padding: '16px 24px', position: 'relative', zIndex: 10 }}>
         <div style={{ maxWidth: 800, margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none', color: 'var(--text)', fontWeight: 700, fontSize: 18 }}>
-            <div style={{
-              width: 36, height: 36, borderRadius: 10,
-              background: 'linear-gradient(135deg,var(--primary),var(--accent))',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              boxShadow: '0 2px 10px rgba(180,83,42,0.22)', overflow: 'hidden'
-            }}>
-              <img src="/logo.svg" alt="ZekoulABia" style={{ width: '65%', height: '65%', objectFit: 'contain' }} />
-            </div>
-            <span style={{ fontFamily: 'var(--font-spectral),Spectral,serif' }}>ZekoulABia — Concours d'entrée</span>
+          <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none', color: 'var(--text)', fontWeight: 700, fontSize: 15 }}>
+            <ZekoulLogo variant="horizontal" surface="auto" height={30} priority />
+            <span style={{ color: 'var(--text2)', fontSize: 13, fontWeight: 700 }}>· Concours d&apos;entrée</span>
           </Link>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <Link href="/login" style={{ display: 'flex', alignItems: 'center', gap: 6, textDecoration: 'none', fontSize: 13, color: 'var(--primary)', fontWeight: 700 }}>
               <ArrowLeft size={16} /> Espace établissement
             </Link>
+            <ThemeToggle />
             <LanguageSwitch compact />
           </div>
         </div>
@@ -155,7 +151,7 @@ export default function ResultatsConcoursPublicPage() {
         </div>
 
         {/* Formulaire de recherche */}
-        <div style={{ background: 'var(--surface)', borderRadius: 16, padding: 28, boxShadow: '0 10px 40px rgba(58, 36, 25, 0.10)', border: '1px solid var(--border)', marginBottom: 28 }}>
+        <div style={{ background: 'var(--surface)', borderRadius: 16, padding: 28, boxShadow: '0 10px 40px rgba(26, 45, 31, 0.10)', border: '1px solid var(--border)', marginBottom: 28 }}>
           <form onSubmit={handleSearch} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
             <div>
               <label style={{ display: 'block', fontSize: 12, fontWeight: 800, color: 'var(--text2)', marginBottom: 8, letterSpacing: '0.4px', textTransform: 'uppercase' }}>
@@ -252,7 +248,7 @@ export default function ResultatsConcoursPublicPage() {
 
         {/* Affichage du résultat */}
         {resultat && (
-          <div style={{ background: 'var(--surface)', borderRadius: 16, padding: 28, boxShadow: '0 10px 40px rgba(58, 36, 25, 0.10)', border: '1px solid var(--border)' }}>
+          <div style={{ background: 'var(--surface)', borderRadius: 16, padding: 28, boxShadow: '0 10px 40px rgba(26, 45, 31, 0.10)', border: '1px solid var(--border)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12, marginBottom: 20, borderBottom: '1px solid var(--border)', paddingBottom: 16 }}>
               <div>
                 <span style={{ fontSize: 11, fontWeight: 800, color: 'var(--text3)', letterSpacing: 0.5, textTransform: 'uppercase' }}>

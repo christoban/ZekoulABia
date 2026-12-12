@@ -9,6 +9,7 @@ interface Props {
   subjects: Subject[]
   chapitres: Chapitre[]
   hasProgramme: boolean | null
+  programmeError?: string | null
   selectedClass: string
   selectedSubject: string
   selectedChapitre: string
@@ -45,6 +46,7 @@ export default function CahierSaisieTab({
   subjects,
   chapitres,
   hasProgramme,
+  programmeError,
   selectedClass,
   selectedSubject,
   selectedChapitre,
@@ -120,15 +122,53 @@ export default function CahierSaisieTab({
           </div>
         </div>
 
+        {programmeError && (
+          <div style={{
+            background: 'var(--red-light)', border: '1px solid var(--red)', borderRadius: 8,
+            padding: '8px 12px', fontSize: 12, color: 'var(--red)', fontWeight: 700,
+            display: 'flex', alignItems: 'center', gap: 7,
+          }}>
+            <AlertTriangle size={14} strokeWidth={2} style={{ flexShrink: 0 }} />
+            <span>{programmeError}</span>
+          </div>
+        )}
+
         {selectedSubject && hasProgramme !== null && (
           hasProgramme ? (
             <div>
               <label style={LBL}>{t('cahier_de_texte.chapter_label')}</label>
               <select value={selectedChapitre} onChange={e => onChapitreChange(e.target.value)} style={SEL}>
                 <option value="">{t('cahier_de_texte.chapter_placeholder')}</option>
-                {chapitres.map(c => (
-                  <option key={c.id} value={c.id}>Ch.{c.ordre} — {c.titre} ({c.volumeHeuresPrevu}h)</option>
-                ))}
+                {(() => {
+                  const hasModules = chapitres.some(c => c.moduleOrdre !== null && c.moduleOrdre !== undefined)
+                  const formatOption = (c: Chapitre) => {
+                    const prefix = c.numeroAffiche ? `${c.numeroAffiche} — ` : `Ch.${c.ordre} — `
+                    const heures = c.volumeHeuresPrevu !== null && c.volumeHeuresPrevu !== undefined ? ` (${c.volumeHeuresPrevu}h)` : ''
+                    return `${prefix}${c.titre}${heures}`
+                  }
+                  if (!hasModules) {
+                    return chapitres.map(c => (
+                      <option key={c.id} value={c.id}>{formatOption(c)}</option>
+                    ))
+                  }
+                  const groups = new Map<string, { label: string; items: Chapitre[] }>()
+                  for (const c of chapitres) {
+                    const key = c.moduleOrdre !== null && c.moduleOrdre !== undefined ? String(c.moduleOrdre) : '__other__'
+                    const label = c.moduleOrdre !== null && c.moduleOrdre !== undefined
+                      ? `M${c.moduleOrdre} — ${c.moduleTitre ?? `Module ${c.moduleOrdre}`}`
+                      : t('cahier_de_texte.chapter_other_group')
+                    const existing = groups.get(key) ?? { label, items: [] }
+                    existing.items.push(c)
+                    groups.set(key, existing)
+                  }
+                  return [...groups.entries()].map(([key, grp]) => (
+                    <optgroup key={key} label={grp.label}>
+                      {grp.items.map(c => (
+                        <option key={c.id} value={c.id}>{formatOption(c)}</option>
+                      ))}
+                    </optgroup>
+                  ))
+                })()}
               </select>
             </div>
           ) : (

@@ -94,7 +94,7 @@ export function GroupSubmitBtn({ loading, onClick, children }: { loading: boolea
         width: '100%', minHeight: 48, padding: 12, background: 'var(--primary)',
         color: 'white', fontSize: 15, fontWeight: 800, border: 'none', borderRadius: 10,
         cursor: loading ? 'not-allowed' : 'pointer', fontFamily: 'inherit', transition: 'background 0.2s',
-        boxShadow: '0 4px 14px rgba(180,83,42,0.22)', marginTop: 8,
+        boxShadow: '0 4px 14px rgba(5, 150, 105,0.22)', marginTop: 8,
         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: loading ? 0.85 : 1,
       }}
       onMouseEnter={e => !loading && (e.currentTarget.style.background = 'var(--primary-hover)')}

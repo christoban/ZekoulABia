@@ -26,7 +26,7 @@ export const btnPrimary: React.CSSProperties = {
   cursor: 'pointer',
   fontFamily: 'inherit',
   minHeight: 38,
-  boxShadow: '0 2px 8px rgba(142,42,58,0.18)',
+  boxShadow: '0 2px 8px rgba(5, 150, 105,0.18)',
   display: 'inline-flex',
   alignItems: 'center',
   gap: 6,

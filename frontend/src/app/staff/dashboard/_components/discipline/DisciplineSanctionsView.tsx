@@ -115,7 +115,7 @@ export default function DisciplineSanctionsView({
                   {r.status === 'ACTIVE' && (
                     <div className="pt-1">
                       <button
-                        style={{ width: '100%', minHeight: 38, borderRadius: 6, fontSize: 12, fontWeight: 800, background: 'var(--green-light)', color: 'var(--green)', border: '1px solid rgba(142,42,58,0.25)', cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+                        style={{ width: '100%', minHeight: 38, borderRadius: 6, fontSize: 12, fontWeight: 800, background: 'var(--green-light)', color: 'var(--green)', border: '1px solid rgba(5, 150, 105,0.25)', cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
                         onClick={() => onLiftSanction(r.id, `${r.student.firstName} ${r.student.lastName}`)}
                         disabled={liftingId === r.id}
                       >
@@ -172,7 +172,7 @@ export default function DisciplineSanctionsView({
                       <td style={tdSt}>
                         {r.status === 'ACTIVE' && (
                           <button
-                            style={{ padding: '4px 10px', borderRadius: 6, fontSize: 12, fontWeight: 800, background: 'var(--green-light)', color: 'var(--green)', border: '1px solid rgba(142,42,58,0.25)', cursor: 'pointer', fontFamily: 'inherit', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                            style={{ padding: '4px 10px', borderRadius: 6, fontSize: 12, fontWeight: 800, background: 'var(--green-light)', color: 'var(--green)', border: '1px solid rgba(5, 150, 105,0.25)', cursor: 'pointer', fontFamily: 'inherit', display: 'inline-flex', alignItems: 'center', gap: 4 }}
                             onClick={() => onLiftSanction(r.id, `${r.student.firstName} ${r.student.lastName}`)}
                             disabled={liftingId === r.id}
                           >

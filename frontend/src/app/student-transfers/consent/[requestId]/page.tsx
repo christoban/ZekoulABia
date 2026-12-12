@@ -12,6 +12,8 @@ import { useParams } from 'next/navigation'
 import type { CSSProperties } from 'react'
 import { useT } from '@/lib/i18n'
 import LanguageSwitch from '@/components/LanguageSwitch'
+import ThemeToggle from '@/components/ThemeToggle'
+import ZekoulLogo from '@/components/brand/ZekoulLogo'
 import { ShieldCheck, Loader2, Lock } from 'lucide-react'
 import type { ConsentChallengeState } from '@/features/studentTransfer/transferApi'
 import { etatConsentement, consentir, revoquer } from '@/features/studentTransfer/transferApi'
@@ -68,7 +70,7 @@ export default function ConsentementTransfertPage() {
 
   const card: CSSProperties = {
     maxWidth: 560, width: 'calc(100% - 32px)', background: 'var(--surface)', border: '1px solid var(--border)',
-    borderRadius: 16, padding: '28px 24px', boxShadow: '0 10px 40px rgba(58,36,25,0.10)', textAlign: 'left',
+    borderRadius: 16, padding: '28px 24px', boxShadow: '0 10px 40px rgba(26, 45, 31,0.10)', textAlign: 'left',
   }
   const input: CSSProperties = {
     width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid var(--border)',
@@ -85,13 +87,11 @@ export default function ConsentementTransfertPage() {
       <div className="deco-band" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 5, zIndex: 10 }} />
 
       <header style={{ position: 'absolute', top: 5, left: 0, right: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 24px', zIndex: 10 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{ width: 38, height: 38, borderRadius: 10, background: 'linear-gradient(135deg,var(--primary),var(--accent))', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 10px rgba(180,83,42,0.22)', overflow: 'hidden' }}>
-            <img src="/logo.svg" alt="ZekoulABia" style={{ width: '65%', height: '65%', objectFit: 'contain' }} />
-          </div>
-          <span style={{ fontFamily: 'var(--font-spectral),Spectral,serif', fontSize: 20, fontWeight: 700, color: 'var(--text)' }}>ZekoulABia</span>
+        <ZekoulLogo variant="horizontal" surface="auto" height={32} priority />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <ThemeToggle />
+          <LanguageSwitch compact />
         </div>
-        <LanguageSwitch compact />
       </header>
 
       <main style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
