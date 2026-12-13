@@ -45,6 +45,7 @@ export interface NoteProps {
   isOfflineSync: boolean;
   syncedAt?: Date;
   createdAt: Date;
+  updatedAt?: Date;
 }
 
 export interface CreerNoteProps {
@@ -112,6 +113,7 @@ export class Note {
   get isOfflineSync(): boolean { return this.props.isOfflineSync; }
   get isAbsentGrade(): boolean { return this.props.isAbsentGrade; }
   get harmonizedAssessmentSessionId(): string | null | undefined { return this.props.harmonizedAssessmentSessionId; }
+  get updatedAt(): Date | undefined { return this.props.updatedAt; }
 
   // --- Workflow de validation ---
 

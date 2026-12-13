@@ -21,6 +21,9 @@ export interface PendingAction {
     | 'PROGRAMME_MODULE_TOGGLE'
     | 'ORIENTATION_RECORD'
     | 'MESSAGE_SEND'
+    | 'MESSAGE_MARK_READ'
+    | 'NOTIFICATION_MARK_READ'
+    | 'TEACHER_CHECKIN'
     | 'ENROLLMENT_DRAFT'
     | 'EXAM_ATTENDANCE'
     | 'ENROLLMENT_VALIDATE'
@@ -301,33 +304,47 @@ export async function updateCachedMessageStatus(id: string, status: CachedMessag
   await db.messages.update(id, { status })
 }
 
-/** Enregistre ou fusionne le profil enrichi et les données de session d'un utilisateur. */
+/** Enregistre ou fusionne le profil enrichi et les données de session d'un utilisateur (données sensibles chiffrées). */
 export async function putUserSession(session: Partial<UserSessionData> & { userId: string; role: string }): Promise<void> {
-  const existing = await db.userSession.get(session.userId)
-  const merged: UserSessionData = {
+  const existing = await getUserSession(session.userId)
+  const mergedSchoolInfo = session.schoolInfo !== undefined ? session.schoolInfo : (existing?.schoolInfo ?? null)
+  const mergedFullProfile = session.fullProfile !== undefined ? session.fullProfile : (existing?.fullProfile ?? null)
+  const stored: UserSessionData = {
     userId: session.userId,
     role: session.role,
     nomComplet: session.nomComplet ?? existing?.nomComplet ?? '',
     firstName: session.firstName ?? existing?.firstName ?? '',
     lastName: session.lastName ?? existing?.lastName ?? '',
     schoolId: session.schoolId ?? existing?.schoolId,
-    schoolInfo: session.schoolInfo !== undefined ? session.schoolInfo : (existing?.schoolInfo ?? null),
-    fullProfile: session.fullProfile !== undefined ? session.fullProfile : (existing?.fullProfile ?? null),
+    schoolInfo: (mergedSchoolInfo ? await chiffrer(mergedSchoolInfo) : null) as unknown as SchoolInfoCached | null,
+    fullProfile: mergedFullProfile ? await chiffrer(mergedFullProfile) : null,
     permissions: session.permissions ?? existing?.permissions ?? [],
     cachedAt: Date.now(),
   }
-  await db.userSession.put(merged)
+  await db.userSession.put(stored)
+}
+
+async function decodeUserSessionRow(row: UserSessionData | undefined): Promise<UserSessionData | undefined> {
+  if (!row) return undefined
+  try {
+    const schoolInfo = row.schoolInfo ? await dechiffrer<SchoolInfoCached | null>(row.schoolInfo) : null
+    const fullProfile = row.fullProfile ? await dechiffrer<unknown>(row.fullProfile) : null
+    return { ...row, schoolInfo, fullProfile }
+  } catch {
+    return { ...row, schoolInfo: null, fullProfile: null }
+  }
 }
 
 /** Récupère la session enrichie d'un utilisateur par son ID. */
 export async function getUserSession(userId: string): Promise<UserSessionData | undefined> {
-  return db.userSession.get(userId)
+  const row = await db.userSession.get(userId)
+  return decodeUserSessionRow(row)
 }
 
 /** Récupère la dernière session active en cache local. */
 export async function getLatestUserSession(): Promise<UserSessionData | undefined> {
   const sessions = await db.userSession.orderBy('cachedAt').reverse().toArray()
-  return sessions[0]
+  return decodeUserSessionRow(sessions[0])
 }
 
 /** Supprime toutes les sessions utilisateurs en cache local (au logout). */

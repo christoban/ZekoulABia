@@ -7,7 +7,7 @@ import { useT } from '@/lib/i18n'
 
 export function OfflineIndicator() {
   const t = useT('common')
-  const { pendingCount, syncing, isOnline, syncQueue } = useSyncQueue()
+  const { pendingCount, failedCount, conflictCount, syncing, sessionPaused, isOnline, syncQueue, retryAllFailed } = useSyncQueue()
   const [syncedCount, setSyncedCount] = useState(0)
   const [showSuccess, setShowSuccess] = useState(false)
   const [dismissed, setDismissed] = useState(false)
@@ -125,7 +125,7 @@ export function OfflineIndicator() {
     window.addEventListener('mouseup', onMouseUp)
   }
 
-  if (isOnline && pendingCount === 0 && !syncing && !showSuccess) return null
+  if (isOnline && pendingCount === 0 && failedCount === 0 && conflictCount === 0 && !sessionPaused && !syncing && !showSuccess) return null
 
   // Si l'utilisateur a fermé la bannière : pastille discrète et DÉPLAÇABLE (touch & mouse)
   if (dismissed && !isOnline) {
@@ -241,7 +241,29 @@ export function OfflineIndicator() {
         </div>
       )}
 
-      {isOnline && !syncing && pendingCount > 0 && (
+      {isOnline && sessionPaused && (
+        <button
+          type="button"
+          onClick={() => { window.location.href = '/login?reauth=1' }}
+          className="mt-1 px-3 py-1.5 rounded-lg text-white font-bold text-xs cursor-pointer self-start transition-opacity hover:opacity-90"
+          style={{ background: 'var(--red)' }}
+        >
+          Session expirée · Se reconnecter pour synchroniser
+        </button>
+      )}
+
+      {isOnline && !syncing && !sessionPaused && failedCount > 0 && (
+        <button
+          type="button"
+          onClick={() => retryAllFailed()}
+          className="mt-1 px-3 py-1.5 rounded-lg text-white font-bold text-xs cursor-pointer self-start transition-opacity hover:opacity-90"
+          style={{ background: 'var(--red)' }}
+        >
+          {failedCount} échec(s) · Réessayer maintenant
+        </button>
+      )}
+
+      {isOnline && !syncing && !sessionPaused && pendingCount > 0 && (
         <button
           type="button"
           onClick={() => syncQueue()}

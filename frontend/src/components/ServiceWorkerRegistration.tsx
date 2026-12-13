@@ -5,10 +5,9 @@ import { useEffect } from 'react'
 export default function ServiceWorkerRegistration() {
   useEffect(() => {
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch(() => {
-        // SW registration may fail in some environments — non bloquant
-      })
-
+      // L'enregistrement du Service Worker en production est assuré par @ducanh2912/next-pwa
+      // (`register: true` dans next.config.ts), désactivé en développement pour éviter un SW périmé.
+      // Ce composant ne conserve donc que le pont d'événements SW -> UI (clics notifications push).
       const handleSwMessage = (event: MessageEvent) => {
         if (event.data?.type === 'ZEKOULABIA_NOTIFICATION_CLICK') {
           const data = event.data.data

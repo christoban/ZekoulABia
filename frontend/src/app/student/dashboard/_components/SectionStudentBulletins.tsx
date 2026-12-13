@@ -62,7 +62,35 @@ export default function SectionStudentBulletins({ onToast, user }: Props) {
   const { data: bulletins, loading, error, fromCache, cachedAt, refetch } = useCachedFetch<StudentBulletinRow[]>(cacheKey, fetchFn)
 
   const downloadPdf = async (id: string, label: string) => {
-    if (!isOnline) { onToast(t('bulletins.toast_download_offline'), 'warning'); return }
+    const pdfCacheKey = `student:bulletin-pdf:${id}`
+    const triggerDownload = (blob: Blob) => {
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `Bulletin_${label.replace(/\s+/g, '_')}.pdf`
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+    }
+
+    if (!isOnline) {
+      try {
+        const { getCachedData } = await import('@/lib/offline/db')
+        const cached = await getCachedData<string>(pdfCacheKey)
+        if (cached?.data) {
+          const binary = atob(cached.data)
+          const bytes = new Uint8Array(binary.length)
+          for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
+          triggerDownload(new Blob([bytes], { type: 'application/pdf' }))
+          onToast(t('bulletins.toast_download_success'), 'info')
+          return
+        }
+      } catch { /* ignore */ }
+      onToast(t('bulletins.toast_download_offline'), 'warning')
+      return
+    }
+
     setDownloading(id)
     try {
       const res = await fetchApi(`/api/v2/report-cards/${id}/pdf`, { credentials: 'include' })
@@ -76,14 +104,16 @@ export default function SectionStudentBulletins({ onToast, user }: Props) {
         return
       }
       const blob = await res.blob()
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `Bulletin_${label.replace(/\s+/g, '_')}.pdf`
-      document.body.appendChild(a)
-      a.click()
-      document.body.removeChild(a)
-      URL.revokeObjectURL(url)
+      // Mettre en cache base64 dans Dexie pour consultation hors-ligne ultérieure
+      try {
+        const buf = await blob.arrayBuffer()
+        const bytes = new Uint8Array(buf)
+        let binary = ''
+        for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i])
+        const { putCachedData } = await import('@/lib/offline/db')
+        await putCachedData(pdfCacheKey, btoa(binary))
+      } catch { /* non bloquant */ }
+      triggerDownload(blob)
       onToast(t('bulletins.toast_download_success'), 'success')
     } catch {
       onToast(t('bulletins.toast_download_error'), 'error')

@@ -51,10 +51,6 @@ export default function EnrollmentStepperForm({ onSuccess, onCancel, initialData
   const [form, setForm] = useState<StepperFormState>(() => createInitialStepperForm(initialData))
   const [errors, setErrors] = useState<Record<string, string>>({})
 
-  // Garder références explicites pour conformité hooks existants
-  void isOnline
-  void addToQueue
-
   // Charger les classes selon le niveau
   useEffect(() => {
     async function loadSuggestions() {
@@ -112,10 +108,36 @@ export default function EnrollmentStepperForm({ onSuccess, onCancel, initialData
     setLoading(true)
     setError(null)
     try {
+      if (!isOnline || (typeof navigator !== 'undefined' && !navigator.onLine)) {
+        const { construireOnboardingPayload } = await import('./enrollmentStepperHelpers')
+        const payload = construireOnboardingPayload(form)
+        const key = await addToQueue({
+          type: 'ENROLLMENT_DRAFT',
+          endpoint: '/api/v2/eleve-onboarding',
+          method: 'POST',
+          payload,
+        })
+        setSuccessDossierId(`offline-${key}`)
+        return
+      }
       const onboardingId = await enregistrerDossierOnboarding(form, soumettreDirectement)
       setSuccessDossierId(onboardingId)
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Erreur lors de l’enregistrement')
+      const msg = err instanceof Error ? err.message : ''
+      if (msg.includes('Failed to fetch') || msg.includes('Network')) {
+        const { construireOnboardingPayload } = await import('./enrollmentStepperHelpers')
+        const key = await addToQueue({
+          type: 'ENROLLMENT_DRAFT',
+          endpoint: '/api/v2/eleve-onboarding',
+          method: 'POST',
+          payload: construireOnboardingPayload(form),
+        }).catch(() => '')
+        if (key) {
+          setSuccessDossierId(`offline-${key}`)
+          return
+        }
+      }
+      setError(msg || 'Erreur lors de l’enregistrement')
     } finally {
       setLoading(false)
     }

@@ -1,7 +1,7 @@
 'use client'
 
 import type { RefObject } from 'react'
-import { Eye, EyeOff, Loader2, Hand, AlertTriangle, Shield, Award } from 'lucide-react'
+import { Eye, EyeOff, Loader2, Hand, AlertTriangle, Shield, Award, Mail, Smartphone } from 'lucide-react'
 import Link from 'next/link'
 import { useT } from '@/lib/i18n'
 import { handleInputBlur, handleInputFocus } from '../_helpers/loginConfig'
@@ -12,6 +12,8 @@ interface Props {
   onChangeEmail: (val: string) => void
   password: string
   onChangePassword: (val: string) => void
+  preferredOtpChannel: 'EMAIL' | 'SMS'
+  onChangeOtpChannel: (channel: 'EMAIL' | 'SMS') => void
   showPwd: boolean
   onToggleShowPwd: () => void
   loading: boolean
@@ -27,6 +29,8 @@ export default function CredentialsStep({
   onChangeEmail,
   password,
   onChangePassword,
+  preferredOtpChannel,
+  onChangeOtpChannel,
   showPwd,
   onToggleShowPwd,
   loading,
@@ -186,6 +190,59 @@ export default function CredentialsStep({
             }}
           >
             {showPwd ? <EyeOff size={18} /> : <Eye size={18} />}
+          </button>
+        </div>
+      </div>
+
+      {/* Choix direct du canal de vérification (Email ou SMS) */}
+      <div style={{ marginBottom: 14 }}>
+        <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--text3)', marginBottom: 6 }}>
+          {t('login.otp_channel_label')}
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+          <button
+            type="button"
+            onClick={() => onChangeOtpChannel('EMAIL')}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
+              padding: '8px 10px',
+              borderRadius: 9,
+              border: `1.5px solid ${preferredOtpChannel === 'EMAIL' ? 'var(--primary)' : 'var(--border)'}`,
+              background: preferredOtpChannel === 'EMAIL' ? 'var(--primary-light)' : 'var(--bg2)',
+              color: preferredOtpChannel === 'EMAIL' ? 'var(--primary)' : 'var(--text2)',
+              fontSize: 13,
+              fontWeight: 700,
+              cursor: 'pointer',
+              fontFamily: 'inherit',
+            }}
+          >
+            <Mail size={14} />
+            {t('login.otp_channel_email')}
+          </button>
+          <button
+            type="button"
+            onClick={() => onChangeOtpChannel('SMS')}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
+              padding: '8px 10px',
+              borderRadius: 9,
+              border: `1.5px solid ${preferredOtpChannel === 'SMS' ? 'var(--primary)' : 'var(--border)'}`,
+              background: preferredOtpChannel === 'SMS' ? 'var(--primary-light)' : 'var(--bg2)',
+              color: preferredOtpChannel === 'SMS' ? 'var(--primary)' : 'var(--text2)',
+              fontSize: 13,
+              fontWeight: 700,
+              cursor: 'pointer',
+              fontFamily: 'inherit',
+            }}
+          >
+            <Smartphone size={14} />
+            {t('login.otp_channel_sms')}
           </button>
         </div>
       </div>

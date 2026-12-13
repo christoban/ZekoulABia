@@ -85,7 +85,11 @@ export interface SubjectOption {
 
 export interface StudioStudent {
   id: string
+  userId?: string
+  firstName?: string
+  lastName?: string
   name?: string
+  className?: string
   matricule?: string | null
   photoUrl?: string | null
 }

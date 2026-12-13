@@ -1,9 +1,14 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { useT } from '@/lib/i18n'
-import { ROLE_CONFIG, type AccountChoice, type LoginData, type LoginStep } from './loginConfig'
+import {
+  registerOfflineCredentials,
+  setOfflineVaultLocked,
+  verifyOfflineUnlock,
+} from '@/lib/offline/offlineVault'
+import { type AccountChoice, type LoginData, type LoginStep } from './loginConfig'
 import type { OtpInitPayload } from './useOtpMfaFlow'
 
 interface UseCredentialsAuthParams {
@@ -24,11 +29,13 @@ export function useCredentialsAuth({
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [preferredOtpChannel, setPreferredOtpChannel] = useState<'EMAIL' | 'SMS'>('EMAIL')
   const [showPwd, setShowPwd] = useState(false)
   const [loading, setLoading] = useState(false)
   const [alert, setAlert] = useState<{ msg: string; type: 'error' | 'warning' } | null>(null)
   const [suspended, setSuspended] = useState<{ schoolName: string } | null>(null)
   const emailRef = useRef<HTMLInputElement>(null)
+  const verifiedCredentialsRef = useRef<{ email: string; password: string } | null>(null)
 
   // ── Multi-account choice ──
   const [accountChoices, setAccountChoices] = useState<AccountChoice[] | null>(null)
@@ -56,10 +63,26 @@ export function useCredentialsAuth({
     return () => clearTimeout(tmr)
   }, [])
 
+  /** Scelle le coffre de déverrouillage hors-ligne après une authentification en ligne validée puis purge la mémoire. */
+  const sealOfflineVault = useCallback(async (data: LoginData, dest: string) => {
+    const creds = verifiedCredentialsRef.current
+    verifiedCredentialsRef.current = null
+    if (!creds) return
+    await registerOfflineCredentials({
+      userId: data.userId,
+      email: creds.email,
+      password: creds.password,
+      role: data.role,
+      nomComplet: data.nomComplet,
+      dest,
+    })
+  }, [])
+
   const submitCredentials = async () => {
     setAlert(null)
     setSuspended(null)
-    if (!email.trim() || !password) {
+    const normalizedEmail = email.trim().toLowerCase()
+    if (!normalizedEmail || !password) {
       setAlert({ msg: t('login.alert_required'), type: 'error' })
       return
     }
@@ -71,8 +94,9 @@ export function useCredentialsAuth({
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({
-          email: email.trim().toLowerCase(),
+          email: normalizedEmail,
           password,
+          preferredOtpChannel,
         }),
       })
 
@@ -84,7 +108,7 @@ export function useCredentialsAuth({
       }
 
       if (res.status === 409 && data.code === 'MULTIPLE_ACCOUNTS') {
-        setPendingCredentials({ email: email.trim().toLowerCase(), password })
+        setPendingCredentials({ email: normalizedEmail, password })
         setAccountChoices(data.accounts)
         onGoToStep('choose_account')
         return
@@ -100,6 +124,8 @@ export function useCredentialsAuth({
         return
       }
 
+      verifiedCredentialsRef.current = { email: normalizedEmail, password }
+
       if (data.step === 'done') {
         onSuccessLogin(data.data)
         return
@@ -107,20 +133,34 @@ export function useCredentialsAuth({
 
       onOtpRequired(data)
     } catch {
-      try {
-        const raw = localStorage.getItem('zekoulabia_user')
-        if (raw) {
-          const parsed = JSON.parse(raw)
-          const dest = parsed?.role ? ROLE_CONFIG[parsed.role]?.dest : null
-          if (dest) {
-            router.replace(dest)
-            return
+      // Hors-ligne : vérifier cryptographiquement l'identifiant ET le mot de passe contre
+      // le coffre local du dernier utilisateur connecté en ligne sur cet appareil (JAMAIS de bypass aveugle).
+      const verified = await verifyOfflineUnlock(password, normalizedEmail)
+      if (verified.ok) {
+        setOfflineVaultLocked(false)
+        try {
+          const raw = localStorage.getItem('zekoulabia_user')
+          if (raw) {
+            const parsed = JSON.parse(raw) as Record<string, unknown>
+            localStorage.setItem(
+              'zekoulabia_user',
+              JSON.stringify({ ...parsed, locked: false, lastActiveAt: Date.now() }),
+            )
           }
+        } catch {
+          // ignore
         }
-      } catch {
-        /* ignore */
+        router.replace(verified.entry.dest)
+        return
       }
-      setAlert({ msg: t('messages.networkError'), type: 'error' })
+
+      setAlert({
+        msg:
+          verified.reason === 'INVALID_CREDENTIALS'
+            ? t('login.offline_invalid_credentials')
+            : t('messages.networkError'),
+        type: 'error',
+      })
     } finally {
       setLoading(false)
     }
@@ -139,12 +179,17 @@ export function useCredentialsAuth({
           email: pendingCredentials.email,
           password: pendingCredentials.password,
           userId: account.userId,
+          preferredOtpChannel,
         }),
       })
       const data = await res.json()
       if (!data.success) {
         setAlert({ msg: data.message ?? 'Erreur', type: 'error' })
         return
+      }
+      verifiedCredentialsRef.current = {
+        email: pendingCredentials.email,
+        password: pendingCredentials.password,
       }
       setAccountChoices(null)
       setPendingCredentials(null)
@@ -202,6 +247,8 @@ export function useCredentialsAuth({
     setEmail,
     password,
     setPassword,
+    preferredOtpChannel,
+    setPreferredOtpChannel,
     showPwd,
     setShowPwd,
     loading,
@@ -214,6 +261,7 @@ export function useCredentialsAuth({
     resetAccountChoices,
     submitCredentials,
     submitAccountChoice,
+    sealOfflineVault,
     forgotOpen,
     setForgotOpen,
     forgotEmail,

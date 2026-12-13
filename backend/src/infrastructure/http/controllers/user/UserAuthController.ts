@@ -40,7 +40,7 @@ export class UserAuthController {
   // POST /api/v2/auth/login
   login = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const { email, password, subdomain, role, userId } = req.body;
+      const { email, password, subdomain, role, userId, preferredOtpChannel } = req.body;
       if (!email || !password) {
         res.status(400).json({ success: false, message: 'email et password requis' });
         return;
@@ -84,7 +84,18 @@ export class UserAuthController {
         return;
       }
 
-      const envoi = await this.loginEmailOtp.envoyer(resultat.userId);
+      const requestedSms = String(preferredOtpChannel ?? '').toUpperCase() === 'SMS';
+      let envoi;
+      if (requestedSms) {
+        try {
+          envoi = await this.loginEmailOtp.envoyerSms(resultat.userId);
+        } catch {
+          // Si aucun téléphone n'est associé au compte, repli sûr sur l'email
+          envoi = await this.loginEmailOtp.envoyer(resultat.userId);
+        }
+      } else {
+        envoi = await this.loginEmailOtp.envoyer(resultat.userId);
+      }
 
       const token = signPendingToken(pendingPayload, 'pending_login', '10m');
       setPendingCookie(res, token, 10 * 60 * 1000);
@@ -92,7 +103,8 @@ export class UserAuthController {
       res.json({
         success: true,
         step: 'email_otp',
-        message: 'Code de vérification envoyé par email',
+        channel: envoi.channel,
+        message: envoi.channel === 'SMS' ? 'Code de vérification envoyé par SMS' : 'Code de vérification envoyé par email',
         emailMasked: envoi.emailMasked,
         hasPhone: envoi.hasPhone,
         phoneMasked: envoi.phoneMasked,

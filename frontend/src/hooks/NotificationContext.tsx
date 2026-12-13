@@ -62,16 +62,26 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
 
   const loadInitial = useCallback(async () => {
     try {
+      const { getCachedData, putCachedData } = await import('@/lib/offline/db')
+      const cached = await getCachedData<{ notifications: AppNotification[]; unreadCount: number }>('notifications:recent').catch(() => null)
+      if (cached?.data) {
+        setRecentNotifications(cached.data.notifications ?? [])
+        setUnreadCount(cached.data.unreadCount ?? 0)
+        if ((cached.data.unreadCount ?? 0) > 0) setHasSeen(false)
+      }
+      if (typeof navigator !== 'undefined' && !navigator.onLine) return
       const res = await fetchApi('/api/v2/notifications?limit=30', { credentials: 'include' })
       if (!res.ok) return
       const body = await res.json()
       if (body?.success) {
-        setRecentNotifications(body.data.notifications ?? [])
+        const list = body.data.notifications ?? []
         const initialUnread = body.data.unreadCount ?? 0
+        setRecentNotifications(list)
         setUnreadCount(initialUnread)
         if (initialUnread > 0) setHasSeen(false)
+        await putCachedData('notifications:recent', { notifications: list, unreadCount: initialUnread }).catch(() => {})
       }
-    } catch { /* silencieux — la cloche reste vide plutôt que casser le dashboard */ }
+    } catch { /* silencieux — la cloche reste sur son cache plutôt que casser le dashboard */ }
   }, [])
 
   useEffect(() => {
@@ -134,17 +144,35 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       return n
     }))
     setUnreadCount(prev => (étaitNonLue ? Math.max(0, prev - 1) : prev))
+    const endpoint = `/api/v2/notifications/${id}/read`
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      const { syncEngine } = await import('@/lib/offline/syncEngine')
+      await syncEngine.enqueue({ type: 'NOTIFICATION_MARK_READ', endpoint, method: 'POST', payload: {} }).catch(() => {})
+      return
+    }
     try {
-      await fetchApi(`/api/v2/notifications/${id}/read`, { method: 'POST', credentials: 'include' })
-    } catch { /* état local déjà mis à jour — resynchronisera au prochain chargement */ }
+      await fetchApi(endpoint, { method: 'POST', credentials: 'include' })
+    } catch {
+      const { syncEngine } = await import('@/lib/offline/syncEngine')
+      await syncEngine.enqueue({ type: 'NOTIFICATION_MARK_READ', endpoint, method: 'POST', payload: {} }).catch(() => {})
+    }
   }, [])
 
   const markAllAsRead = useCallback(async () => {
     setRecentNotifications(prev => prev.map(n => ({ ...n, isRead: true })))
     setUnreadCount(0)
+    const endpoint = '/api/v2/notifications/read-all'
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      const { syncEngine } = await import('@/lib/offline/syncEngine')
+      await syncEngine.enqueue({ type: 'NOTIFICATION_MARK_READ', endpoint, method: 'POST', payload: {} }).catch(() => {})
+      return
+    }
     try {
-      await fetchApi('/api/v2/notifications/read-all', { method: 'POST', credentials: 'include' })
-    } catch { /* idem */ }
+      await fetchApi(endpoint, { method: 'POST', credentials: 'include' })
+    } catch {
+      const { syncEngine } = await import('@/lib/offline/syncEngine')
+      await syncEngine.enqueue({ type: 'NOTIFICATION_MARK_READ', endpoint, method: 'POST', payload: {} }).catch(() => {})
+    }
   }, [])
 
   const registerSeen = useCallback(() => setHasSeen(true), [])

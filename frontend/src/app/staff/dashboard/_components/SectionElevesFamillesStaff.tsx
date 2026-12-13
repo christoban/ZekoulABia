@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { Users, Search, Filter, Printer, Loader2 } from 'lucide-react'
 import { fetchApi } from '@/lib/fetchApi'
 import { getCachedData, putCachedData } from '@/lib/offline/db'
-import StudentPhotoStudioModal from './StudentPhotoStudioModal'
+import StudentPhotoStudioModal from '@/features/student-photo/StudentPhotoStudioModal'
 import {
   mapDirectoryStudents,
   mapLegacyStudents,

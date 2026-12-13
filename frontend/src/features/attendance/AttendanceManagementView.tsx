@@ -6,6 +6,7 @@ import { fetchApi } from '@/lib/fetchApi'
 import { useT } from '@/lib/i18n'
 import { useCachedFetch } from '@/hooks/useCachedFetch'
 import { getCachedData, putCachedData } from '@/lib/offline/db'
+import { syncCollectionWithDelta } from '@/lib/offline/deltaSyncEngine'
 import { useSyncQueue } from '@/hooks/useSyncQueue'
 import { AttendanceDailyStatusPanel, AttendanceRepeatedAbsencesPanel } from '@/features/attendance/AttendanceSupervisionPanels'
 import { AttendanceRecordActions, type SharedAttendanceRecord } from '@/features/attendance/AttendanceRecordActions'
@@ -98,11 +99,13 @@ export default function AttendanceManagementView({ onToast, namespace = 'staff' 
     const params = new URLSearchParams({ limit: isAdmin ? '100' : '50' })
     if (classId) params.set('classId', classId)
     if (date) params.set('date', date)
-    const res = await fetchApi(`/api/v2/attendance?${params}`, { credentials: 'include' })
-    const data = await res.json() as { records?: AttendanceRecord[]; message?: string }
-    if (!res.ok) throw new Error(data.message || 'Erreur serveur')
-    return data.records || []
-  }, [classId, date, isAdmin])
+    const { data } = await syncCollectionWithDelta<AttendanceRecord>(
+      `${namespace}:attendance:delta:${classId}:${date}`,
+      `/api/v2/attendance?${params}`,
+      (payload) => payload.records ?? payload.data ?? [],
+    )
+    return data
+  }, [classId, date, isAdmin, namespace])
 
   const { data: recordsData, loading: loadingRecords, error, fromCache, cachedAt, refetch: fetchRecords } = useCachedFetch<AttendanceRecord[]>(`${namespace}:attendance:${classId}:${date}`, fetchRecordsFn)
   const records = recordsData ?? []

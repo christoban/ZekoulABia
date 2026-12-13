@@ -1,5 +1,6 @@
 import { db } from '@/lib/offline/db'
 import { purgerCle } from '@/lib/offline/crypto'
+import { clearOfflineVault, setOfflineVaultLocked } from '@/lib/offline/offlineVault'
 import { confirmAction } from '@/components/shell/ConfirmDialog'
 
 /**
@@ -19,9 +20,57 @@ export function touchUserActivity(): void {
   }
 }
 
+const DYNAMIC_SW_CACHE_NAMES = [
+  'apis',
+  'pages',
+  'pages-rsc',
+  'pages-rsc-prefetch',
+  'next-data',
+  'cross-origin',
+  'others',
+]
+
+/**
+ * Purge les caches dynamiques du Service Worker contenant des réponses API ou pages rendues
+ * pour éviter toute fuite de données entre utilisateurs sur un appareil partagé.
+ * Préserve les caches purement statiques (bundles JS/CSS, fonts, modèles ML).
+ */
+export async function purgeServiceWorkerDataCaches(): Promise<void> {
+  if (typeof window === 'undefined' || !('caches' in window)) return
+  try {
+    const keys = await window.caches.keys()
+    await Promise.all(
+      keys
+        .filter((k) => DYNAMIC_SW_CACHE_NAMES.includes(k))
+        .map((k) => window.caches.delete(k)),
+    )
+  } catch {
+    // Non bloquant si CacheStorage indisponible
+  }
+}
+
+/**
+ * Verrouille la session locale SANS purger les données chiffrées ni les actions hors-ligne.
+ * L'utilisateur pourra déverrouiller l'appareil même hors-ligne en saisissant son mot de passe.
+ */
+export function lockCurrentSession(): void {
+  if (typeof window === 'undefined') return
+  setOfflineVaultLocked(true)
+  try {
+    const raw = localStorage.getItem('zekoulabia_user')
+    if (raw) {
+      const parsed = JSON.parse(raw) as Record<string, unknown>
+      localStorage.setItem('zekoulabia_user', JSON.stringify({ ...parsed, locked: true }))
+    }
+  } catch {
+    // ignore
+  }
+  window.location.href = '/login?locked=1'
+}
+
 /**
  * Déconnecte l'utilisateur : appelle POST /api/v2/users/auth/logout (efface les cookies
- * httpOnly côté serveur), purge le stockage local complet, puis redirige vers /login.
+ * httpOnly côté serveur), purge le stockage local complet + CacheStorage SW, puis redirige vers /login.
  * Avertit si des actions non synchronisées ou messages non envoyés existent (perte de
  * données si confirmée).
  */
@@ -71,15 +120,17 @@ export async function logoutUser(): Promise<void> {
     // Même si le serveur est inaccessible, on purge et redirige quand même
   }
 
-  // Purge immédiate et complète du cache local — cas de sécurité réel (appareil partagé),
-  // aucun délai de grâce (Plan offline-first V1 §3).
+  // Purge immédiate et complète du cache local + CacheStorage SW — cas de sécurité réel
+  // (appareil partagé), aucun délai de grâce (Plan offline-first V1 §3).
   await db.cachedData.clear()
   await db.pendingActions.clear()
   await db.messages.clear()
   await db.userSession.clear()
   await db.pendingUploads.clear()
   localStorage.removeItem('zekoulabia_user')
+  clearOfflineVault()
   purgerCle() // clé de chiffrement — voir tâche 4
+  await purgeServiceWorkerDataCaches()
   try {
     const { resetNotificationSocket } = await import('@/lib/notificationSocket')
     resetNotificationSocket()

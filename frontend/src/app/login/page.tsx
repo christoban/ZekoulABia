@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { Loader2, User } from 'lucide-react'
 import LanguageSwitch from '@/components/LanguageSwitch'
@@ -38,6 +38,8 @@ export default function LoginPage() {
     }
   }, [success])
 
+  const sealOfflineVaultRef = useRef<((data: LoginData, dest: string) => Promise<void>) | null>(null)
+
   const completeLogin = useCallback((data: LoginData) => {
     const { role, nomComplet, userId, permissions, mustChangePassword, redirectTo } = data
     const config = ROLE_CONFIG[role] ?? { icon: User, badge: role, color: 'var(--text-muted)', bg: 'var(--bg2)', dest: '/' }
@@ -55,6 +57,7 @@ export default function LoginPage() {
         firstName,
         permissions: permissions ?? [],
         mustChangePassword: mustChangePassword ?? false,
+        locked: false,
         lastActiveAt: Date.now(),
       })
     )
@@ -63,6 +66,10 @@ export default function LoginPage() {
     if (!localStorage.getItem(dashboardLanguageKey) && isLanguage(selectedLanguage)) {
       localStorage.setItem(dashboardLanguageKey, selectedLanguage)
     }
+
+    // Sceller le coffre cryptographique local PBKDF2 pour autoriser le déverrouillage hors-ligne
+    void sealOfflineVaultRef.current?.(data, dest)
+    window.dispatchEvent(new CustomEvent('zekoulabia:session-restored'))
 
     setSuccess({ ...config, dest, firstName })
   }, [])
@@ -75,6 +82,7 @@ export default function LoginPage() {
     onOtpRequired: otpMfa.beginOtpStep,
     onGoToStep: setStep,
   })
+  sealOfflineVaultRef.current = auth.sealOfflineVault
 
   if (session.checkingSession) {
     return (
@@ -201,6 +209,8 @@ export default function LoginPage() {
               auth.setPassword(val)
               auth.setAlert(null)
             }}
+            preferredOtpChannel={auth.preferredOtpChannel}
+            onChangeOtpChannel={auth.setPreferredOtpChannel}
             showPwd={auth.showPwd}
             onToggleShowPwd={() => auth.setShowPwd((s) => !s)}
             loading={auth.loading}

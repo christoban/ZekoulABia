@@ -6,11 +6,11 @@ import { fetchApi } from '@/lib/fetchApi'
 import { useT } from '@/lib/i18n'
 import type { ContactUser, ConversationSummary } from './types'
 
-import { getCachedData, putCachedMessage } from '@/lib/offline/db'
+import { getCachedData, putCachedData, putCachedMessage } from '@/lib/offline/db'
 import { useSyncQueue } from '@/hooks/useSyncQueue'
 
 interface Props {
-  onCreated: (conversationId: string) => void
+  onCreated: (conversationId: string, optimisticConversation?: ConversationSummary) => void
   onCancel: () => void
   /** Les conversations déjà chargées — pour afficher les canaux de groupe accessibles */
   conversations?: ConversationSummary[]
@@ -54,7 +54,7 @@ export default function NouveauMessagePrive({ onCreated, onCancel, conversations
     (c) => c.type === 'CLASS_CHANNEL' || c.type === 'PARENT_CHANNEL'
   )
 
-  // Recherche textuelle côté serveur avec debounce et repli hors-ligne
+  // Recherche textuelle côté serveur avec debounce et repli hors-ligne multi-rôles
   const rechercherContacts = useCallback(async (q: string) => {
     const terme = q.trim()
     if (terme.length < 2) {
@@ -63,12 +63,19 @@ export default function NouveauMessagePrive({ onCreated, onCancel, conversations
       return
     }
     setLoading(true)
+    const contactsCacheKey = currentUser?.id ? `messagerie:contacts:${currentUser.id}` : 'messagerie:contacts'
     try {
-      if (typeof navigator !== 'undefined' && navigator.onLine) {
+      if (isOnline && (typeof navigator === 'undefined' || navigator.onLine)) {
         const res = await fetchApi(`/api/v2/messagerie/contacts?q=${encodeURIComponent(terme)}`)
         const data = await res.json()
         if (data.success && Array.isArray(data.data)) {
-          setResultats(data.data ?? [])
+          const found = data.data as ContactUser[]
+          setResultats(found)
+          // Fusionner dans le cache local contacts (accessible hors-ligne pour tous les rôles)
+          const existing = (await getCachedData<ContactUser[]>(contactsCacheKey).catch(() => null))?.data ?? []
+          const byId = new Map<string, ContactUser>()
+          for (const c of [...existing, ...found]) byId.set(c.id, c)
+          await putCachedData(contactsCacheKey, Array.from(byId.values()).slice(0, 200)).catch(() => {})
           setLoading(false)
           setAEffectueRecherche(true)
           return
@@ -76,39 +83,38 @@ export default function NouveauMessagePrive({ onCreated, onCancel, conversations
       }
     } catch { /* silencieux — bascule sur le cache */ }
 
-    // Repli sur le cache local des utilisateurs
+    // Repli multi-sources : cache contacts du rôle + participants des conversations + admin:users:ALL
     try {
-      interface CachedUserItem {
-        id: string
-        firstName?: string
-        lastName?: string
-        email?: string
-        role?: string
-        avatarUrl?: string | null
+      const pool = new Map<string, ContactUser>()
+      for (const conv of conversations ?? []) {
+        for (const p of conv.participants ?? []) {
+          if (p.id && p.id !== currentUser?.id) {
+            pool.set(p.id, { id: p.id, firstName: p.firstName ?? '', lastName: p.lastName ?? '', role: p.role ?? 'USER', staffTitle: p.staffTitle ?? null })
+          }
+        }
       }
+      const cachedContacts = await getCachedData<ContactUser[]>(contactsCacheKey).catch(() => null)
+      for (const c of cachedContacts?.data ?? []) {
+        if (c.id && c.id !== currentUser?.id) pool.set(c.id, c)
+      }
+      interface CachedUserItem { id: string; firstName?: string; lastName?: string; email?: string; role?: string }
       const cachedUsers = await getCachedData<CachedUserItem[]>('admin:users:ALL').catch(() => null)
-      if (cachedUsers?.data && Array.isArray(cachedUsers.data)) {
-        const lower = terme.toLowerCase()
-        const filtres: ContactUser[] = cachedUsers.data
-          .filter((u) =>
-            `${u.firstName || ''} ${u.lastName || ''} ${u.email || ''}`.toLowerCase().includes(lower)
-          )
-          .slice(0, 20)
-          .map((u) => ({
-            id: u.id,
-            firstName: u.firstName || '',
-            lastName: u.lastName || '',
-            role: u.role || 'USER',
-            avatarUrl: u.avatarUrl || null,
-          }))
-        setResultats(filtres)
+      for (const u of cachedUsers?.data ?? []) {
+        if (u.id && u.id !== currentUser?.id && !pool.has(u.id)) {
+          pool.set(u.id, { id: u.id, firstName: u.firstName || '', lastName: u.lastName || '', role: u.role || 'USER', staffTitle: null })
+        }
       }
+      const lower = terme.toLowerCase()
+      const filtres = Array.from(pool.values())
+        .filter((u) => `${u.firstName} ${u.lastName} ${u.role}`.toLowerCase().includes(lower))
+        .slice(0, 20)
+      setResultats(filtres)
     } catch { /* silencieux */ }
     finally {
       setLoading(false)
       setAEffectueRecherche(true)
     }
-  }, [])
+  }, [conversations, currentUser?.id, isOnline])
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current)
@@ -144,60 +150,57 @@ export default function NouveauMessagePrive({ onCreated, onCancel, conversations
     )
 
     const convId = existante ? existante.id : `direct-${destinataire.id}`
+    const trimmed = contenu.trim()
+    const nowIso = new Date().toISOString()
+    const optimisticConv: ConversationSummary | undefined = existante ? undefined : {
+      id: convId,
+      type: 'PRIVATE',
+      name: null,
+      classId: null,
+      announcementsOnly: false,
+      participants: [
+        ...(myId ? [{ id: myId, firstName: '', lastName: '', role: currentUser?.role ?? 'USER', staffTitle: null }] : []),
+        { id: destinataire.id, firstName: destinataire.firstName, lastName: destinataire.lastName, role: destinataire.role, staffTitle: destinataire.staffTitle ?? null },
+      ],
+      lastMessage: { id: clientMessageId, content: trimmed, createdAt: nowIso, senderId: myId },
+      unreadCount: 0,
+    }
+    const reqPayload = existante
+      ? { clientMessageId, content: trimmed, conversationId: existante.id }
+      : { clientMessageId, content: trimmed, destinataireId: destinataire.id }
 
-    // 1. Stockage optimiste immédiat dans le cache local
-    await putCachedMessage({
-      id: clientMessageId,
-      conversationId: convId,
-      senderId: myId,
-      content: contenu.trim(),
-      createdAt: Date.now(),
-      status: 'PENDING',
-    }).catch(() => {})
+    const enqueueFallback = async () => {
+      await putCachedMessage({ id: clientMessageId, conversationId: convId, senderId: myId, content: trimmed, createdAt: Date.now(), status: 'PENDING' }).catch(() => {})
+      await addToQueue({ type: 'MESSAGE_SEND', endpoint: '/api/v2/messagerie/messages', method: 'POST', payload: reqPayload, idempotencyKey: clientMessageId }).catch(() => {})
+    }
 
-    // 2. Mise en file d'attente pour le gardien de connectivité
-    await addToQueue({
-      type: 'MESSAGE_SEND',
-      endpoint: '/api/v2/messagerie/messages',
-      method: 'POST',
-      payload: existante
-        ? { clientMessageId, content: contenu.trim(), conversationId: existante.id }
-        : { clientMessageId, content: contenu.trim(), destinataireId: destinataire.id },
-    }).catch(() => {})
-
-    // Si on est hors ligne : bascule immédiate vers la conversation sans attendre
-    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    if (!isOnline || (typeof navigator !== 'undefined' && !navigator.onLine)) {
+      await enqueueFallback()
       setEnvoi(false)
-      onCreated(convId)
-      void syncQueue().catch(() => {})
+      onCreated(convId, optimisticConv)
       return
     }
 
-    // Si en ligne : tentative rapide (timeout 3.5s) pour obtenir l'ID serveur définitif
+    // En ligne : envoi direct unique avec Idempotency-Key (zéro double envoi), repli file sur erreur/timeout
     try {
       const controller = new AbortController()
-      const tId = setTimeout(() => controller.abort(), 3500)
-
+      const tId = setTimeout(() => controller.abort(), 4000)
       const response = await fetchApi('/api/v2/messagerie/messages', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(
-          existante
-            ? { conversationId: existante.id, content: contenu.trim(), clientMessageId }
-            : { destinataireId: destinataire.id, content: contenu.trim(), clientMessageId }
-        ),
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': clientMessageId },
+        body: JSON.stringify(reqPayload),
         signal: controller.signal,
       }).finally(() => clearTimeout(tId))
-
       const payload = await response.json()
-      if (payload.success && payload.data?.conversationId) {
+      if (response.ok && payload.success && payload.data?.conversationId) {
         onCreated(payload.data.conversationId)
-      } else {
-        onCreated(convId)
+        return
       }
+      await enqueueFallback()
+      onCreated(convId, optimisticConv)
     } catch {
-      // Repli immédiat sans blocage en cas de réseau lent ou instable
-      onCreated(convId)
+      await enqueueFallback()
+      onCreated(convId, optimisticConv)
     } finally {
       setEnvoi(false)
       void syncQueue().catch(() => {})

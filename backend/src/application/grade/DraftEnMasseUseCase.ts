@@ -7,6 +7,21 @@ export interface DraftGradeInput {
   studentId: string;
   value: number;
   observation?: string;
+  expectedUpdatedAt?: string | null;
+}
+
+export interface DraftGradeConflict {
+  studentId: string;
+  versionServeur: { updatedAt: string; sequenceScore: number | null };
+  versionLocale: { updatedAt: string | null; value: number | null; observation: string | null };
+}
+
+export class DraftConflictError extends Error {
+  readonly code = 'CONFLICT' as const;
+  constructor(readonly conflicts: DraftGradeConflict[]) {
+    super('Conflit de version détecté : au moins une note a été modifiée sur le serveur depuis votre chargement.');
+    this.name = 'DraftConflictError';
+  }
 }
 
 export interface DraftEnMasseCommande {
@@ -18,6 +33,7 @@ export interface DraftEnMasseCommande {
   sequenceId: string;
   academicYearId: string;
   grades: DraftGradeInput[];
+  forcerEcrasement?: boolean;
 }
 
 export interface DraftGradeResultat {
@@ -75,7 +91,9 @@ export class DraftEnMasseUseCase {
     if (!matiere) throw new Error(`Matière introuvable : ${commande.subjectId}`);
     const coefficient = matiere.coefficient;
 
-    const results: DraftGradeResultat[] = [];
+    // Passe 1 : détection de conflits de version (optimistic locking) avant toute écriture
+    const existantes = new Map<string, Note | null>();
+    const conflicts: DraftGradeConflict[] = [];
 
     for (const grade of commande.grades) {
       const noteExistante = await this.noteRepository.findByEleveEtMatiere(
@@ -83,6 +101,40 @@ export class DraftEnMasseUseCase {
         commande.subjectId,
         commande.sequenceId,
       );
+      existantes.set(grade.studentId, noteExistante);
+
+      if (noteExistante && !commande.forcerEcrasement && grade.expectedUpdatedAt) {
+        const expectedMs = Date.parse(grade.expectedUpdatedAt);
+        const serverMs = noteExistante.updatedAt?.getTime() ?? 0;
+        if (
+          Number.isFinite(expectedMs) &&
+          serverMs > expectedMs + 1000 &&
+          noteExistante.sequenceScore !== grade.value
+        ) {
+          conflicts.push({
+            studentId: grade.studentId,
+            versionServeur: {
+              updatedAt: noteExistante.updatedAt!.toISOString(),
+              sequenceScore: noteExistante.sequenceScore ?? null,
+            },
+            versionLocale: {
+              updatedAt: grade.expectedUpdatedAt,
+              value: grade.value,
+              observation: grade.observation ?? null,
+            },
+          });
+        }
+      }
+    }
+
+    if (conflicts.length > 0) {
+      throw new DraftConflictError(conflicts);
+    }
+
+    const results: DraftGradeResultat[] = [];
+
+    for (const grade of commande.grades) {
+      const noteExistante = existantes.get(grade.studentId) ?? null;
 
       if (noteExistante) {
         if (!noteExistante.peutEtreModifiee()) {

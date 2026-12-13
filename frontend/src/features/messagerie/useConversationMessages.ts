@@ -45,17 +45,38 @@ export function useConversationMessages({
 
   const marquerCommeLu = useCallback(async (jusquAMessageId?: string) => {
     const currentConvId = conversationIdRef.current
+    if (!currentConvId || currentConvId.startsWith('direct-')) return
+    const payload = jusquAMessageId ? { jusquAMessageId } : {}
+    if (!isOnline || (typeof navigator !== 'undefined' && !navigator.onLine)) {
+      await addToQueue({
+        type: 'MESSAGE_MARK_READ',
+        endpoint: `/api/v2/messagerie/conversations/${currentConvId}/lu`,
+        method: 'POST',
+        payload,
+      }).catch(() => {})
+      window.dispatchEvent(new CustomEvent(EVENEMENT_MESSAGERIE_NON_LUS_CHANGE, {
+        detail: { conversationId: currentConvId },
+      }))
+      return
+    }
     try {
       await fetchApi(`/api/v2/messagerie/conversations/${currentConvId}/lu`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(jusquAMessageId ? { jusquAMessageId } : {}),
+        body: JSON.stringify(payload),
       })
       window.dispatchEvent(new CustomEvent(EVENEMENT_MESSAGERIE_NON_LUS_CHANGE, {
         detail: { conversationId: currentConvId },
       }))
-    } catch { /* silencieux — se resynchronisera au prochain passage en ligne */ }
-  }, [])
+    } catch {
+      await addToQueue({
+        type: 'MESSAGE_MARK_READ',
+        endpoint: `/api/v2/messagerie/conversations/${currentConvId}/lu`,
+        method: 'POST',
+        payload,
+      }).catch(() => {})
+    }
+  }, [isOnline, addToQueue])
 
   // Clé du cache de lecture générique (db.cachedData, le même mécanisme que useCachedFetch
   // utilise pour grades/attendance/etc.) — distincte de db.messages, qui est l'outbox des

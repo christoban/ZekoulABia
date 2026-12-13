@@ -26,6 +26,7 @@ export default function GroupDashboardPage() {
   const [kpis, setKpis] = useState<KpisGroupe | null>(null)
   const [schools, setSchools] = useState<EcoleMembre[]>([])
   const [loading, setLoading] = useState(true)
+  const [offlineError, setOfflineError] = useState(false)
   const [tab, setTab] = useState<'overview' | 'transfers' | 'security'>('overview')
 
   useEffect(() => {
@@ -48,7 +49,7 @@ export default function GroupDashboardPage() {
         if (kpisData.success) setKpis(kpisData.data)
         if (schoolsData.success) setSchools(schoolsData.data)
       } catch {
-        router.replace('/group/login')
+        setOfflineError(true)
       } finally {
         setLoading(false)
       }
@@ -65,6 +66,22 @@ export default function GroupDashboardPage() {
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg)', fontFamily: 'var(--font-nunito),Nunito,sans-serif' }}>
         <div style={{ width: 32, height: 32, border: '3px solid var(--border2)', borderTopColor: 'var(--primary)', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
         <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+      </div>
+    )
+  }
+
+  if (offlineError) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, background: 'var(--bg)', fontFamily: 'var(--font-nunito),Nunito,sans-serif' }}>
+        <div style={{ maxWidth: 420, width: '100%', background: 'var(--surface)', border: '1.5px solid var(--border)', borderRadius: 16, padding: 26, textAlign: 'center' }}>
+          <h2 style={{ margin: '0 0 8px', fontSize: 19, fontWeight: 800, color: 'var(--text)' }}>Connexion internet requise</h2>
+          <p style={{ margin: '0 0 18px', fontSize: 13.5, color: 'var(--text3)', lineHeight: 1.5 }}>
+            Le portail Groupe Scolaire nécessite une connexion active pour consulter les établissements consolidés et les transferts inter-écoles.
+          </p>
+          <button type="button" onClick={() => window.location.reload()} style={{ padding: '10px 18px', borderRadius: 10, border: 'none', background: 'var(--primary)', color: '#fff', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
+            Réessayer
+          </button>
+        </div>
       </div>
     )
   }

@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { Clock, Loader2 } from 'lucide-react'
 import { fetchApi } from '@/lib/fetchApi'
 import { getCachedData, putCachedData } from '@/lib/offline/db'
+import { useSyncQueue } from '@/hooks/useSyncQueue'
 import PresenceCheckedInCard from './presence/PresenceCheckedInCard'
 import PresenceModePanels from './presence/PresenceModePanels'
 import type { GpsCoords, PresenceMode, TeacherAttendanceStatusData } from './presence/types'
@@ -23,6 +24,7 @@ export default function TeacherPresenceCheckIn({
   classId: _classId,
   subjectId: _subjectId,
 }: Props) {
+  const { isOnline, addToQueue } = useSyncQueue()
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [statusData, setStatusData] = useState<TeacherAttendanceStatusData | null>(null)
@@ -115,12 +117,24 @@ export default function TeacherPresenceCheckIn({
     )
   }
 
-  // Soumission du pointage (QR, GPS ou Manuel)
+  // Soumission du pointage (QR, GPS ou Manuel) avec mise en file réelle hors-ligne
   const handlePointer = async (modeOverride?: PresenceMode) => {
     const mode = modeOverride || selectedMode
     setSubmitting(true)
 
-    if (!navigator.onLine) {
+    const body: { mode: string; qrToken?: string; latitude?: number; longitude?: number; clientRecordedAt: string } = {
+      mode,
+      clientRecordedAt: new Date().toISOString(),
+    }
+
+    const saveOfflineCheckIn = async (payloadToQueue: typeof body) => {
+      await addToQueue({
+        type: 'TEACHER_CHECKIN',
+        endpoint: '/api/v2/staff-attendance/pointer',
+        method: 'POST',
+        payload: payloadToQueue,
+      }).catch(() => {})
+
       const localAtt = {
         id: `offline-${Date.now()}`,
         statut: 'PRESENT' as const,
@@ -142,14 +156,22 @@ export default function TeacherPresenceCheckIn({
       setStatusData(updatedStatus)
       await putCachedData('teacher:staff-attendance-status', updatedStatus).catch(() => {})
       if (onPresenceConfirmed) onPresenceConfirmed(localAtt)
-      onToast("Présence confirmée hors-ligne ! (Prise d'appel déverrouillée)", 'info')
+      onToast("Pointage enregistré hors-ligne et mis en file de synchronisation !", 'info')
+    }
+
+    if (!isOnline || !navigator.onLine) {
+      if (mode === 'GPS' && gpsCoords) {
+        body.latitude = gpsCoords.lat
+        body.longitude = gpsCoords.lng
+      } else if (mode === 'QR' && qrInput.trim()) {
+        body.qrToken = qrInput.trim()
+      }
+      await saveOfflineCheckIn(body)
       setSubmitting(false)
       return
     }
 
     try {
-      const body: { mode: string; qrToken?: string; latitude?: number; longitude?: number } = { mode }
-
       if (mode === 'QR') {
         let tokenToSend = qrInput.trim()
         if (!tokenToSend && selectedRoomId) {
@@ -201,8 +223,9 @@ export default function TeacherPresenceCheckIn({
       } else {
         onToast(res.message || 'Erreur lors du signalement de présence', 'error')
       }
-    } catch (err: unknown) {
-      onToast(err instanceof Error ? err.message : 'Erreur de connexion lors du pointage', 'error')
+    } catch {
+      // Perte de réseau en cours d'envoi : ne jamais perdre le pointage
+      await saveOfflineCheckIn(body)
     } finally {
       setSubmitting(false)
     }

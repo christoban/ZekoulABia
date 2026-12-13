@@ -17,6 +17,7 @@
  */
 
 import { touchUserActivity } from '@/lib/userAuth'
+import { countPendingActions } from '@/lib/offline/db'
 
 let refreshingPromise: Promise<{ ok: boolean; expired?: boolean }> | null = null
 let lastActivityTouch = 0
@@ -66,9 +67,20 @@ export async function fetchApi(input: RequestInfo | URL, init?: RequestInit): Pr
 
   const outcome = await refreshingPromise
   if (!outcome.ok) {
-    // Ne supprimer zekoulabia_user QUE si le serveur a explicitement rejeté le refreshToken (session révoquée/expirée)
+    // Si le serveur rejette explicitement le refreshToken (session expirée/révoquée) :
+    // - s'il reste des actions hors-ligne en attente, NE PAS détruire zekoulabia_user : on signale
+    //   l'expiration via événement pour que l'utilisateur se ré-authentifie sans perdre sa file ;
+    // - sinon, nettoyer zekoulabia_user comme avant.
     if (outcome.expired && typeof window !== 'undefined') {
-      try { localStorage.removeItem('zekoulabia_user') } catch { /* ignore */ }
+      window.dispatchEvent(new CustomEvent('zekoulabia:session-expired'))
+      try {
+        const pending = await countPendingActions()
+        if (pending === 0) {
+          localStorage.removeItem('zekoulabia_user')
+        }
+      } catch {
+        try { localStorage.removeItem('zekoulabia_user') } catch { /* ignore */ }
+      }
     }
     return res
   }

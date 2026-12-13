@@ -152,8 +152,16 @@ export function useTeacherGrades({ onToast, t }: UseTeacherGradesParams) {
 
   const saveDraft = async () => {
     if (!selectedClass || !selectedSubject || !selectedSequence) return
+    const updatedAtByStudent = new Map<string, string | null>()
+    for (const row of grades) {
+      const rec = row as TeacherGradeRow & { updatedAt?: string | null }
+      updatedAtByStudent.set(row.studentId, rec.updatedAt ?? null)
+    }
     const gradesPayload = Object.entries(notes).map(([studentId, value]) => ({
-      studentId, value, observation: observations[studentId] || '',
+      studentId,
+      value,
+      observation: observations[studentId] || '',
+      expectedUpdatedAt: updatedAtByStudent.get(studentId) ?? null,
     }))
     const draftKey = `draft:grades:${selectedClass}:${selectedSubject}:${selectedSequence}`
 
@@ -183,8 +191,15 @@ export function useTeacherGrades({ onToast, t }: UseTeacherGradesParams) {
       } else {
         onToast(res.message || t('grades_section.toast_error'), 'error')
       }
-    } catch (err: unknown) {
-      onToast(err instanceof Error ? err.message : t('grades_section.toast_error'), 'error')
+    } catch {
+      await putCachedData(draftKey, { notes, observations }).catch(() => {})
+      await addToQueue({
+        type: 'GRADE_DRAFT_SAVE',
+        endpoint: '/api/v2/grades/draft',
+        method: 'POST',
+        payload: { classId: selectedClass, subjectId: selectedSubject, sequenceId: selectedSequence, grades: gradesPayload },
+      }).catch(() => {})
+      onToast(t('grades_section.toast_draft_saved_local'), 'warning')
     } finally {
       setSaving(false)
     }

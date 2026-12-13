@@ -1,32 +1,41 @@
 /**
- * MODULE : Studio Photo Élèves — Traitement & Détourage Fond Blanc
+ * MODULE : Studio Photo Élèves — Traitement & Détourage Fond Blanc IA
  * Conçu pour les établissements scolaires du Cameroun (cartes d'identité, fiches MINESEC, bulletins).
- * 
+ *
  * Fonctionnalités :
- * 1. Isolation adaptative d'arrière-plan & remplacement par fond blanc studio (#FFFFFF).
- * 2. Protection des carnations de peau (mélanine / phototypes africains) et des cheveux texturés (afro / tresses).
- * 3. Cadrage officiel en médaillon ovale ou fond studio intégral.
- * 4. Compression et optimisation au ratio portrait identité officiel 3:4.
+ * 1. Recadrage officiel au ratio portrait identité 3:4 (480x640).
+ * 2. Détourage réel par segmentation portrait IA locale (MediaPipe SelfieSegmenter, 100 % offline)
+ *    avec composition douce sur fond blanc studio (#FFFFFF), respectant toutes carnations,
+ *    cheveux texturés et uniformes scolaires (y compris chemises blanches).
+ * 3. Cadrage officiel en médaillon ovale ou conservation de la photo originale.
  */
+import { segmentPortraitMask, type PortraitMaskResult } from './selfieSegmenter'
 
 export type PhotoStudioMode = 'WHITE_STUDIO' | 'OVAL_MEDALLION' | 'ORIGINAL'
 
 export interface ProcessPhotoOptions {
   mode: PhotoStudioMode
-  sensitivity?: number // 10 à 90, défaut 45
+  sensitivity?: number // 20 à 80, défaut 50 (pilote le seuil de coupe du masque IA)
+  /** Injecté en test unitaire pour valider le compositing pixel sans navigateur/WebGL. */
+  customSegmenter?: (canvas: HTMLCanvasElement) => Promise<PortraitMaskResult | null>
 }
 
-export const PHOTO_SECRETARY_TIP = 
-  "Si l'élève porte un uniforme blanc, faites-le poser devant une porte en bois ou un mur sombre/coloré. L'algorithme isolera alors les épaules et le visage avec une netteté maximale pour poser le fond blanc officiel."
+export interface ProcessPhotoResult {
+  dataUrl: string
+  usedAiSegmentation: boolean
+}
+
+export const PHOTO_SECRETARY_TIP =
+  "Placez l'élève face à une source de lumière naturelle ou bien éclairée, sans contre-jour direct. Le détourage IA isole automatiquement la silhouette sur fond blanc officiel, quel que soit le mur derrière."
 
 /**
- * Recadre une source (vidéo webcam ou image) au format portrait identité 3:4 (480x640)
+ * Recadre une source (vidéo webcam ou image) au format portrait identité 3:4 (480x640).
  */
 export function cropToPortraitIdentity(
   source: HTMLVideoElement | HTMLImageElement,
-  mirror = false
+  mirror = false,
 ): string | null {
-  const isVideo = source instanceof HTMLVideoElement
+  const isVideo = typeof HTMLVideoElement !== 'undefined' && source instanceof HTMLVideoElement
   const sw = isVideo ? (source.videoWidth || 640) : (source.width || 640)
   const sh = isVideo ? (source.videoHeight || 480) : (source.height || 480)
 
@@ -56,26 +65,106 @@ export function cropToPortraitIdentity(
   }
 
   ctx.drawImage(source, startX, startY, cropW, cropH, 0, 0, finalW, finalH)
-  return canvas.toDataURL('image/jpeg', 0.9)
+  return canvas.toDataURL('image/jpeg', 0.92)
 }
 
 /**
- * Traite une image capturée (base64) pour appliquer le mode de fond choisi
+ * Échantillonnage bilinéaire d'un masque de confiance [0..1] aux coordonnées (x, y) de l'image cible.
  */
-export async function processStudentPhoto(
+function sampleMaskBilinear(
+  mask: Float32Array,
+  mw: number,
+  mh: number,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+): number {
+  const gx = (x / Math.max(1, w - 1)) * Math.max(0, mw - 1)
+  const gy = (y / Math.max(1, h - 1)) * Math.max(0, mh - 1)
+  const x0 = Math.floor(gx)
+  const y0 = Math.floor(gy)
+  const x1 = Math.min(mw - 1, x0 + 1)
+  const y1 = Math.min(mh - 1, y0 + 1)
+  const dx = gx - x0
+  const dy = gy - y0
+
+  const v00 = mask[y0 * mw + x0] ?? 0
+  const v10 = mask[y0 * mw + x1] ?? 0
+  const v01 = mask[y1 * mw + x0] ?? 0
+  const v11 = mask[y1 * mw + x1] ?? 0
+
+  const top = v00 * (1 - dx) + v10 * dx
+  const bottom = v01 * (1 - dx) + v11 * dx
+  return top * (1 - dy) + bottom * dy
+}
+
+/**
+ * Fonction pure de compositing sur fond blanc studio (#FFFFFF) à partir d'un masque de
+ * probabilité sujet [0..1]. Testable directement sur des buffers RGBA sans dépendance DOM.
+ *
+ * - `sensitivity` (20..80, défaut 50) ajuste le seuil de découpe :
+ *   - plus élevé → découpe plus agressive du fond (seuil de confiance sujet plus haut) ;
+ *   - plus bas → préserve davantage les contours fins / mèches de cheveux.
+ */
+export function composeWhiteBackgroundFromMask(
+  rgba: Uint8ClampedArray,
+  width: number,
+  height: number,
+  mask: Float32Array,
+  maskWidth: number,
+  maskHeight: number,
+  sensitivity = 50,
+): Uint8ClampedArray {
+  const out = new Uint8ClampedArray(rgba.length)
+  const clampedSens = Math.min(85, Math.max(15, sensitivity))
+  // sensitivity 50 → center 0.50 ; 20 → 0.32 ; 80 → 0.68
+  const center = 0.2 + (clampedSens / 100) * 0.6
+  const halfFeather = 0.14
+  const low = Math.max(0.05, center - halfFeather)
+  const high = Math.min(0.95, center + halfFeather)
+  const span = Math.max(0.01, high - low)
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const idx = (y * width + x) * 4
+      const conf = sampleMaskBilinear(mask, maskWidth, maskHeight, x, y, width, height)
+
+      // Smoothstep pour des bords naturels sans halo crénelé
+      const t = Math.min(1, Math.max(0, (conf - low) / span))
+      const alpha = t * t * (3 - 2 * t)
+
+      const r = rgba[idx] ?? 0
+      const g = rgba[idx + 1] ?? 0
+      const b = rgba[idx + 2] ?? 0
+
+      out[idx] = Math.round(r * alpha + 255 * (1 - alpha))
+      out[idx + 1] = Math.round(g * alpha + 255 * (1 - alpha))
+      out[idx + 2] = Math.round(b * alpha + 255 * (1 - alpha))
+      out[idx + 3] = 255
+    }
+  }
+
+  return out
+}
+
+/**
+ * Traite une image capturée (base64) selon le mode choisi et indique si la segmentation IA a été appliquée.
+ */
+export async function processStudentPhotoDetailed(
   sourceDataUrl: string,
-  options: ProcessPhotoOptions
-): Promise<string> {
-  const { mode, sensitivity = 45 } = options
+  options: ProcessPhotoOptions,
+): Promise<ProcessPhotoResult> {
+  const { mode, sensitivity = 50, customSegmenter } = options
 
   if (mode === 'ORIGINAL') {
-    return sourceDataUrl
+    return { dataUrl: sourceDataUrl, usedAiSegmentation: false }
   }
 
   return new Promise((resolve, reject) => {
     const img = new Image()
     img.crossOrigin = 'anonymous'
-    img.onload = () => {
+    img.onload = async () => {
       try {
         const width = img.width || 480
         const height = img.height || 640
@@ -86,57 +175,81 @@ export async function processStudentPhoto(
         const ctx = canvas.getContext('2d', { willReadFrequently: true })
 
         if (!ctx) {
-          resolve(sourceDataUrl)
+          resolve({ dataUrl: sourceDataUrl, usedAiSegmentation: false })
           return
         }
 
-        // Dessiner l'image originale
         ctx.drawImage(img, 0, 0, width, height)
 
         if (mode === 'OVAL_MEDALLION') {
-          const result = renderOvalMedallion(ctx, img, width, height)
-          resolve(result)
+          resolve({
+            dataUrl: renderOvalMedallion(img, width, height),
+            usedAiSegmentation: false,
+          })
           return
         }
 
         if (mode === 'WHITE_STUDIO') {
-          const result = renderWhiteStudio(ctx, width, height, sensitivity)
-          resolve(result)
+          const runSeg = customSegmenter ?? segmentPortraitMask
+          const seg = await runSeg(canvas)
+          if (seg && seg.mask.length > 0) {
+            const imgData = ctx.getImageData(0, 0, width, height)
+            const composed = composeWhiteBackgroundFromMask(
+              imgData.data,
+              width,
+              height,
+              seg.mask,
+              seg.width,
+              seg.height,
+              sensitivity,
+            )
+            imgData.data.set(composed)
+            ctx.putImageData(imgData, 0, 0)
+            resolve({
+              dataUrl: canvas.toDataURL('image/jpeg', 0.92),
+              usedAiSegmentation: true,
+            })
+            return
+          }
+
+          // Repli honnête si WASM/WebGL indisponible : ne pas détruire la photo
+          resolve({ dataUrl: sourceDataUrl, usedAiSegmentation: false })
           return
         }
 
-        resolve(sourceDataUrl)
+        resolve({ dataUrl: sourceDataUrl, usedAiSegmentation: false })
       } catch (err: unknown) {
         console.error('[PhotoStudio] Échec traitement image:', err)
-        resolve(sourceDataUrl)
+        resolve({ dataUrl: sourceDataUrl, usedAiSegmentation: false })
       }
     }
-    img.onerror = () => reject(new Error('Impossible de charger l\'image pour traitement'))
+    img.onerror = () => reject(new Error("Impossible de charger l'image pour traitement"))
     img.src = sourceDataUrl
   })
 }
 
+/** Compatibilité descendante : renvoie directement le dataUrl traité. */
+export async function processStudentPhoto(
+  sourceDataUrl: string,
+  options: ProcessPhotoOptions,
+): Promise<string> {
+  const res = await processStudentPhotoDetailed(sourceDataUrl, options)
+  return res.dataUrl
+}
+
 /**
- * Mode Médaillon Ovale Officiel :
- * Découpe l'élève dans un ovale parfait sur fond blanc pur avec bordure douce
+ * Mode Médaillon Ovale Officiel : découpe l'élève dans un ovale propre sur fond blanc pur.
  */
-function renderOvalMedallion(
-  ctx: CanvasRenderingContext2D,
-  img: HTMLImageElement,
-  w: number,
-  h: number
-): string {
+function renderOvalMedallion(img: HTMLImageElement, w: number, h: number): string {
   const outCanvas = document.createElement('canvas')
   outCanvas.width = w
   outCanvas.height = h
   const outCtx = outCanvas.getContext('2d')
   if (!outCtx) return img.src
 
-  // 1. Fond blanc pur
   outCtx.fillStyle = '#FFFFFF'
   outCtx.fillRect(0, 0, w, h)
 
-  // 2. Masque ovale centré sur le buste et visage
   outCtx.save()
   outCtx.beginPath()
   const centerX = w / 2
@@ -145,12 +258,9 @@ function renderOvalMedallion(
   const radiusY = h * 0.46
   outCtx.ellipse(centerX, centerY, radiusX, radiusY, 0, 0, Math.PI * 2)
   outCtx.clip()
-
-  // Dessiner l'image dans l'ovale
   outCtx.drawImage(img, 0, 0, w, h)
   outCtx.restore()
 
-  // 3. Filet discret de finition
   outCtx.beginPath()
   outCtx.ellipse(centerX, centerY, radiusX, radiusY, 0, 0, Math.PI * 2)
   outCtx.lineWidth = 2
@@ -158,121 +268,4 @@ function renderOvalMedallion(
   outCtx.stroke()
 
   return outCanvas.toDataURL('image/jpeg', 0.92)
-}
-
-/**
- * Mode Fond Blanc Studio :
- * Segmentation intelligente de l'arrière-plan par échantillonnage du périmètre
- * avec protection stricte des carnations de peau et cheveux crépus/sombres.
- */
-function renderWhiteStudio(
-  ctx: CanvasRenderingContext2D,
-  w: number,
-  h: number,
-  sensitivity: number
-): string {
-  const imgData = ctx.getImageData(0, 0, w, h)
-  const data = imgData.data
-
-  // 1. Échantillonner les couleurs du décor sur le périmètre extérieur
-  // Coins supérieurs et bord supérieur (100% certains d'être l'arrière-plan)
-  let bgR = 0, bgG = 0, bgB = 0
-  let sampleCount = 0
-
-  // Échantillons : bord supérieur (y = 0..h*0.08) et coins latéraux (x < w*0.12 ou x > w*0.88)
-  for (let y = 0; y < Math.round(h * 0.12); y += 3) {
-    for (let x = 0; x < w; x += 4) {
-      const idx = (y * w + x) * 4
-      bgR += data[idx] ?? 0
-      bgG += data[idx + 1] ?? 0
-      bgB += data[idx + 2] ?? 0
-      sampleCount++
-    }
-  }
-
-  // Coins latéraux supérieurs
-  for (let y = Math.round(h * 0.12); y < Math.round(h * 0.4); y += 4) {
-    for (let x = 0; x < Math.round(w * 0.1); x += 3) {
-      const idx = (y * w + x) * 4
-      bgR += data[idx] ?? 0
-      bgG += data[idx + 1] ?? 0
-      bgB += data[idx + 2] ?? 0
-      sampleCount++
-    }
-    for (let x = Math.round(w * 0.9); x < w; x += 3) {
-      const idx = (y * w + x) * 4
-      bgR += data[idx] ?? 0
-      bgG += data[idx + 1] ?? 0
-      bgB += data[idx + 2] ?? 0
-      sampleCount++
-    }
-  }
-
-  if (sampleCount === 0) sampleCount = 1
-  const avgBgR = bgR / sampleCount
-  const avgBgG = bgG / sampleCount
-  const avgBgB = bgB / sampleCount
-
-  // Seuil de tolérance calculé à partir du curseur (20 à 90)
-  const threshold = (sensitivity / 50) * 48
-  const featherBand = 18
-
-  // 2. Traitement pixel par pixel avec protection de la personne
-  for (let y = 0; y < h; y++) {
-    const normY = y / h
-    for (let x = 0; x < w; x++) {
-      const idx = (y * w + x) * 4
-      const r = data[idx] ?? 0
-      const g = data[idx + 1] ?? 0
-      const b = data[idx + 2] ?? 0
-
-      const normX = x / w
-      const distFromCenterX = Math.abs(normX - 0.5)
-
-      // ZONE CENTRALE DU SUJET (Visage, cou, buste)
-      const isCenterZone = distFromCenterX < 0.38 && normY > 0.12 && normY < 0.96
-
-      // DÉTECTION PEAU / CARNATION (Mélanine africaine, tons chauds R > G >= B)
-      const isSkinTone = (r > 38 && g > 24 && b > 12) &&
-                         (r >= g - 5) &&
-                         (r + g + b > 90) &&
-                         (Math.abs(r - g) > 4)
-
-      // DÉTECTION CHEVEUX SOMBRES / TEXTURÉS (Afro, tresses, mèches)
-      const luminance = 0.299 * r + 0.587 * g + 0.114 * b
-      const isDarkHair = luminance < 65 && normY > 0.08 && normY < 0.45 && distFromCenterX < 0.38
-
-      // Si le pixel correspond à la peau ou aux cheveux dans la zone centrale -> 100% protégé
-      if (isCenterZone && (isSkinTone || isDarkHair)) {
-        continue
-      }
-
-      // Distance euclidienne avec la couleur moyenne du fond
-      const diffR = r - avgBgR
-      const diffG = g - avgBgG
-      const diffB = b - avgBgB
-      const colorDist = Math.sqrt(diffR * diffR + diffG * diffG + diffB * diffB)
-
-      // Modulation par la position spatiale : plus on est au bord extérieur, plus la probabilité de fond est forte
-      const edgeFactor = Math.min(1.4, Math.max(0.6, distFromCenterX * 2.2 + (normY < 0.2 ? 0.4 : 0)))
-      const effectiveDist = colorDist / edgeFactor
-
-      if (effectiveDist < threshold - featherBand) {
-        // 100% arrière-plan -> remplacer par blanc pur #FFFFFF
-        data[idx] = 255
-        data[idx + 1] = 255
-        data[idx + 2] = 255
-      } else if (effectiveDist < threshold + featherBand) {
-        // Zone de transition douce (anti-aliasing)
-        const alpha = (effectiveDist - (threshold - featherBand)) / (featherBand * 2)
-        // Fond blanc pur = 255
-        data[idx] = Math.round(r * alpha + 255 * (1 - alpha))
-        data[idx + 1] = Math.round(g * alpha + 255 * (1 - alpha))
-        data[idx + 2] = Math.round(b * alpha + 255 * (1 - alpha))
-      }
-    }
-  }
-
-  ctx.putImageData(imgData, 0, 0)
-  return ctx.canvas.toDataURL('image/jpeg', 0.92)
 }

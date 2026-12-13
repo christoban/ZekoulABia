@@ -94,6 +94,7 @@
   "auth": {
     "login": "Connexion",
     "logout": "Déconnexion",
+    "lockSession": "Verrouiller la session",
     "register": "Inscription",
     "forgotPassword": "Mot de passe oublié",
     "resetPassword": "Réinitialiser le mot de passe",
@@ -254,6 +255,10 @@
     "inactive_unlock_btn": "Reprendre ma session →",
     "inactive_switch_account": "Se déconnecter ou changer de compte",
     "inactive_wrong_password": "Mot de passe incorrect",
+    "offline_invalid_credentials": "Hors ligne : identifiant ou mot de passe incorrect pour le compte enregistré sur cet appareil.",
+    "otp_channel_label": "Recevoir le code de vérification par :",
+    "otp_channel_email": "Email",
+    "otp_channel_sms": "SMS",
     "otp_expired": "Le code a expiré. Demandez-en un nouveau.",
     "otp_resend": "Renvoyer le code",
     "otp_verify": "Vérifier le code →",

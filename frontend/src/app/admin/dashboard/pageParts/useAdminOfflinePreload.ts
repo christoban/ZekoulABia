@@ -265,6 +265,26 @@ export function useAdminOfflinePreload(sessionUser: SessionUser | null) {
           .then(d => { if (d?.data) putCachedData('admin:corbeille', d.data).catch(() => {}) })
           .catch(() => {})
 
+        // Babillard officiel & compteurs (aligné avec les autres portails)
+        fetchApi('/api/v2/babillard?tab=tous', { credentials: 'include' })
+          .then(r => r.json())
+          .then(babRes => {
+            const babItems = babRes?.data || babRes?.publications || []
+            if (Array.isArray(babItems)) {
+              putCachedData('babillard:publications:all', babItems).catch(() => {})
+              if (babRes?.counts) {
+                putCachedData('babillard:counts', {
+                  all: babRes.counts.tous ?? 0,
+                  pinned: babRes.counts.une ?? 0,
+                  for_me: babRes.counts.pourMoi ?? 0,
+                  unread: babRes.counts.nonLus ?? 0,
+                  archives: babRes.counts.archives ?? 0,
+                }).catch(() => {})
+              }
+            }
+          })
+          .catch(() => {})
+
         try {
           const rawU = typeof window !== 'undefined' ? localStorage.getItem('zekoulabia_user') : null
           const parsed = rawU ? JSON.parse(rawU) : null

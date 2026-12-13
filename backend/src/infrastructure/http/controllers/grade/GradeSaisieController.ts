@@ -1,7 +1,7 @@
 import type { Request, Response, NextFunction } from 'express';
 import type { SaisirNoteUseCase } from '@application/grade/SaisirNoteUseCase';
 import type { ModifierNoteUseCase } from '@application/grade/ModifierNoteUseCase';
-import type { DraftEnMasseUseCase } from '@application/grade/DraftEnMasseUseCase';
+import { DraftConflictError, type DraftEnMasseUseCase } from '@application/grade/DraftEnMasseUseCase';
 import type { AnneeAcademiqueRepository } from '@domain/ports/repositories/AnneeAcademiqueRepository';
 import { validerSaisirNoteDto } from '@infrastructure/http/dto/grade.dto';
 import { gererErreurGrade } from './gradeErrors';
@@ -67,7 +67,7 @@ export class GradeSaisieController {
   draftEnMasse = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const user = req.user;
-      const { classId, subjectId, sequenceId, grades } = req.body;
+      const { classId, subjectId, sequenceId, grades, forcerEcrasement, forceOverwrite } = req.body;
 
       if (!classId || !subjectId || !sequenceId || !grades?.length) {
         res.status(400).json({ success: false, message: 'classId, subjectId, sequenceId et grades sont requis' });
@@ -102,15 +102,26 @@ export class GradeSaisieController {
         subjectId,
         sequenceId,
         academicYearId,
-        grades: grades.map((g: { studentId: string; value: number; observation?: string }) => ({
+        forcerEcrasement: Boolean(forcerEcrasement || forceOverwrite),
+        grades: grades.map((g: { studentId: string; value: number; observation?: string; expectedUpdatedAt?: string | null }) => ({
           studentId: g.studentId,
           value: Number(g.value),
           observation: g.observation,
+          expectedUpdatedAt: g.expectedUpdatedAt ?? null,
         })),
       });
 
       res.json({ success: true, data: resultat.results, count: resultat.results.length });
     } catch (error) {
+      if (error instanceof DraftConflictError) {
+        res.status(409).json({
+          success: false,
+          code: 'CONFLICT',
+          message: error.message,
+          conflicts: error.conflicts,
+        });
+        return;
+      }
       gererErreurGrade(error, res, next);
     }
   };

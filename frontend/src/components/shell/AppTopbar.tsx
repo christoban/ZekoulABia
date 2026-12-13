@@ -1,9 +1,10 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import { KeyRound, MoreVertical, Bell, Menu, Sun, Moon, LogOut, Camera } from 'lucide-react'
+import { KeyRound, MoreVertical, Bell, Menu, Sun, Moon, LogOut, Camera, Lock } from 'lucide-react'
 import { useT } from '@/lib/i18n'
 import { useTheme } from 'next-themes'
+import { lockCurrentSession } from '@/lib/userAuth'
 import ThemeToggle from '@/components/ThemeToggle'
 import NotificationBell from '@/components/NotificationBell'
 import OfflineSyncButtonPopover from '@/components/OfflineSyncButtonPopover'
@@ -231,9 +232,8 @@ export function AppTopbar({
                     <div
                       key={n.id}
                       onClick={() => !n.isRead && markAsRead(n.id)}
-                      className={`flex items-start gap-2.5 p-2.5 rounded-xl cursor-pointer transition-colors ${
-                        n.isRead ? 'hover:bg-[var(--bg2)]' : 'bg-blue-500/5 hover:bg-blue-500/15'
-                      }`}
+                      className={`flex items-start gap-2.5 p-2.5 rounded-xl cursor-pointer transition-colors ${n.isRead ? 'hover:bg-[var(--bg2)]' : 'bg-blue-500/5 hover:bg-blue-500/15'
+                        }`}
                     >
                       <div className="mt-1 flex-shrink-0">
                         <div className={`w-2 h-2 rounded-full ${!n.isRead ? 'bg-[var(--green)]' : 'bg-transparent'}`} />
@@ -260,6 +260,14 @@ export function AppTopbar({
             )}
           </div>
         )}
+      </div>
+
+      {/* Indicateur + contrôle de synchronisation offline visible sur mobile */}
+      <div className="flex md:hidden flex-shrink-0">
+        <OfflineSyncButtonPopover
+          namespace={syncNamespace}
+          onToast={onToast ? (msg, tp) => onToast(msg, tp === 'warning' ? 'info' : tp) : undefined}
+        />
       </div>
 
       {/* Kebab mobile */}
@@ -319,6 +327,15 @@ export function AppTopbar({
             <KeyRound size={16} color="var(--text2)" />
           </button>
         )}
+        <button
+          type="button"
+          onClick={() => lockCurrentSession()}
+          title={tcommon('auth.lockSession') || 'Verrouiller la session (conserve le cache hors-ligne)'}
+          aria-label={tcommon('auth.lockSession') || 'Verrouiller la session'}
+          style={{ width: 36, height: 36, borderRadius: 9, background: 'var(--bg2)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+        >
+          <Lock size={16} color="var(--text2)" />
+        </button>
       </div>
 
       {/* Profil utilisateur mobile */}
@@ -353,6 +370,16 @@ export function AppTopbar({
               >
                 <Camera size={18} color="var(--primary)" strokeWidth={2} />
                 <span style={{ fontSize: 14, color: 'var(--text)', fontWeight: 600 }}>{tcommon('user.profilePhoto') || 'Photo de profil'}</span>
+              </div>
+              <div
+                onClick={() => {
+                  setProfileOpen(false)
+                  lockCurrentSession()
+                }}
+                style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '11px 12px', borderRadius: 10, cursor: 'pointer' }}
+              >
+                <Lock size={18} color="var(--text2)" strokeWidth={2} />
+                <span style={{ fontSize: 14, color: 'var(--text)', fontWeight: 600 }}>{tcommon('auth.lockSession') || 'Verrouiller'}</span>
               </div>
               {onLogout && (
                 <div

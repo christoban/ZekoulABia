@@ -10,6 +10,7 @@ interface UseOtpMfaFlowParams {
 }
 
 export interface OtpInitPayload {
+  channel?: 'EMAIL' | 'SMS'
   emailMasked?: string
   phoneMasked?: string
   hasPhone?: boolean
@@ -74,7 +75,7 @@ export function useOtpMfaFlow({ onSuccessLogin, onGoToStep }: UseOtpMfaFlowParam
     if (data.emailMasked) setEmailMasked(data.emailMasked)
     if (data.phoneMasked) setPhoneMasked(data.phoneMasked)
     setHasPhone(Boolean(data.hasPhone))
-    setOtpChannel('EMAIL')
+    setOtpChannel(data.channel === 'SMS' ? 'SMS' : 'EMAIL')
     setOtp(['', '', '', '', '', ''])
     setOtpAlert(null)
     onGoToStep('email_otp')

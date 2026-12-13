@@ -55,6 +55,63 @@ export default withPWA({
   dest: "public",
   disable: process.env.NODE_ENV === "development",
   register: true,
+  // Ne pas recharger brutalement l'onglet au retour réseau (préserve les formulaires en cours)
+  reloadOnOnline: false,
   cacheOnFrontEndNav: true,
   aggressiveFrontEndNavCaching: true,
+  extendDefaultRuntimeCaching: true,
+  publicExcludes: ["!models/**/*"],
+  fallbacks: {
+    document: "/~offline",
+  },
+  workboxOptions: {
+    runtimeCaching: [
+      {
+        // Ne JAMAIS mettre en cache la sonde /health ni les endpoints d'authentification / master
+        urlPattern: ({ sameOrigin, url: { pathname } }) =>
+          sameOrigin &&
+          (pathname.startsWith("/api/v2/health") ||
+            pathname.startsWith("/api/v2/users/auth") ||
+            pathname.startsWith("/api/v2/group/auth") ||
+            pathname.startsWith("/api/master")),
+        handler: "NetworkOnly",
+        method: "GET",
+      },
+      {
+        // Modèles ML locaux (segmentation portrait studio photo) — cache long terme 100% offline
+        urlPattern: ({ sameOrigin, url: { pathname } }) =>
+          sameOrigin && pathname.startsWith("/models/"),
+        handler: "CacheFirst",
+        method: "GET",
+        options: {
+          cacheName: "ml-models",
+          expiration: {
+            maxEntries: 16,
+            maxAgeSeconds: 30 * 24 * 60 * 60,
+          },
+        },
+      },
+      {
+        // Surcharge de la règle Workbox "apis" : exclut health/auth/master pour éviter faux-positifs
+        urlPattern: ({ sameOrigin, url: { pathname } }) =>
+          sameOrigin &&
+          pathname.startsWith("/api/") &&
+          !pathname.startsWith("/api/v2/health") &&
+          !pathname.startsWith("/api/v2/users/auth") &&
+          !pathname.startsWith("/api/v2/group/auth") &&
+          !pathname.startsWith("/api/master") &&
+          !pathname.startsWith("/api/auth/callback"),
+        handler: "NetworkFirst",
+        method: "GET",
+        options: {
+          cacheName: "apis",
+          expiration: {
+            maxEntries: 32,
+            maxAgeSeconds: 24 * 60 * 60,
+          },
+          networkTimeoutSeconds: 10,
+        },
+      },
+    ],
+  },
 })(nextConfig);

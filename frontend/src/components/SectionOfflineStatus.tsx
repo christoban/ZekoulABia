@@ -1,15 +1,15 @@
 'use client'
 import { useState, useEffect } from 'react'
-import { Wifi, WifiOff, CheckCircle2, FileText, Pin, RefreshCw, Loader2 } from 'lucide-react'
+import { Wifi, WifiOff, CheckCircle2, FileText, Pin, RefreshCw, Loader2, RotateCcw, Lock } from 'lucide-react'
 import { useT } from '@/lib/i18n'
 import { useSyncQueue } from '@/hooks/useSyncQueue'
-import { getPendingActions, deletePendingAction } from '@/lib/offline/db'
+import { getPendingActions } from '@/lib/offline/db'
 import { fetchApi } from '@/lib/fetchApi'
 import type { PendingAction } from '@/lib/offline/db'
 
 interface Props {
   onToast: (msg: string, type?: 'success' | 'error' | 'info' | 'warning') => void
-  namespace: 'teacher' | 'admin' | 'staff'
+  namespace: 'teacher' | 'admin' | 'staff' | 'parent' | 'student'
 }
 
 const STATUS_COLORS: Record<string, { bg: string; color: string }> = {
@@ -26,12 +26,12 @@ const tdSt: React.CSSProperties = { padding: '14px 16px', fontSize: 17, color: '
 
 export default function SectionOfflineStatus({ onToast, namespace }: Props) {
   const t = useT(namespace)
-  const { pendingCount, syncing, isOnline, syncQueue } = useSyncQueue()
+  const { pendingCount, failedCount, conflictCount, syncing, sessionPaused, isOnline, syncQueue, retryAction, retryAllFailed, removeAction } = useSyncQueue()
   const [actions, setActions] = useState<PendingAction[]>([])
 
   useEffect(() => {
     getPendingActions().then(setActions)
-  }, [pendingCount])
+  }, [pendingCount, failedCount, conflictCount, syncing])
 
   const handleSync = async () => {
     if (!isOnline) { onToast(t('sync.toast_no_internet'), 'error'); return }
@@ -41,8 +41,20 @@ export default function SectionOfflineStatus({ onToast, namespace }: Props) {
     setActions(updated)
   }
 
+  const handleRetryOne = async (id: number) => {
+    if (!isOnline) { onToast(t('sync.toast_no_internet'), 'error'); return }
+    await retryAction(id)
+    setActions(await getPendingActions())
+  }
+
+  const handleRetryAll = async () => {
+    if (!isOnline) { onToast(t('sync.toast_no_internet'), 'error'); return }
+    await retryAllFailed()
+    setActions(await getPendingActions())
+  }
+
   const handleDelete = async (id: number) => {
-    await deletePendingAction(id)
+    await removeAction(id)
     setActions(prev => prev.filter(a => a.id !== id))
     onToast(t('sync.toast_action_deleted'), 'info')
   }
@@ -86,7 +98,7 @@ export default function SectionOfflineStatus({ onToast, namespace }: Props) {
           body: JSON.stringify({ ...(action.payload as object), forcerEcrasement: true }),
         })
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        await deletePendingAction(action.id!)
+        await removeAction(action.id!)
         setActions(prev => prev.filter(a => a.id !== action.id))
         onToast(t('sync.conflict_kept_local'), 'success')
       } catch {
@@ -96,7 +108,7 @@ export default function SectionOfflineStatus({ onToast, namespace }: Props) {
     }
 
     // "Garder version serveur" : on abandonne la version locale, correct de simplement supprimer.
-    await deletePendingAction(action.id!)
+    await removeAction(action.id!)
     setActions(prev => prev.filter(a => a.id !== action.id))
     onToast(t('sync.conflict_kept_server'), 'info')
   }
@@ -132,14 +144,36 @@ export default function SectionOfflineStatus({ onToast, namespace }: Props) {
             {t('sync.count_pending').replace('{count}', String(pendingCount))}
           </div>
         </div>
-        {isOnline && pendingCount > 0 && (
-          <button onClick={handleSync} disabled={syncing}
-            style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 20px', borderRadius: 11, fontSize: 16, fontWeight: 800, background: 'linear-gradient(135deg,var(--primary),var(--primary-hover))', color: 'white', border: 'none', cursor: syncing ? 'not-allowed' : 'pointer', fontFamily: 'inherit', opacity: syncing ? 0.7 : 1 }}>
-            {syncing ? <Loader2 size={16} strokeWidth={2} className="animate-spin" /> : <RefreshCw size={16} strokeWidth={2} />}
-            {syncing ? t('sync.syncing') : t('sync.sync_now')}
-          </button>
-        )}
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {isOnline && failedCount > 0 && (
+            <button type="button" onClick={handleRetryAll} disabled={syncing}
+              style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 16px', borderRadius: 11, fontSize: 15, fontWeight: 800, background: 'var(--amber)', color: 'white', border: 'none', cursor: syncing ? 'not-allowed' : 'pointer', fontFamily: 'inherit', opacity: syncing ? 0.7 : 1 }}>
+              <RotateCcw size={15} strokeWidth={2} />
+              Réessayer ({failedCount})
+            </button>
+          )}
+          {isOnline && pendingCount > 0 && !sessionPaused && (
+            <button type="button" onClick={handleSync} disabled={syncing}
+              style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 20px', borderRadius: 11, fontSize: 16, fontWeight: 800, background: 'linear-gradient(135deg,var(--primary),var(--primary-hover))', color: 'white', border: 'none', cursor: syncing ? 'not-allowed' : 'pointer', fontFamily: 'inherit', opacity: syncing ? 0.7 : 1 }}>
+              {syncing ? <Loader2 size={16} strokeWidth={2} className="animate-spin" /> : <RefreshCw size={16} strokeWidth={2} />}
+              {syncing ? t('sync.syncing') : t('sync.sync_now')}
+            </button>
+          )}
+        </div>
       </div>
+
+      {sessionPaused && (
+        <div style={{ background: 'var(--amber-light)', border: '1px solid var(--amber)', borderRadius: 14, padding: '12px 16px', marginBottom: 18, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--amber)', fontSize: 14, fontWeight: 700 }}>
+            <Lock size={18} />
+            <span>Votre session serveur a expiré pendant le mode hors-ligne. Vos actions sont intactes : reconnectez-vous pour relancer l&apos;envoi.</span>
+          </div>
+          <button type="button" onClick={() => { window.location.href = '/login?reauth=1' }}
+            style={{ padding: '8px 14px', borderRadius: 9, background: 'var(--amber)', color: '#fff', border: 'none', fontSize: 13.5, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' }}>
+            Se reconnecter
+          </button>
+        </div>
+      )}
 
       {actions.length === 0 ? (
         <div className="p-6 sm:p-12" style={{ background: 'var(--surface)', borderRadius: 16, border: '1.5px solid var(--border)', textAlign: 'center' }}>
@@ -208,10 +242,19 @@ export default function SectionOfflineStatus({ onToast, namespace }: Props) {
                             </div>
                           </>
                         ) : (
-                          <button onClick={() => handleDelete(action.id!)}
-                            style={{ padding: '6px 12px', borderRadius: 8, fontSize: 14, fontWeight: 700, background: 'var(--red-light)', color: 'var(--red)', border: '1px solid rgba(220,38,38,0.2)', cursor: 'pointer', fontFamily: 'inherit' }}>
-                            {t('sync.btn_delete')}
-                          </button>
+                          <div style={{ display: 'flex', gap: 6 }}>
+                            {action.status === 'FAILED' && isOnline && (
+                              <button type="button" onClick={() => handleRetryOne(action.id!)}
+                                style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '6px 12px', borderRadius: 8, fontSize: 14, fontWeight: 700, background: 'var(--amber-light)', color: 'var(--amber)', border: '1px solid rgba(217,119,6,0.25)', cursor: 'pointer', fontFamily: 'inherit' }}>
+                                <RotateCcw size={13} />
+                                Réessayer
+                              </button>
+                            )}
+                            <button type="button" onClick={() => handleDelete(action.id!)}
+                              style={{ padding: '6px 12px', borderRadius: 8, fontSize: 14, fontWeight: 700, background: 'var(--red-light)', color: 'var(--red)', border: '1px solid rgba(220,38,38,0.2)', cursor: 'pointer', fontFamily: 'inherit' }}>
+                              {t('sync.btn_delete')}
+                            </button>
+                          </div>
                         )}
                       </td>
                     </tr>

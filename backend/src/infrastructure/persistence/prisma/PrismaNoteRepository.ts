@@ -348,6 +348,7 @@ export class PrismaNoteRepository implements NoteRepository {
       harmonizedAssessmentSessionId: data.harmonizedAssessmentSessionId ?? undefined,
       syncedAt: data.syncedAt ?? undefined,
       createdAt: data.createdAt,
+      updatedAt: data.updatedAt,
     });
   }
 }

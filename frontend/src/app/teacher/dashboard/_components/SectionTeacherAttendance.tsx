@@ -296,8 +296,14 @@ export default function SectionTeacherAttendance({ onToast }: Props) {
       } else {
         onToast(res.message || t('attendance.toast_save_error'), 'error')
       }
-    } catch (err) {
-      onToast(err instanceof Error ? err.message : t('attendance.toast_save_error'), 'error')
+    } catch {
+      await addToQueue({
+        type: 'ATTENDANCE',
+        endpoint: '/api/v2/attendance',
+        method: 'POST',
+        payload: { ...payload, isOfflineSync: true },
+      }).catch(() => {})
+      onToast(t('attendance.toast_offline_cache'), 'warning')
     } finally {
       setLoading(false)
     }

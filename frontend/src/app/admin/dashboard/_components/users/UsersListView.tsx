@@ -98,7 +98,11 @@ export default function UsersListView({
               setOpenDD(null)
               onStudio({
                 id: user.studentProfile?.id || user.id,
-                name: `${user.firstName} ${user.lastName}`,
+                userId: user.id,
+                firstName: user.firstName,
+                lastName: user.lastName,
+                name: `${user.firstName} ${user.lastName}`.trim(),
+                className: user.studentProfile?.class?.name,
                 matricule: user.studentProfile?.matricule,
                 photoUrl: user.studentProfile?.photoUrl,
               })

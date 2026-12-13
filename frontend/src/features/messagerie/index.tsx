@@ -215,11 +215,39 @@ export default function Messagerie() {
     })
   }
 
-  const handleCreated = (conversationId: string) => {
+  // Réconcilier une conversation privée virtuelle (`direct-...`) dès que le syncEngine reçoit l'ID serveur
+  useEffect(() => {
+    const onConversationsSynced = (e: Event) => {
+      const detail = (e as CustomEvent<{ virtualConversationId?: string; realConversationId?: string }>).detail
+      if (detail?.realConversationId && selectedId === detail.virtualConversationId) {
+        setSelectedId(detail.realConversationId)
+        lastSelectedConversationId = detail.realConversationId
+      }
+      void chargerConversations(true)
+    }
+    window.addEventListener('zekoulabia:conversations-synced', onConversationsSynced)
+    return () => window.removeEventListener('zekoulabia:conversations-synced', onConversationsSynced)
+  }, [selectedId, chargerConversations])
+
+  const handleCreated = (conversationId: string, optimisticConv?: ConversationSummary) => {
+    if (optimisticConv) {
+      setConversations((prev) => {
+        const exists = prev.some((c) => c.id === optimisticConv.id)
+        const updated = exists ? prev : [optimisticConv, ...prev]
+        cachedConversationsStore = updated
+        if (currentUser?.id) {
+          void putCachedData(`messagerie:conversations:${currentUser.id}`, updated).catch(() => {})
+        }
+        return updated
+      })
+    }
     setNouveauMessage(false)
+    lastSelectedConversationId = conversationId
     setSelectedId(conversationId)
     setVueMobile('fil')
-    chargerConversations()
+    if (typeof navigator === 'undefined' || navigator.onLine) {
+      void chargerConversations(true)
+    }
   }
 
   // Depuis la liste des membres d'un groupe : ouvre la conversation privée existante
@@ -287,9 +315,28 @@ export default function Messagerie() {
       console.error('Échec ouverture directe de la conversation privée:', err)
     }
 
-    // Repli sûr en cas d'erreur API
-    setNouveauMessage(true)
-    setVueMobile('fil')
+    // Repli hors-ligne : créer une conversation virtuelle optimiste directement utilisable
+    const virtualId = `direct-${target.id}`
+    const optimisticConv: ConversationSummary = {
+      id: virtualId,
+      type: 'PRIVATE',
+      name: null,
+      classId: null,
+      announcementsOnly: false,
+      participants: [
+        ...(currentUser ? [{ id: currentUser.id, firstName: '', lastName: '', role: currentUser.role, staffTitle: null }] : []),
+        {
+          id: target.id,
+          firstName: target.firstName ?? 'Contact',
+          lastName: target.lastName ?? '',
+          role: target.role ?? 'USER',
+          staffTitle: target.staffTitle ?? null,
+        },
+      ],
+      lastMessage: null,
+      unreadCount: 0,
+    }
+    handleCreated(virtualId, optimisticConv)
   }
 
   if (!currentUser) {

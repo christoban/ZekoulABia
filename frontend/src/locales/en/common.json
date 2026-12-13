@@ -94,6 +94,7 @@
   "auth": {
     "login": "Login",
     "logout": "Logout",
+    "lockSession": "Lock session",
     "register": "Register",
     "forgotPassword": "Forgot password",
     "resetPassword": "Reset password",
@@ -254,6 +255,10 @@
     "inactive_unlock_btn": "Resume my session →",
     "inactive_switch_account": "Log out or switch account",
     "inactive_wrong_password": "Incorrect password",
+    "offline_invalid_credentials": "Offline: invalid email or password for the account registered on this device.",
+    "otp_channel_label": "Receive verification code via:",
+    "otp_channel_email": "Email",
+    "otp_channel_sms": "SMS",
     "otp_expired": "The code has expired. Request a new one.",
     "otp_resend": "Resend code",
     "otp_verify": "Verify code →",

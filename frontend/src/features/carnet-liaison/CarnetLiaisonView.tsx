@@ -5,6 +5,13 @@ import { fetchApi } from '@/lib/fetchApi'
 import { useSyncQueue } from '@/hooks/useSyncQueue'
 import { CarnetEntryCard } from './CarnetEntryCard'
 import {
+  fetchAndCacheCarnetBootstrap,
+  fetchAndCacheCarnetEntries,
+  loadCarnetClassStudents,
+  readCarnetBootstrapCache,
+  readCarnetEntriesCache,
+} from './carnetOfflineData'
+import {
   CATEGORY_LABELS,
   type CarnetClassOption,
   type CarnetStudentOption,
@@ -48,29 +55,30 @@ export default function CarnetLiaisonView({ role, onToast }: Props) {
   const [submitting, setSubmitting] = useState(false)
 
   const loadBootstrap = useCallback(async () => {
+    const cached = await readCarnetBootstrapCache(isParent)
+    if (cached.templates) setTemplates(cached.templates)
+    if (cached.students) {
+      setStudents(cached.students)
+      if (isParent && cached.students.length === 1) setSelectedStudentId(cached.students[0].id)
+    }
+    if (cached.classes && cached.classes.length > 0) {
+      setClasses(cached.classes)
+      setSelectedClassId((prev) => prev || cached.classes![0].id)
+    }
+    if (!isOnline) return
     try {
-      const tplRes = await fetchApi('/api/v2/carnet-liaison/templates', { credentials: 'include' }).then((r) => r.json())
-      if (tplRes.success && Array.isArray(tplRes.data)) setTemplates(tplRes.data)
-
-      if (isParent) {
-        const kidsRes = await fetchApi('/api/v2/parent/children', { credentials: 'include' }).then((r) => r.json())
-        if (kidsRes.success && Array.isArray(kidsRes.data)) {
-          const list: CarnetStudentOption[] = kidsRes.data.map((k: { studentId: string; prenom?: string; nom?: string }) => ({
-            id: k.studentId,
-            name: `${k.prenom || ''} ${k.nom || ''}`.trim() || 'Élève',
-          }))
-          setStudents(list)
-          if (list.length === 1) setSelectedStudentId(list[0].id)
-        }
-      } else {
-        const clsRes = await fetchApi('/api/v2/classes', { credentials: 'include' }).then((r) => r.json())
-        if (clsRes.success && Array.isArray(clsRes.data) && clsRes.data.length > 0) {
-          setClasses(clsRes.data)
-          setSelectedClassId((prev) => prev || clsRes.data[0].id)
-        }
+      const fresh = await fetchAndCacheCarnetBootstrap(isParent)
+      if (fresh.templates) setTemplates(fresh.templates)
+      if (fresh.students) {
+        setStudents(fresh.students)
+        if (isParent && fresh.students.length === 1) setSelectedStudentId(fresh.students[0].id)
+      }
+      if (fresh.classes && fresh.classes.length > 0) {
+        setClasses(fresh.classes)
+        setSelectedClassId((prev) => prev || fresh.classes![0].id)
       }
     } catch { /* offline tolerated */ }
-  }, [isParent])
+  }, [isParent, isOnline])
 
   useEffect(() => {
     void loadBootstrap()
@@ -78,45 +86,43 @@ export default function CarnetLiaisonView({ role, onToast }: Props) {
 
   useEffect(() => {
     if (isParent || !selectedClassId) return
-    void fetchApi(`/api/v2/classes/${selectedClassId}/students`, { credentials: 'include' })
-      .then((r) => r.json())
-      .then((json) => {
-        if (json.success && Array.isArray(json.data)) {
-          setStudents(json.data.map((s: { id: string; firstName?: string; lastName?: string }) => ({
-            id: s.id,
-            name: `${s.firstName || ''} ${s.lastName || ''}`.trim() || 'Élève',
-          })))
-        }
-      })
-      .catch(() => {})
-  }, [isParent, selectedClassId])
+    void loadCarnetClassStudents(selectedClassId, isOnline, setStudents)
+  }, [isParent, selectedClassId, isOnline])
 
   const loadEntries = useCallback(async () => {
     setLoading(true)
+    const cached = await readCarnetEntriesCache({ isParent, selectedStudentId, selectedClassId })
+    let hasCached = false
+    if (cached.parentInbox) {
+      setInboxItems(cached.parentInbox.items)
+      setUnreadCount(cached.parentInbox.unreadCarnetCount)
+      setPendingConfirmations(cached.parentInbox.pendingConfirmationsCount)
+      hasCached = true
+    } else if (cached.entries) {
+      setEntries(cached.entries)
+      hasCached = true
+    }
+
+    if (!isOnline) {
+      setLoading(false)
+      return
+    }
+
     try {
-      if (isParent) {
-        const q = selectedStudentId ? `?studentId=${selectedStudentId}` : ''
-        const res = await fetchApi(`/api/v2/carnet-liaison/parent/inbox${q}`, { credentials: 'include' }).then((r) => r.json())
-        if (res.success && res.data) {
-          setInboxItems(Array.isArray(res.data.items) ? res.data.items : [])
-          setUnreadCount(Number(res.data.unreadCarnetCount ?? 0))
-          setPendingConfirmations(Number(res.data.pendingConfirmationsCount ?? 0))
-        }
-      } else if (selectedStudentId) {
-        const res = await fetchApi(`/api/v2/carnet-liaison/students/${selectedStudentId}`, { credentials: 'include' }).then((r) => r.json())
-        setEntries(res.success && Array.isArray(res.data) ? res.data : [])
-      } else if (selectedClassId) {
-        const res = await fetchApi(`/api/v2/carnet-liaison/classes/${selectedClassId}`, { credentials: 'include' }).then((r) => r.json())
-        setEntries(res.success && Array.isArray(res.data) ? res.data : [])
-      } else {
-        setEntries([])
+      const fresh = await fetchAndCacheCarnetEntries({ isParent, selectedStudentId, selectedClassId })
+      if (fresh.parentInbox) {
+        setInboxItems(fresh.parentInbox.items)
+        setUnreadCount(fresh.parentInbox.unreadCarnetCount)
+        setPendingConfirmations(fresh.parentInbox.pendingConfirmationsCount)
+      } else if (fresh.entries) {
+        setEntries(fresh.entries)
       }
     } catch {
-      onToast('Impossible de charger le carnet de liaison', 'warning')
+      if (!hasCached) onToast('Impossible de charger le carnet de liaison', 'warning')
     } finally {
       setLoading(false)
     }
-  }, [isParent, selectedStudentId, selectedClassId, onToast])
+  }, [isParent, selectedStudentId, selectedClassId, isOnline, onToast])
 
   useEffect(() => {
     void loadEntries()
@@ -188,8 +194,12 @@ export default function CarnetLiaisonView({ role, onToast }: Props) {
       setComposeTitle('')
       setComposeContent('')
       await loadEntries()
-    } catch (err) {
-      onToast(err instanceof Error ? err.message : 'Erreur réseau', 'error')
+    } catch {
+      await addToQueue({ type: 'CARNET_ENTRY_CREATE', endpoint: '/api/v2/carnet-liaison', method: 'POST', payload })
+      onToast('Réseau indisponible : message enregistré en file de synchronisation.', 'warning')
+      setShowCompose(false)
+      setComposeTitle('')
+      setComposeContent('')
     } finally {
       setSubmitting(false)
     }
@@ -201,10 +211,15 @@ export default function CarnetLiaisonView({ role, onToast }: Props) {
       onToast('Accusé de lecture mis en file hors-ligne', 'info')
       return
     }
-    const res = await fetchApi(`/api/v2/carnet-liaison/${entryId}/lu`, { method: 'POST', credentials: 'include' })
-    if (res.ok) {
-      onToast('Accusé de lecture enregistré', 'success')
-      await loadEntries()
+    try {
+      const res = await fetchApi(`/api/v2/carnet-liaison/${entryId}/lu`, { method: 'POST', credentials: 'include' })
+      if (res.ok) {
+        onToast('Accusé de lecture enregistré', 'success')
+        await loadEntries()
+      }
+    } catch {
+      await addToQueue({ type: 'CARNET_ACK_READ', endpoint: `/api/v2/carnet-liaison/${entryId}/lu`, method: 'POST', payload: {} })
+      onToast('Réseau indisponible : accusé de lecture mis en file hors-ligne', 'warning')
     }
   }
 
@@ -219,18 +234,23 @@ export default function CarnetLiaisonView({ role, onToast }: Props) {
       onToast('Réponse mise en file hors-ligne', 'info')
       return
     }
-    const res = await fetchApi(`/api/v2/carnet-liaison/${entryId}/repondre`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    })
-    const json = await res.json()
-    if (res.ok && json.success) {
-      onToast('Réponse enregistrée dans le carnet', 'success')
-      await loadEntries()
-    } else {
-      onToast(json.message || 'Erreur lors de la réponse', 'error')
+    try {
+      const res = await fetchApi(`/api/v2/carnet-liaison/${entryId}/repondre`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+      const json = await res.json()
+      if (res.ok && json.success) {
+        onToast('Réponse enregistrée dans le carnet', 'success')
+        await loadEntries()
+      } else {
+        onToast(json.message || 'Erreur lors de la réponse', 'error')
+      }
+    } catch {
+      await addToQueue({ type: 'CARNET_CONFIRM_RESPONSE', endpoint: `/api/v2/carnet-liaison/${entryId}/repondre`, method: 'POST', payload })
+      onToast('Réseau indisponible : réponse mise en file hors-ligne', 'warning')
     }
   }
 

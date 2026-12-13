@@ -335,6 +335,23 @@ export default function ParentDashboard() {
             await putCachedData('babillard:counts', counts)
           }
         } catch { /* ignore */ }
+        // 7. Carnet de liaison (templates + boîte parent)
+        try {
+          const [tplRes, inboxRes] = await Promise.all([
+            fetchApi('/api/v2/carnet-liaison/templates', { credentials: 'include' }).then(r => r.json()).catch(() => null),
+            fetchApi('/api/v2/carnet-liaison/parent/inbox', { credentials: 'include' }).then(r => r.json()).catch(() => null),
+          ])
+          if (tplRes?.success && Array.isArray(tplRes.data)) {
+            await putCachedData('carnet:templates', tplRes.data)
+          }
+          if (inboxRes?.success && inboxRes.data) {
+            await putCachedData('carnet:parent:inbox:ALL', {
+              items: Array.isArray(inboxRes.data.items) ? inboxRes.data.items : [],
+              unreadCarnetCount: Number(inboxRes.data.unreadCarnetCount ?? 0),
+              pendingConfirmationsCount: Number(inboxRes.data.pendingConfirmationsCount ?? 0),
+            })
+          }
+        } catch { /* ignore */ }
       } catch { /* silent */ }
     })()
   }, [user])

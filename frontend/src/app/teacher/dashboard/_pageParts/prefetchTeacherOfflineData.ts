@@ -111,6 +111,22 @@ export async function prefetchTeacherOfflineData(user: UserInfo): Promise<void> 
       const assignRes = await fetchApi(`/api/v2/teaching-assignments?classId=${cls.id}`, { credentials: 'include' }).then(r => r.json()).catch(() => null)
       if (assignRes?.success && Array.isArray(assignRes.data)) {
         await putCachedData(`teacher:teaching-assignments:${cls.id}`, assignRes.data)
+        // Précharger les notes de la séquence active pour les matières de cet enseignant (max 6 couples pour rester léger en 3G)
+        const activeSeq = seqs.find((s) => s.isCurrent) ?? seqs[0]
+        if (activeSeq?.id) {
+          const myAssignments = (assignRes.data as Array<{ teacherId?: string; subjectId?: string }>)
+            .filter((a) => (!a.teacherId || a.teacherId === uid) && a.subjectId)
+            .slice(0, 6)
+          for (const a of myAssignments) {
+            const gRes = await fetchApi(
+              `/api/v2/grades?classId=${cls.id}&subjectId=${a.subjectId}&sequenceId=${activeSeq.id}`,
+              { credentials: 'include' },
+            ).then(r => r.json()).catch(() => null)
+            if (gRes?.success && Array.isArray(gRes.data)) {
+              await putCachedData(`teacher:grades:${cls.id}:${a.subjectId}:${activeSeq.id}`, gRes.data).catch(() => {})
+            }
+          }
+        }
       }
 
       const cahierRes = await fetchApi(`/api/v2/pedagogie/cahier-de-texte?classId=${cls.id}&limit=50`, { credentials: 'include' }).then(r => r.json()).catch(() => null)
