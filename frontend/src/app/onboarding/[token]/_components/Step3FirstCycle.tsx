@@ -2,9 +2,15 @@
 
 import type { Dispatch, SetStateAction } from 'react'
 import { useT } from '@/lib/i18n'
-import type { TemplateCatalogEntry } from '@/lib/onboarding/templateCatalogTypes'
 import {
-  LV2_OPTIONS,
+  formatLv2Label,
+  mergeOptionsWithCustom,
+  normalizeCustomEntry,
+  STANDARD_LV2_OPTIONS,
+} from '@/lib/onboarding/languages'
+import type { TemplateCatalogEntry } from '@/lib/onboarding/templateCatalogTypes'
+import { showLv2 } from '@/lib/onboarding/templateGates'
+import {
   NIVEAUX_1ER_CYCLE_CAP,
   NIVEAUX_1ER_CYCLE_EN,
   NIVEAUX_1ER_CYCLE_EN_LOWER,
@@ -58,14 +64,30 @@ export default function Step3FirstCycle({
           }
           values={form.niveaux1erCycle}
           onChange={(v) =>
-            setForm((f) => ({
-              ...f,
-              niveaux1erCycle: v,
-              classesParNiveau: v.reduce(
-                (acc, lvl) => ({ ...acc, [lvl]: f.classesParNiveau[lvl] ?? 2 }),
-                {} as Record<string, number>
-              ),
-            }))
+            setForm((f) => {
+              const has4e = v.includes('4e')
+              const has3e = v.includes('3e')
+              let nextLv2Debut = f.lv2Debut
+              let nextLv2Disponibles = f.lv2Disponibles
+              if (!has4e && !has3e) {
+                nextLv2Debut = 'NON_APPLICABLE'
+                nextLv2Disponibles = []
+              } else if (!has4e && nextLv2Debut === '4e') {
+                nextLv2Debut = '3e'
+              } else if (!has3e && nextLv2Debut === '3e') {
+                nextLv2Debut = '4e'
+              }
+              return {
+                ...f,
+                niveaux1erCycle: v,
+                lv2Debut: nextLv2Debut,
+                lv2Disponibles: nextLv2Disponibles,
+                classesParNiveau: v.reduce(
+                  (acc, lvl) => ({ ...acc, [lvl]: f.classesParNiveau[lvl] ?? 2 }),
+                  {} as Record<string, number>
+                ),
+              }
+            })
           }
         />
       </Field>
@@ -127,21 +149,28 @@ export default function Step3FirstCycle({
         )}
       </Field>
 
-      {/* Q8 — LV2 début (si 4e ou 3e présent) */}
-      {(form.niveaux1erCycle.includes('4e') || form.niveaux1erCycle.includes('3e')) && (
+      {/* Q8 — LV2 début (uniquement FR/Bilingue non technique, si 4e ou 3e présent) */}
+      {showLv2(template) && (form.niveaux1erCycle.includes('4e') || form.niveaux1erCycle.includes('3e')) && (
         <Field label={t('phase1.step3.lv2.q8')}>
           <div style={{ display: 'flex', gap: 8 }}>
-            {['4e', '3e', 'NON_APPLICABLE'].map((opt) => (
+            {[
+              ...(form.niveaux1erCycle.includes('4e') ? ['4e'] : []),
+              ...(form.niveaux1erCycle.includes('3e') ? ['3e'] : []),
+              'NON_APPLICABLE',
+            ].map((opt) => (
               <button
                 key={opt}
                 type="button"
-                onClick={() => set('lv2Debut')(opt)}
+                onClick={() => {
+                  set('lv2Debut')(opt)
+                  if (opt === 'NON_APPLICABLE') setForm((f) => ({ ...f, lv2Disponibles: [] }))
+                }}
                 style={{
                   flex: 1,
                   padding: '10px 8px',
                   border: `2px solid ${form.lv2Debut === opt ? 'var(--primary)' : 'var(--border2)'}`,
                   borderRadius: 10,
-                  background: form.lv2Debut === opt ? 'rgba(5, 150, 105,0.07)' : 'white',
+                  background: form.lv2Debut === opt ? 'rgba(5, 150, 105,0.07)' : 'var(--surface)',
                   cursor: 'pointer',
                   fontFamily: 'inherit',
                   fontSize: 14,
@@ -156,15 +185,19 @@ export default function Step3FirstCycle({
         </Field>
       )}
 
-      {/* Q9 — LV2 disponibles */}
-      {form.lv2Debut !== 'NON_APPLICABLE' && form.lv2Debut !== '' && (
+      {/* Q9 — LV2 disponibles (incluant toute langue libre ajoutée via « Autre ») */}
+      {showLv2(template) && (form.niveaux1erCycle.includes('4e') || form.niveaux1erCycle.includes('3e')) && form.lv2Debut !== 'NON_APPLICABLE' && form.lv2Debut !== '' && (
         <Field label={t('phase1.step3.lv2.q9')}>
           <CheckboxGroup
-            options={LV2_OPTIONS.map((v) => ({ value: v, label: t('phase1.lv2Languages.' + v) }))}
+            options={mergeOptionsWithCustom(
+              STANDARD_LV2_OPTIONS.map((v) => ({ value: v, label: formatLv2Label(v, t) })),
+              form.lv2Disponibles,
+              (v) => formatLv2Label(v, t),
+            )}
             values={form.lv2Disponibles}
             onChange={(v) => setForm((f) => ({ ...f, lv2Disponibles: v }))}
           />
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
             <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text2)' }}>{t('phase1.step3.lv2.other')}</span>
             <input
               className="edu-field"
@@ -172,9 +205,13 @@ export default function Step3FirstCycle({
               style={{ ...INPUT, padding: '7px 12px', fontSize: 14, maxWidth: 180 }}
               onChange={(e) => setCustomLv2(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && customLv2.trim() && !form.lv2Disponibles.includes(customLv2.trim())) {
-                  setForm((f) => ({ ...f, lv2Disponibles: [...f.lv2Disponibles, customLv2.trim()] }))
-                  setCustomLv2('')
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  const added = normalizeCustomEntry(customLv2, form.lv2Disponibles)
+                  if (added) {
+                    setForm((f) => ({ ...f, lv2Disponibles: [...f.lv2Disponibles, added] }))
+                    setCustomLv2('')
+                  }
                 }
               }}
               placeholder={t('phase1.step3.lv2.placeholder')}
@@ -182,8 +219,9 @@ export default function Step3FirstCycle({
             <button
               type="button"
               onClick={() => {
-                if (customLv2.trim() && !form.lv2Disponibles.includes(customLv2.trim())) {
-                  setForm((f) => ({ ...f, lv2Disponibles: [...f.lv2Disponibles, customLv2.trim()] }))
+                const added = normalizeCustomEntry(customLv2, form.lv2Disponibles)
+                if (added) {
+                  setForm((f) => ({ ...f, lv2Disponibles: [...f.lv2Disponibles, added] }))
                   setCustomLv2('')
                 }
               }}

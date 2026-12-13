@@ -14,6 +14,7 @@ export interface SchoolMeInfo {
   region: string | null;
   phone: string | null;
   email: string | null;
+  type: string;
   subsystem: string;
   status: string;
   educationType: string;

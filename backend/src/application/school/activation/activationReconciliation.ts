@@ -67,107 +67,134 @@ export async function appliquerReconciliationEtFinalisation(params: Reconciliati
     bulletinTemplate,
   });
 
-  // 8. Créer SchoolSettings
+  // 8. Créer SchoolSettings (locale alignée sur le sous-système)
   await tx.creerSchoolSettings({
     timezone: 'Africa/Douala',
-    locale: 'fr-CM',
+    locale: isAnglophone ? 'en-CM' : 'fr-CM',
     currency: 'XAF',
   });
 
-  // ── 8b. LV2 : réconcilier la matière générique "LV2" ──
+  // ── 8b. LV2 : réconcilier la matière générique "LV2" et créer toute langue libre (ex. Portugais) ──
   {
-    const PREMIER_CYCLE_LV2_LEVELS = ['4e', '3e'];
+    const lv2Debut = typeof config?.lv2Debut === 'string' ? config.lv2Debut : undefined;
+    const raw1erLevels = Array.isArray(config?.niveaux1erCycle)
+      ? (config.niveaux1erCycle as unknown[]).filter((x): x is string => typeof x === 'string')
+      : [];
+    const baseLv2Levels =
+      lv2Debut === 'NON_APPLICABLE'
+        ? []
+        : lv2Debut === '3e'
+          ? ['3e']
+          : ['4e', '3e'];
+    const PREMIER_CYCLE_LV2_LEVELS =
+      raw1erLevels.length > 0
+        ? baseLv2Levels.filter((lvl) => raw1erLevels.includes(lvl))
+        : baseLv2Levels;
+
     const abstractLV2 = await tx.findMatiereParNom('LV2');
+    const languesActives: string[] =
+      config?.lv2Active === true && Array.isArray(config?.lv2Languages)
+        ? (config.lv2Languages as unknown[])
+            .filter((l): l is string => typeof l === 'string' && l.trim().length > 0)
+            .map((l) => l.trim())
+        : [];
 
-    if (abstractLV2) {
-      const premierCoeffs = await tx.findCoefficientsMatiere(abstractLV2.id, PREMIER_CYCLE_LV2_LEVELS);
-      const languesActives: string[] =
-        config?.lv2Active === true && Array.isArray(config?.lv2Languages)
-          ? (config.lv2Languages as unknown[])
-              .filter((l): l is string => typeof l === 'string' && l.trim().length > 0)
-              .map((l) => l.trim())
-          : [];
+    const premierCoeffs = abstractLV2
+      ? await tx.findCoefficientsMatiere(abstractLV2.id, ['4e', '3e'])
+      : [];
+    const activePremierCoeffs = premierCoeffs.filter((pc) => PREMIER_CYCLE_LV2_LEVELS.includes(pc.classLevel));
 
-      if (languesActives.length > 0 && premierCoeffs.length > 0) {
-        const langDept = await tx.findDepartementParNom(['Langues Vivantes', 'Languages']);
-        const lv2Coeff = abstractLV2.coefficient ?? 2;
-        const lv2Hours = abstractLV2.hoursPerWeek ?? 2;
+    if (languesActives.length > 0 && PREMIER_CYCLE_LV2_LEVELS.length > 0) {
+      const langDept = await tx.findDepartementParNom(['Langues Vivantes', 'Languages']);
+      const lv2Coeff = abstractLV2?.coefficient ?? 2;
+      const lv2Hours = abstractLV2?.hoursPerWeek ?? 2;
 
-        for (const langue of languesActives) {
-          const existing = await tx.findMatiereParNom(langue);
-          const langSubject =
-            existing ??
-            (await tx.creerMatiere({
-              name: langue,
-              code: deriveSubjectCodeFromName(langue),
-              coefficient: lv2Coeff,
-              hoursPerWeek: lv2Hours,
-              departmentId: langDept?.id ?? null,
-              isLV2: true,
-            }));
-          if (existing) {
-            await tx.mettreAJourMatiere(langSubject.id, {
-              isLV2: true,
-              ...(langDept ? { departmentId: langDept.id } : {}),
-            });
-          }
+      for (const langue of languesActives) {
+        const existing = await tx.findMatiereParNom(langue);
+        const langSubject =
+          existing ??
+          (await tx.creerMatiere({
+            name: langue,
+            code: deriveSubjectCodeFromName(langue),
+            coefficient: lv2Coeff,
+            hoursPerWeek: lv2Hours,
+            departmentId: langDept?.id ?? null,
+            isLV2: true,
+          }));
+        if (!existing) {
+          subjectCountAdded++;
+        } else {
+          await tx.mettreAJourMatiere(langSubject.id, {
+            isLV2: true,
+            ...(langDept ? { departmentId: langDept.id } : {}),
+          });
         }
+      }
 
-        const lv2Org = (config?.lv2Organisation ?? []) as Array<{
-          className?: string | null;
-          level: string;
-          langue?: string | null;
-          langues?: string[];
-          organisation: string;
-        }>;
-        const hasPerClassConfig = lv2Org.some((r) => r.className);
+      const lv2Org = (config?.lv2Organisation ?? []) as Array<{
+        className?: string | null;
+        level: string;
+        langue?: string | null;
+        langues?: string[];
+        organisation: string;
+      }>;
+      const hasPerClassConfig = lv2Org.some((r) => r.className);
 
-        if (hasPerClassConfig) {
-          const classes = await tx.findClasses(PREMIER_CYCLE_LV2_LEVELS);
-          const langSubjects = await tx.findMatieres({ onlyLV2: true });
-          const langSubjectByName = new Map(langSubjects.map((s) => [s.name, s.id]));
+      if (hasPerClassConfig) {
+        const classes = await tx.findClasses(PREMIER_CYCLE_LV2_LEVELS);
+        const langSubjects = await tx.findMatieres({ onlyLV2: true });
+        const langSubjectByName = new Map(langSubjects.map((s) => [s.name, s.id]));
 
-          for (const cls of classes) {
-            const rule =
-              lv2Org.find((r) => r.className === cls.name) ??
-              lv2Org.find((r) => !r.className && r.level === cls.level);
-            if (!rule) continue;
+        for (const cls of classes) {
+          const rule =
+            lv2Org.find((r) => r.className === cls.name) ??
+            lv2Org.find((r) => !r.className && r.level === cls.level);
+          if (!rule) continue;
 
-            const targetLangues =
-              rule.organisation === 'MIXTE' ? (rule.langues ?? []) : rule.langue ? [rule.langue] : [];
+          const targetLangues =
+            rule.organisation === 'MIXTE' ? (rule.langues ?? []) : rule.langue ? [rule.langue] : [];
 
-            for (const langue of targetLangues) {
-              const sid = langSubjectByName.get(langue);
-              if (!sid) continue;
-              const exists = await tx.findClassSubjectOverride(cls.id, sid);
-              if (!exists) {
-                await tx.creerClassSubjectOverride({ classId: cls.id, subjectId: sid, coefficient: lv2Coeff });
-              }
+          for (const langue of targetLangues) {
+            const sid = langSubjectByName.get(langue);
+            if (!sid) continue;
+            const exists = await tx.findClassSubjectOverride(cls.id, sid);
+            if (!exists) {
+              await tx.creerClassSubjectOverride({ classId: cls.id, subjectId: sid, coefficient: lv2Coeff });
             }
           }
-        } else {
-          const globalRule = lv2Org.find((r) => !r.className && r.organisation === 'UNIFORME' && r.langue);
-          const globalLangues = globalRule?.langue ? [globalRule.langue] : languesActives;
-          for (const pc of premierCoeffs) {
-            for (const langue of globalLangues) {
-              const langSubject = await tx.findMatiereParNom(langue, true);
-              if (!langSubject) continue;
-              const already = await tx.findCoefficient(langSubject.id, pc.classLevel, pc.serieCode);
-              if (!already) {
-                await tx.creerCoefficient({
-                  subjectId: langSubject.id,
-                  classLevel: pc.classLevel,
-                  serieCode: pc.serieCode,
-                  coefficient: pc.coefficient,
-                });
-              }
+        }
+      } else {
+        const globalRule = lv2Org.find((r) => !r.className && r.organisation === 'UNIFORME' && r.langue);
+        const globalLangues = globalRule?.langue ? [globalRule.langue] : languesActives;
+        const targets =
+          activePremierCoeffs.length > 0
+            ? activePremierCoeffs
+            : PREMIER_CYCLE_LV2_LEVELS.map((classLevel) => ({
+                classLevel,
+                serieCode: 'FR_GENERAL',
+                coefficient: lv2Coeff,
+              }));
+        for (const pc of targets) {
+          for (const langue of globalLangues) {
+            const langSubject = await tx.findMatiereParNom(langue, true);
+            if (!langSubject) continue;
+            const already = await tx.findCoefficient(langSubject.id, pc.classLevel, pc.serieCode);
+            if (!already) {
+              await tx.creerCoefficient({
+                subjectId: langSubject.id,
+                classLevel: pc.classLevel,
+                serieCode: pc.serieCode,
+                coefficient: pc.coefficient,
+              });
             }
           }
         }
       }
+    }
 
+    if (abstractLV2) {
       if (premierCoeffs.length > 0) {
-        await tx.supprimerCoefficientsMatiere(abstractLV2.id, PREMIER_CYCLE_LV2_LEVELS);
+        await tx.supprimerCoefficientsMatiere(abstractLV2.id, ['4e', '3e']);
       }
       const remaining = await tx.compterCoefficientsMatiere(abstractLV2.id);
       if (remaining === 0) {
@@ -176,7 +203,7 @@ export async function appliquerReconciliationEtFinalisation(params: Reconciliati
     }
   }
 
-  // ── 8c. PEBS MIXTE : ajouter les matières PEBS aux classes mixtes ──
+  // ── 8c. PEBS MIXTE : ajouter les matières PEBS aux classes mixtes (FR et EN) ──
   {
     const pebsOrg = (config?.pebsOrganisation ?? []) as Array<{
       className: string;
@@ -184,7 +211,7 @@ export async function appliquerReconciliationEtFinalisation(params: Reconciliati
       statut: string;
     }>;
     const mixteRules = pebsOrg.filter((r) => r.statut === 'MIXTE');
-    if (mixteRules.length > 0 && hasPEBSFrancophone) {
+    if (mixteRules.length > 0 && (hasPEBSFrancophone || hasPEBSAnglophone)) {
       const schoolClasses = await tx.findClasses();
       const allSubjects = await tx.findMatieres();
       const subjectByName = new Map(allSubjects.map((s) => [s.name, s.id]));
@@ -193,29 +220,42 @@ export async function appliquerReconciliationEtFinalisation(params: Reconciliati
         const cls = schoolClasses.find((c) => c.name === rule.className);
         if (!cls) continue;
 
+        const isEnClass = /^Form\d|LowerSixth|UpperSixth/i.test(cls.level);
         const niveauBac = NIVEAU_MAP[cls.level];
         const isSecondCycle = !!niveauBac;
 
         type PebsSubj = { subjectName: string; coefficient: number; weeklyPeriods: number | null };
-        let pebsSubjects: PebsSubj[];
+        let pebsSubjects: PebsSubj[] = [];
         let generalSerieCode: string;
 
-        if (isSecondCycle) {
-          const bacCoeffs = await tx.subjectAssignment().findBacCoefficients('ABI', niveauBac, templateCode ?? '');
-          pebsSubjects = bacCoeffs.map((bc) => ({
-            subjectName: bc.subjectName,
-            coefficient: bc.coefficient,
-            weeklyPeriods: null,
+        if (isEnClass && hasPEBSAnglophone) {
+          const loads = await tx.findAnglophoneSubjectLoads(templateCode ?? '', cls.level, 'EN_PEBS');
+          pebsSubjects = loads.map((l) => ({
+            subjectName: l.subjectName,
+            coefficient: l.coefficient,
+            weeklyPeriods: l.weeklyPeriods,
           }));
-          generalSerieCode = cls.serie ?? '';
+          generalSerieCode = 'EN_GENERAL';
+        } else if (!isEnClass && hasPEBSFrancophone) {
+          if (isSecondCycle) {
+            const bacCoeffs = await tx.subjectAssignment().findBacCoefficients('ABI', niveauBac, templateCode ?? '');
+            pebsSubjects = bacCoeffs.map((bc) => ({
+              subjectName: bc.subjectName,
+              coefficient: bc.coefficient,
+              weeklyPeriods: null,
+            }));
+            generalSerieCode = cls.serie ?? '';
+          } else {
+            const cycleCoeffs = await tx.subjectAssignment().findCycleCoefficients(templateCode ?? '', cls.level, 'FR_PEBS');
+            pebsSubjects = cycleCoeffs.map((cc) => ({
+              subjectName: cc.subjectName,
+              coefficient: cc.coefficient,
+              weeklyPeriods: cc.weeklyPeriods,
+            }));
+            generalSerieCode = 'FR_GENERAL';
+          }
         } else {
-          const cycleCoeffs = await tx.subjectAssignment().findCycleCoefficients(templateCode ?? '', cls.level, 'FR_PEBS');
-          pebsSubjects = cycleCoeffs.map((cc) => ({
-            subjectName: cc.subjectName,
-            coefficient: cc.coefficient,
-            weeklyPeriods: cc.weeklyPeriods,
-          }));
-          generalSerieCode = 'FR_GENERAL';
+          continue;
         }
         if (pebsSubjects.length === 0) continue;
 

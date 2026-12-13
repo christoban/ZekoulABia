@@ -156,7 +156,7 @@ describe('ConfigurerEtablissementUseCase.mapStateToConfig', () => {
     const config = ConfigurerEtablissementUseCase.mapStateToConfig(baseState());
     expect(config.niveaux1erCycle).toEqual(['6e', '5e', '4e', '3e']);
     expect(config.niveaux2eCycle).toEqual(['2nde', '1ère', 'Tle']);
-    expect(config.filieres).toEqual(['A', 'C', 'D']);
+    expect(config.filieres).toEqual(['A1', 'C', 'D']);
   });
 
   it('ANGLOPHONE avec streams', () => {

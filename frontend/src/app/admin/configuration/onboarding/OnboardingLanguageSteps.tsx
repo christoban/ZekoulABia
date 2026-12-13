@@ -1,10 +1,15 @@
 'use client'
 
 import type React from 'react'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Check, HelpCircle, XCircle } from 'lucide-react'
 import { fetchApi } from '@/lib/fetchApi'
 import { useT } from '@/lib/i18n'
+import {
+  formatLv2Label,
+  mergeOptionsWithCustom,
+  normalizeCustomEntry,
+} from '@/lib/onboarding/languages'
 import { OnboardingBubble, OnboardingNav } from './OnboardingPrimitives'
 import {
   generateClassList,
@@ -62,8 +67,25 @@ export function OnboardingLanguageSteps({
   goNext,
 }: Props) {
   const t = useT('onboarding')
-  const lv2LangOptions = useMemo(() => LV2_LANG_KEYS.map((l) => ({ value: l.value, label: t(l.key) })), [t])
+  const [customLang, setCustomLang] = useState('')
+  const lv2LangOptions = useMemo(
+    () =>
+      mergeOptionsWithCustom(
+        LV2_LANG_KEYS.map((l) => ({ value: l.value, label: formatLv2Label(l.value, t) })),
+        state.lv2Languages,
+        (v) => formatLv2Label(v, t),
+      ),
+    [t, state.lv2Languages],
+  )
   const navProps = { canBack, onBack: goBack, onNext: goNext }
+
+  const addCustomLang = () => {
+    const added = normalizeCustomEntry(customLang, state.lv2Languages)
+    if (added) {
+      patch({ lv2Languages: [...state.lv2Languages, added] })
+      setCustomLang('')
+    }
+  }
 
   switch (stepKey) {
     case 'lv2Active':
@@ -85,11 +107,33 @@ export function OnboardingLanguageSteps({
         <>
           <OnboardingBubble>{t('phase2.lv2.languagesTitle')}</OnboardingBubble>
           {lv2LangOptions.map((l) => (
-            <button key={l.value} style={S.opt(state.lv2Languages.includes(l.value))} onClick={() => toggleIn('lv2Languages', l.value)}>
+            <button key={l.value} type="button" style={S.opt(state.lv2Languages.includes(l.value))} onClick={() => toggleIn('lv2Languages', l.value)}>
               <span style={{ flex: 1 }}>{l.label}</span>
               {state.lv2Languages.includes(l.value) && <span style={{ color: 'var(--green)', display: 'inline-flex' }}><Check size={16} strokeWidth={3} /></span>}
             </button>
           ))}
+          <div style={{ display: 'flex', gap: 8, marginTop: 8, marginBottom: 6 }}>
+            <input
+              type="text"
+              style={{ ...S.input, marginBottom: 0, flex: 1 }}
+              value={customLang}
+              onChange={(e) => setCustomLang(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  addCustomLang()
+                }
+              }}
+              placeholder={t('phase2.lv2.customPlaceholder') || 'Ex : Portugais, Russe…'}
+            />
+            <button
+              type="button"
+              onClick={addCustomLang}
+              style={{ ...S.primary, padding: '10px 14px', fontSize: 13.5, whiteSpace: 'nowrap' }}
+            >
+              {t('phase1.step3.lv2.add') || '+ Ajouter'}
+            </button>
+          </div>
           <OnboardingNav {...navProps} canNext={state.lv2Languages.length > 0} />
         </>
       )
@@ -129,7 +173,7 @@ export function OnboardingLanguageSteps({
                             onChange={(e) => setPerClass(level, cn, { organisation: 'UNIFORME', langue: e.target.value, langues: undefined })}
                           >
                             <option value="">{t('phase2.lv2.chooseLang')}</option>
-                            {state.lv2Languages.map((l) => <option key={l} value={l}>{t(`phase2.lv2.${l.toLowerCase()}`) ?? l}</option>)}
+                            {state.lv2Languages.map((l) => <option key={l} value={l}>{formatLv2Label(l, t)}</option>)}
                           </select>
                         )}
                         <button
@@ -169,7 +213,7 @@ export function OnboardingLanguageSteps({
                                   }}
                                 >
                                   {active && <Check size={13} style={{ marginRight: 4, verticalAlign: 'middle' }} />}
-                                  {t(`phase2.lv2.${l.toLowerCase()}`) ?? l}
+                                  {formatLv2Label(l, t)}
                                 </button>
                               )
                             })}
@@ -231,9 +275,13 @@ export function OnboardingLanguageSteps({
           setPebsLoading(false)
         }
       }
+      const pebsBubbleKey =
+        state.subSystem === 'ANGLOPHONE' || (state.hasPEBSAnglophone && !state.hasPEBSFrancophone)
+          ? 'phase2.pebs.bubbleEN'
+          : 'phase2.pebs.bubbleFR'
       return (
         <>
-          <OnboardingBubble>{t(hasPEBS && state.subSystem === 'FRANCOPHONE' ? 'phase2.pebs.bubbleFR' : 'phase2.pebs.bubbleEN')}</OnboardingBubble>
+          <OnboardingBubble>{t(hasPEBS ? pebsBubbleKey : 'phase2.pebs.bubbleFR')}</OnboardingBubble>
           {!pebsAnalysis && (
             <>
               <textarea
@@ -302,7 +350,32 @@ export function OnboardingLanguageSteps({
               )}
             </div>
           )}
-          {!pebsAnalysis && <OnboardingNav {...navProps} canNext={false} />}
+          {!pebsAnalysis && (
+            <div style={{ marginTop: 10 }}>
+              <button
+                type="button"
+                onClick={() => {
+                  patch({ pebsOrganisation: [] })
+                  goNext()
+                }}
+                style={{
+                  width: '100%',
+                  background: 'transparent',
+                  border: '1.5px dashed var(--border2)',
+                  borderRadius: 10,
+                  padding: '10px 14px',
+                  fontSize: 13.5,
+                  fontWeight: 700,
+                  color: 'var(--text2)',
+                  cursor: 'pointer',
+                  fontFamily: 'inherit',
+                }}
+              >
+                {t('phase2.pebs.skipLater') || 'Configurer la répartition PEBS plus tard →'}
+              </button>
+              <OnboardingNav {...navProps} canNext={false} />
+            </div>
+          )}
         </>
       )
     }

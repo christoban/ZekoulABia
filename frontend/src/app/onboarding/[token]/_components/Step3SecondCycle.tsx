@@ -2,6 +2,12 @@
 
 import type { Dispatch, SetStateAction } from 'react'
 import { useT } from '@/lib/i18n'
+import {
+  formatLv2Label,
+  mergeOptionsWithCustom,
+  normalizeCustomEntry,
+  STANDARD_LV2_OPTIONS,
+} from '@/lib/onboarding/languages'
 import type { TemplateCatalogEntry } from '@/lib/onboarding/templateCatalogTypes'
 import {
   FILIERES_EN_ARTS,
@@ -9,7 +15,6 @@ import {
   FILIERES_LITT,
   FILIERES_SCIENT,
   FILIERES_TECH,
-  LV2_OPTIONS,
   NIVEAUX_2E_CYCLE_EN,
   NIVEAUX_2E_CYCLE_FR,
 } from '../_helpers/constants'
@@ -92,7 +97,7 @@ export default function Step3SecondCycle(props: Props) {
             </Field>
           )}
 
-          {form.niveaux2eCycle.length > 0 &&
+          {form.niveaux2eCycle.length > 0 && !template.isTechnique &&
             (isEnSecondary ? (
               <div>
                 <Field label={t('phase1.step3.secondCycle.q11EN')}>
@@ -184,16 +189,33 @@ export default function Step3SecondCycle(props: Props) {
                   </div>
                   <div>
                     <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text2)', marginBottom: 4 }}>{t('phase1.step3.secondCycle.otherSection')}</div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    {(() => {
+                      const knownFilieres = new Set([...FILIERES_LITT, ...FILIERES_SCIENT, ...FILIERES_TECH])
+                      const customSelected = form.filieres.filter((v) => !knownFilieres.has(v))
+                      return customSelected.length > 0 ? (
+                        <div style={{ marginBottom: 8 }}>
+                          <CheckboxGroup
+                            options={customSelected.map((v) => ({ value: v, label: v }))}
+                            values={form.filieres}
+                            onChange={(v) => setForm((f) => ({ ...f, filieres: v }))}
+                          />
+                        </div>
+                      ) : null
+                    })()}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                       <input
                         className="edu-field"
                         value={customFiliere}
                         style={{ ...INPUT, padding: '7px 12px', fontSize: 14, maxWidth: 250 }}
                         onChange={(e) => setCustomFiliere(e.target.value)}
                         onKeyDown={(e) => {
-                          if (e.key === 'Enter' && customFiliere.trim() && !form.filieres.includes(customFiliere.trim())) {
-                            setForm((f) => ({ ...f, filieres: [...f.filieres, customFiliere.trim()] }))
-                            setCustomFiliere('')
+                          if (e.key === 'Enter') {
+                            e.preventDefault()
+                            const added = normalizeCustomEntry(customFiliere, form.filieres)
+                            if (added) {
+                              setForm((f) => ({ ...f, filieres: [...f.filieres, added] }))
+                              setCustomFiliere('')
+                            }
                           }
                         }}
                         placeholder={t('phase1.step3.secondCycle.placeholder')}
@@ -201,8 +223,9 @@ export default function Step3SecondCycle(props: Props) {
                       <button
                         type="button"
                         onClick={() => {
-                          if (customFiliere.trim() && !form.filieres.includes(customFiliere.trim())) {
-                            setForm((f) => ({ ...f, filieres: [...f.filieres, customFiliere.trim()] }))
+                          const added = normalizeCustomEntry(customFiliere, form.filieres)
+                          if (added) {
+                            setForm((f) => ({ ...f, filieres: [...f.filieres, added] }))
                             setCustomFiliere('')
                           }
                         }}
@@ -216,10 +239,18 @@ export default function Step3SecondCycle(props: Props) {
               </Field>
             ))}
 
-          {!isEnSecondary && form.filieres.some((f) => f.startsWith('A4') || f.includes('A4')) && (
+          {!isEnSecondary && !template.isTechnique && form.filieres.some((f) => f.startsWith('A4') || f.includes('A4')) && (
             <Field label={t('phase1.step3.secondCycle.q12')}>
-              <CheckboxGroup options={LV2_OPTIONS.map((v) => ({ value: v, label: t('phase1.lv2Languages.' + v) }))} values={form.a4Languages} onChange={(v) => setForm((f) => ({ ...f, a4Languages: v }))} />
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
+              <CheckboxGroup
+                options={mergeOptionsWithCustom(
+                  STANDARD_LV2_OPTIONS.map((v) => ({ value: v, label: formatLv2Label(v, t) })),
+                  form.a4Languages,
+                  (v) => formatLv2Label(v, t),
+                )}
+                values={form.a4Languages}
+                onChange={(v) => setForm((f) => ({ ...f, a4Languages: v }))}
+              />
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
                 <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text2)' }}>{t('phase1.step3.secondCycle.other')}</span>
                 <input
                   className="edu-field"
@@ -227,9 +258,13 @@ export default function Step3SecondCycle(props: Props) {
                   style={{ ...INPUT, padding: '7px 12px', fontSize: 14, maxWidth: 180 }}
                   onChange={(e) => setCustomA4(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' && customA4.trim() && !form.a4Languages.includes(customA4.trim())) {
-                      setForm((f) => ({ ...f, a4Languages: [...f.a4Languages, customA4.trim()] }))
-                      setCustomA4('')
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      const added = normalizeCustomEntry(customA4, form.a4Languages)
+                      if (added) {
+                        setForm((f) => ({ ...f, a4Languages: [...f.a4Languages, added] }))
+                        setCustomA4('')
+                      }
                     }
                   }}
                   placeholder={t('phase1.step3.secondCycle.placeholder')}
@@ -237,8 +272,9 @@ export default function Step3SecondCycle(props: Props) {
                 <button
                   type="button"
                   onClick={() => {
-                    if (customA4.trim() && !form.a4Languages.includes(customA4.trim())) {
-                      setForm((f) => ({ ...f, a4Languages: [...f.a4Languages, customA4.trim()] }))
+                    const added = normalizeCustomEntry(customA4, form.a4Languages)
+                    if (added) {
+                      setForm((f) => ({ ...f, a4Languages: [...f.a4Languages, added] }))
                       setCustomA4('')
                     }
                   }}
@@ -250,7 +286,7 @@ export default function Step3SecondCycle(props: Props) {
             </Field>
           )}
 
-          {!isEnSecondary && form.filieres.length > 0 && (
+          {!isEnSecondary && !template.isTechnique && form.filieres.length > 0 && (
             <Field label={t('phase1.step3.secondCycle.q13')}>
               <div style={{ display: 'flex', gap: 8 }}>
                 {[
@@ -289,6 +325,8 @@ export default function Step3SecondCycle(props: Props) {
         template={template}
         form={form}
         setForm={setForm}
+        enStreamStartLevel={enStreamStartLevel}
+        setEnStreamStartLevel={setEnStreamStartLevel}
         enGradingSystem={enGradingSystem}
         setEnGradingSystem={setEnGradingSystem}
         hasPEBSFrancophone={props.hasPEBSFrancophone}

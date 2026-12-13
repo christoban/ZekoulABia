@@ -41,11 +41,23 @@ export interface OnboardingState {
 
   cycles?: string[];        // 'MATERNELLE' | 'PRIMAIRE' | 'PREMIER_CYCLE' | 'SECOND_CYCLE' | 'TECHNIQUE'
   template?: string;        // code template MINESEC
-  series?: string[];        // séries 2nd cycle francophones (A1..A4, C, D, E, TI, SH, AC)
+  series?: string[];        // séries 2nd cycle francophones (A1..A5, C, D, E, TI, SH, AC, ABI)
   anglophoneStreams?: string[];       // types de stream anglophones : ARTS, SCIENCES, COMMERCIAL
   anglophoneCombinations?: string[];  // codes combinaisons : A1..A5, S1..S4
   technicalFilieres?: string[];
   primaryLevels?: string[];
+  maternelleSections?: string[];
+  nurseryLevels?: string[];
+  niveaux1erCycle?: string[];
+  niveaux2eCycle?: string[];
+  bilingualEnLevels?: string[];
+  classesParFiliere?: string;
+  a4Languages?: string[];
+  lv2Debut?: string;
+  enGradingSystem?: string;
+  enStreamStartLevel?: string;
+  sarMetiers?: string[];
+  cfmFilieres?: string[];
 
   lv2Active?: boolean;
   lv2Languages?: string[];
@@ -93,27 +105,50 @@ export interface ConfigurerEtablissementResultat {
   academicYear: string;
 }
 
-// Niveaux standards dérivés d'un cycle (l'admin affinera ensuite dans le dashboard)
+// Niveaux standards dérivés d'un cycle (utilisés uniquement en fallback si Phase 1 n'a rien défini)
 const NIVEAUX_1ER_FR = ['6e', '5e', '4e', '3e'];
+const NIVEAUX_1ER_CAP = ['CAP1', 'CAP2', 'CAP3', 'CAP4'];
 const NIVEAUX_1ER_EN = ['Form 1', 'Form 2', 'Form 3', 'Form 4', 'Form 5'];
+const NIVEAUX_1ER_EN_TECH = ['Form 1', 'Form 2', 'Form 3', 'Form 4'];
 const NIVEAUX_2ND_FR = ['2nde', '1ère', 'Tle'];
 const NIVEAUX_2ND_EN = ['LowerSixth', 'UpperSixth'];
 const NIVEAUX_PRIMAIRE_FR = ['SIL', 'CP', 'CE1', 'CE2', 'CM1', 'CM2'];
 const NIVEAUX_PRIMAIRE_EN = ['Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5', 'Class 6'];
+const SECTIONS_MATERNELLE_FR = ['Petite section', 'Moyenne section', 'Grande section'];
+const NIVEAUX_NURSERY_EN = ['PreNursery', 'Nursery 1', 'Nursery 2'];
 
-/** Normalise une série 2nd cycle vers un code accepté par BacCoefficient (A1/A2/A3 → A). */
+const TECH_TEMPLATES = new Set(['LYCEE_TECHNIQUE_FR', 'CETIC', 'GTC_EN', 'GTC_GTHS_EN', 'SAR_SM', 'CFM']);
+
+function asNonEmptyStringArray(v: unknown): string[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const filtered = v.filter((x): x is string => typeof x === 'string' && x.trim().length > 0);
+  return filtered.length > 0 ? filtered : undefined;
+}
+
+function asNonEmptyString(v: unknown): string | undefined {
+  return typeof v === 'string' && v.trim().length > 0 ? v.trim() : undefined;
+}
+
+/**
+ * Normalise un libellé de série 2nd cycle en conservant son code exact (A1, A2, A3, A4, A5, C, D, E, TI, SH, AC, ABI...).
+ * Le repli A1/A2/A3/A5 → A est géré uniquement lors de la recherche dans BacCoefficient si la série spécifique manque.
+ */
 function normaliserSerie(serie: string): string {
   const s = serie.trim().toUpperCase();
-  if (s === 'A4' || s.startsWith('A4')) return 'A4';
-  if (/^A[1-3]$/.test(s)) return 'A';
-  // "C — Mathématiques..." → "C"
+  if (s === 'ABI' || s.startsWith('ABI')) return 'ABI';
+  const matchExact = s.match(/^(A[1-5]|TI|SH|AC|C|D|E|F|G|H)\b/);
+  if (matchExact) return matchExact[1];
   const m = s.match(/^([A-Z0-9]+)/);
   return m?.[1] ?? s;
 }
 
 /** Dérive les codes de combinaisons anglophones (A1..A5 / S1..S4) depuis les réponses. */
-function deriveAngloCombos(state: OnboardingState): string[] {
+function deriveAngloCombos(state: OnboardingState, existing: Record<string, unknown> = {}): string[] {
   if (state.anglophoneCombinations?.length) return [...new Set(state.anglophoneCombinations)];
+  const fromExisting = asNonEmptyStringArray(existing.anglophoneStreams);
+  if (fromExisting?.length && (!state.anglophoneStreams || state.anglophoneStreams.length === 0)) {
+    return [...new Set(fromExisting)];
+  }
   const defaults: Record<string, string> = { ARTS: 'A1', SCIENCES: 'S1', COMMERCIAL: 'A4' };
   const codes = (state.anglophoneStreams ?? []).map((s) => defaults[s]).filter((c): c is string => !!c);
   return [...new Set(codes)];
@@ -127,13 +162,31 @@ export class ConfigurerEtablissementUseCase {
     private readonly changerGestionAdmin: ChangerGestionInscriptionsAdminUseCase,
   ) {}
 
-  /** Traduit l'OnboardingState vers le format onboardingConfig historique. */
-  static mapStateToConfig(state: OnboardingState): Record<string, unknown> {
+  /**
+   * Traduit l'OnboardingState vers le format onboardingConfig sans écraser
+   * les choix précis collectés en Phase 1 (`existing`).
+   */
+  static mapStateToConfig(
+    state: OnboardingState,
+    existing: Record<string, unknown> = {},
+  ): Record<string, unknown> {
     const isAnglo = state.subSystem === 'ANGLOPHONE';
+    const isBilingual = state.subSystem === 'BILINGUAL';
+    const tpl = state.template ?? asNonEmptyString(existing.templateCode);
+    const isTechTemplate = !!tpl && TECH_TEMPLATES.has(tpl);
     const cyclesHas = (k: string) => Array.isArray(state.cycles) && state.cycles.includes(k);
 
+    const existingClassesParNiveau =
+      existing.classesParNiveau && typeof existing.classesParNiveau === 'object'
+        ? (existing.classesParNiveau as Record<string, number>)
+        : {};
+    const effectiveClassesParNiveau =
+      state.classesPerLevel && Object.keys(state.classesPerLevel).length > 0
+        ? state.classesPerLevel
+        : existingClassesParNiveau;
+
     const config: Record<string, unknown> = {
-      templateCode: state.template,
+      templateCode: tpl,
 
       // Calendrier
       academicYearStart: state.academicYearStart,
@@ -162,47 +215,140 @@ export class ConfigurerEtablissementUseCase {
       // Direction
       directionRoles: state.directionRoles ?? {},
 
-      conventionNommage: state.conventionNommage ?? 'LETTRES',
-      classesParNiveau: state.classesPerLevel ?? {},
+      conventionNommage: state.conventionNommage ?? asNonEmptyString(existing.conventionNommage) ?? 'LETTRES',
+      classesParNiveau: effectiveClassesParNiveau,
     };
 
+    const effectiveLv2Debut = state.lv2Debut ?? asNonEmptyString(existing.lv2Debut);
+    if (effectiveLv2Debut) config['lv2Debut'] = effectiveLv2Debut;
+
+    const effectiveEnGrading = state.enGradingSystem ?? asNonEmptyString(existing.enGradingSystem);
+    if (effectiveEnGrading) config['enGradingSystem'] = effectiveEnGrading;
+
+    const effectiveEnStreamStart = state.enStreamStartLevel ?? asNonEmptyString(existing.enStreamStartLevel);
+    if (effectiveEnStreamStart) config['enStreamStartLevel'] = effectiveEnStreamStart;
+
+    if (cyclesHas('MATERNELLE')) {
+      if (isAnglo || tpl === 'NURSERY_EN') {
+        config['nurseryLevels'] =
+          asNonEmptyStringArray(state.nurseryLevels) ??
+          asNonEmptyStringArray(existing.nurseryLevels) ??
+          NIVEAUX_NURSERY_EN;
+      } else {
+        config['maternelleSections'] =
+          asNonEmptyStringArray(state.maternelleSections) ??
+          asNonEmptyStringArray(existing.maternelleSections) ??
+          SECTIONS_MATERNELLE_FR;
+      }
+    }
+
     if (cyclesHas('PRIMAIRE')) {
-      config['niveauxPrimaire'] = state.primaryLevels?.length
-        ? state.primaryLevels
-        : (isAnglo ? NIVEAUX_PRIMAIRE_EN : NIVEAUX_PRIMAIRE_FR);
+      config['niveauxPrimaire'] =
+        asNonEmptyStringArray(state.primaryLevels) ??
+        asNonEmptyStringArray(existing.niveauxPrimaire) ??
+        (isAnglo ? NIVEAUX_PRIMAIRE_EN : NIVEAUX_PRIMAIRE_FR);
+      if (isBilingual || tpl === 'PRIMARY_BILINGUAL') {
+        config['bilingualEnLevels'] =
+          asNonEmptyStringArray(state.bilingualEnLevels) ??
+          asNonEmptyStringArray(existing.bilingualEnLevels) ??
+          NIVEAUX_PRIMAIRE_EN;
+      }
     }
 
     if (cyclesHas('PREMIER_CYCLE')) {
-      config['niveaux1erCycle'] = isAnglo ? NIVEAUX_1ER_EN : NIVEAUX_1ER_FR;
+      const default1er = isTechTemplate
+        ? (isAnglo ? NIVEAUX_1ER_EN_TECH : NIVEAUX_1ER_CAP)
+        : (isAnglo ? NIVEAUX_1ER_EN : NIVEAUX_1ER_FR);
+      config['niveaux1erCycle'] =
+        asNonEmptyStringArray(state.niveaux1erCycle) ??
+        asNonEmptyStringArray(existing.niveaux1erCycle) ??
+        default1er;
     }
 
     if (cyclesHas('SECOND_CYCLE')) {
       const wantFR = state.subSystem === 'FRANCOPHONE' || state.subSystem === 'BILINGUAL' || !state.subSystem;
       const wantEN = state.subSystem === 'ANGLOPHONE' || state.subSystem === 'BILINGUAL';
 
-      // Section francophone : séries → filières (2nde/1ère/Tle), coefficients BacCoefficient
-      if (wantFR) {
-        config['niveaux2eCycle'] = NIVEAUX_2ND_FR;
-        const filieres = [...new Set((state.series ?? []).map(normaliserSerie))];
-        config['filieres'] = filieres;
-        config['classesParFiliere'] = '1';
-        if (filieres.includes('A4') && (state.lv2Languages?.length ?? 0) > 0) {
-          config['a4Languages'] = state.lv2Languages;
+      if (isTechTemplate) {
+        // Second cycle technique : pas de séries générales ni de Sixth Form général
+        config['niveaux2eCycle'] =
+          asNonEmptyStringArray(state.niveaux2eCycle) ??
+          asNonEmptyStringArray(existing.niveaux2eCycle) ??
+          (isAnglo ? NIVEAUX_2ND_EN : NIVEAUX_2ND_FR);
+      } else {
+        // Section francophone : séries → filières (2nde/1ère/Tle), coefficients BacCoefficient
+        if (wantFR) {
+          config['niveaux2eCycle'] =
+            asNonEmptyStringArray(state.niveaux2eCycle) ??
+            asNonEmptyStringArray(existing.niveaux2eCycle) ??
+            NIVEAUX_2ND_FR;
+          const rawSeries =
+            asNonEmptyStringArray(state.series) ??
+            asNonEmptyStringArray(existing.filieres) ??
+            [];
+          const filieres = [...new Set(rawSeries.map(normaliserSerie))];
+          config['filieres'] = filieres;
+          config['classesParFiliere'] =
+            asNonEmptyString(state.classesParFiliere) ??
+            asNonEmptyString(existing.classesParFiliere) ??
+            '1';
+          if (filieres.includes('A4')) {
+            const explicitA4 =
+              asNonEmptyStringArray(state.a4Languages) ??
+              asNonEmptyStringArray(existing.a4Languages);
+            if (explicitA4?.length) {
+              config['a4Languages'] = explicitA4;
+            } else if ((state.lv2Languages?.length ?? 0) > 0) {
+              config['a4Languages'] = state.lv2Languages;
+            }
+          }
         }
-      }
 
-      // Section anglophone : streams → Sixth Form (Lower/Upper), matières AnglophoneStreamCombination
-      if (wantEN) {
-        const combos = deriveAngloCombos(state);
-        if (combos.length > 0) {
-          config['anglophoneStreams'] = combos;
-          config['niveauxSixth'] = NIVEAUX_2ND_EN;
+        // Section anglophone : streams → Sixth Form (Lower/Upper), matières AnglophoneStreamCombination
+        if (wantEN) {
+          const combos = deriveAngloCombos(state, existing);
+          if (combos.length > 0) {
+            config['anglophoneStreams'] = combos;
+            config['niveauxSixth'] = NIVEAUX_2ND_EN;
+          }
+          const biLevels =
+            asNonEmptyStringArray(state.bilingualEnLevels) ??
+            asNonEmptyStringArray(existing.bilingualEnLevels);
+          if (biLevels?.length) {
+            config['bilingualEnLevels'] = biLevels;
+          }
         }
       }
     }
 
-    if (cyclesHas('TECHNIQUE') && (state.technicalFilieres?.length ?? 0) > 0) {
-      config['filieresTechniques'] = state.technicalFilieres;
+    if (cyclesHas('TECHNIQUE')) {
+      const techFils =
+        asNonEmptyStringArray(state.technicalFilieres) ??
+        asNonEmptyStringArray(existing.filieresTechniques);
+      if (techFils?.length) {
+        config['filieresTechniques'] = techFils;
+      }
+      const sar = asNonEmptyStringArray(state.sarMetiers) ?? asNonEmptyStringArray(existing.sarMetiers);
+      if (sar?.length) config['sarMetiers'] = sar;
+      const cfm = asNonEmptyStringArray(state.cfmFilieres) ?? asNonEmptyStringArray(existing.cfmFilieres);
+      if (cfm?.length) config['cfmFilieres'] = cfm;
+
+      // Option A : si TECHNIQUE seul a été coché sans PREMIER_CYCLE/SECOND_CYCLE, assurer les niveaux de base
+      if (
+        !cyclesHas('PREMIER_CYCLE') &&
+        !asNonEmptyStringArray(existing.niveaux1erCycle) &&
+        tpl !== 'SAR_SM' &&
+        tpl !== 'CFM'
+      ) {
+        config['niveaux1erCycle'] = isAnglo ? NIVEAUX_1ER_EN_TECH : NIVEAUX_1ER_CAP;
+      }
+      if (
+        !cyclesHas('SECOND_CYCLE') &&
+        !asNonEmptyStringArray(existing.niveaux2eCycle) &&
+        (tpl === 'LYCEE_TECHNIQUE_FR' || tpl === 'GTC_GTHS_EN')
+      ) {
+        config['niveaux2eCycle'] = isAnglo ? NIVEAUX_2ND_EN : NIVEAUX_2ND_FR;
+      }
     }
 
     return config;
@@ -225,10 +371,9 @@ export class ConfigurerEtablissementUseCase {
       throw new Error(`L'établissement doit être approuvé avant configuration (statut : ${school.status}).`);
     }
 
-    const config = ConfigurerEtablissementUseCase.mapStateToConfig(state);
-
-    // Fusionner avec un éventuel config existant (préserve les données de la Phase 1)
+    // Fusionner avec un éventuel config existant (préserve fidèlement les données de la Phase 1)
     const existing = (school.onboardingConfig as Record<string, unknown> | null) ?? {};
+    const config = ConfigurerEtablissementUseCase.mapStateToConfig(state, existing);
     const mergedConfig = { ...existing, ...config };
 
     // Persister le config + le templateCode avant l'activation (l'activation les lit)

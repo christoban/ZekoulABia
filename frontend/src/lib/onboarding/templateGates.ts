@@ -14,11 +14,11 @@ export function showDeuxiemeCycle(t: TemplateCatalogEntry | null): boolean {
   return !!t?.hasDeuxiemeCycle
 }
 export function showSeriesFr(t: TemplateCatalogEntry | null): boolean {
-  if (!t?.hasDeuxiemeCycle) return false
+  if (!t?.hasDeuxiemeCycle || t.isTechnique) return false
   return t.subsystem === 'FRANCOPHONE' || t.subsystem === 'BILINGUAL'
 }
 export function showStreamsEn(t: TemplateCatalogEntry | null): boolean {
-  if (!t?.hasDeuxiemeCycle) return false
+  if (!t?.hasDeuxiemeCycle || t.isTechnique) return false
   return t.subsystem === 'ANGLOPHONE' || t.subsystem === 'BILINGUAL'
 }
 export function showTechnique(t: TemplateCatalogEntry | null): boolean {
@@ -28,7 +28,7 @@ export function showPrimaire(t: TemplateCatalogEntry | null): boolean {
   return !!t?.isPrimaire
 }
 export function showLv2(t: TemplateCatalogEntry | null): boolean {
-  if (!t?.hasPremierCycle) return false
+  if (!t?.hasPremierCycle || t.isTechnique) return false
   return t.langMode === 'francophone' || t.langMode === 'bilingual'
 }
 

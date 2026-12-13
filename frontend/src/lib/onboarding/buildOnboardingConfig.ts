@@ -1,4 +1,5 @@
 import type { TemplateCatalogEntry } from './templateCatalogTypes'
+import { extractAngloComboCode } from './languages'
 import {
   showPremierCycle, showDeuxiemeCycle, showSeriesFr, showStreamsEn,
   showTechnique, showPrimaire, showLv2,
@@ -69,6 +70,20 @@ export function buildOnboardingConfig(
     if (input.enGradingSystem) cfg.enGradingSystem = input.enGradingSystem
     if (input.bilingualEnLevels.length) cfg.bilingualEnLevels = input.bilingualEnLevels
     if (input.bilingualEnFilieres.length) cfg.bilingualEnFilieres = input.bilingualEnFilieres
+
+    // Extraire les combinaisons anglophones (A1..A5 / S1..S4) choisies en Phase 1
+    // pour GHS_EN / PRIVE_EN (dans input.filieres) ou LYCEE_BILINGUE (dans input.bilingualEnFilieres)
+    const rawEnStreams =
+      template.subsystem === 'ANGLOPHONE' ? input.filieres : input.bilingualEnFilieres
+    const enCombos = [...new Set(
+      rawEnStreams.map(extractAngloComboCode).filter((c): c is string => c !== null),
+    )]
+    if (enCombos.length > 0) {
+      cfg.anglophoneStreams = enCombos
+    }
+  } else if (template.subsystem === 'ANGLOPHONE' && input.enGradingSystem) {
+    // Ex. GSS_EN / GTC_EN / GTC_GTHS_EN conservent le barème choisi (/20 ou /100)
+    cfg.enGradingSystem = input.enGradingSystem
   }
 
   if (showPrimaire(template) || template.isComplexe) {
@@ -76,6 +91,7 @@ export function buildOnboardingConfig(
       cfg.niveauxPrimaire = input.niveauxPrimaire
       cfg.classesParNiveauPrimaire = input.classesParNiveauPrimaire
     }
+    if (input.bilingualEnLevels.length) cfg.bilingualEnLevels = input.bilingualEnLevels
     if (input.maternelleSections.length) cfg.maternelleSections = input.maternelleSections
     if (input.nurseryLevels.length) cfg.nurseryLevels = input.nurseryLevels
     if (input.evalSystemPrimaire) cfg.evalSystemPrimaire = input.evalSystemPrimaire
@@ -102,7 +118,11 @@ export function buildOnboardingConfig(
     cfg.hasPEBSAnglophone = input.hasPEBSAnglophone
   }
 
-  if (input.bulletinFrequency) cfg.bulletinFrequency = input.bulletinFrequency
+  // bulletinFrequency ('MONTHLY' | 'TERM') ne concerne que le primaire/maternelle ou complexe ;
+  // l'écrire sur un lycée/collège forcerait gradesPerTerm = 4 au lieu de 2.
+  if (input.bulletinFrequency && (showPrimaire(template) || template.isComplexe)) {
+    cfg.bulletinFrequency = input.bulletinFrequency
+  }
   if (input.appelFrequency) cfg.appelFrequency = input.appelFrequency
 
   return cfg

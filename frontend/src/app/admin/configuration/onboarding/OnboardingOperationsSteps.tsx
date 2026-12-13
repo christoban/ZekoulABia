@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import { Check } from 'lucide-react'
 import { useT } from '@/lib/i18n'
 import { JOURS_GRILLE, heureFin, nombrePeriodes, validateGrilleHoraire } from '../timetableGridConfig'
+import { isPrimaryOrNurseryOnly } from './onboardingFlowHelpers'
 import { OnboardingBubble, OnboardingNav } from './OnboardingPrimitives'
 import { FEES_KEYS, ONBOARDING_STYLES as S, type GrilleHoraireOnboarding, type OnboardingState } from './onboardingData'
 
@@ -153,11 +154,33 @@ export function OnboardingOperationsSteps({
         <>
           <OnboardingBubble>{t('phase2.fees.title')}</OnboardingBubble>
           {feesOptions.map((o) => (
-            <button key={o.value} style={S.opt(state.feesTypes.includes(o.value))} onClick={() => toggleIn('feesTypes', o.value)}>
+            <button key={o.value} type="button" style={S.opt(state.feesTypes.includes(o.value))} onClick={() => toggleIn('feesTypes', o.value)}>
               <span style={{ flex: 1 }}>{o.label}</span>
               {state.feesTypes.includes(o.value) && <span style={{ color: 'var(--green)', display: 'inline-flex' }}><Check size={16} strokeWidth={3} /></span>}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={() => {
+              patch({ feesTypes: [] })
+              goNext()
+            }}
+            style={{
+              width: '100%',
+              marginTop: 6,
+              background: 'transparent',
+              border: '1.5px dashed var(--border2)',
+              borderRadius: 10,
+              padding: '10px 14px',
+              fontSize: 13.5,
+              fontWeight: 700,
+              color: 'var(--text2)',
+              cursor: 'pointer',
+              fontFamily: 'inherit',
+            }}
+          >
+            {t('phase2.fees.skipLater') || 'Configurer les frais plus tard →'}
+          </button>
           <OnboardingNav {...navProps} canNext={state.feesTypes.length > 0} />
         </>
       )
@@ -192,21 +215,27 @@ export function OnboardingOperationsSteps({
         </>
       )
 
-    case 'direction':
+    case 'direction': {
+      const isPrimaryOnly = isPrimaryOrNurseryOnly(state, state.template)
       return (
         <>
           <OnboardingBubble>{t('phase2.direction.title')}</OnboardingBubble>
-          <div style={S.label}>{t('phase2.direction.proviseur')}</div>
+          <div style={S.label}>{isPrimaryOnly ? (t('phase2.direction.directeur') || 'Directeur / Directrice') : t('phase2.direction.proviseur')}</div>
           <input style={S.input} value={state.directionRoles.proviseur ?? ''} onChange={(e) => patch({ directionRoles: { ...state.directionRoles, proviseur: e.target.value } })} placeholder={t('phase2.direction.placeholder')} />
-          <div style={S.label}>{t('phase2.direction.censeur')}</div>
+          <div style={S.label}>{isPrimaryOnly ? (t('phase2.direction.adjoint') || 'Directeur adjoint / Adjointe') : t('phase2.direction.censeur')}</div>
           <input style={S.input} value={state.directionRoles.censeur ?? ''} onChange={(e) => patch({ directionRoles: { ...state.directionRoles, censeur: e.target.value } })} placeholder={t('phase2.direction.placeholder')} />
-          <div style={S.label}>{t('phase2.direction.surveillantGeneral')}</div>
-          <input style={S.input} value={state.directionRoles.surveillantGeneral ?? ''} onChange={(e) => patch({ directionRoles: { ...state.directionRoles, surveillantGeneral: e.target.value } })} placeholder={t('phase2.direction.placeholder')} />
-          <div style={S.label}>{t('phase2.direction.intendant')}</div>
+          {!isPrimaryOnly && (
+            <>
+              <div style={S.label}>{t('phase2.direction.surveillantGeneral')}</div>
+              <input style={S.input} value={state.directionRoles.surveillantGeneral ?? ''} onChange={(e) => patch({ directionRoles: { ...state.directionRoles, surveillantGeneral: e.target.value } })} placeholder={t('phase2.direction.placeholder')} />
+            </>
+          )}
+          <div style={S.label}>{isPrimaryOnly ? (t('phase2.direction.econome') || 'Économe / Comptable') : t('phase2.direction.intendant')}</div>
           <input style={S.input} value={state.directionRoles.intendant ?? ''} onChange={(e) => patch({ directionRoles: { ...state.directionRoles, intendant: e.target.value } })} placeholder={t('phase2.direction.placeholder')} />
           <OnboardingNav {...navProps} />
         </>
       )
+    }
 
     case 'admissions':
       return (
@@ -242,10 +271,10 @@ export function OnboardingOperationsSteps({
 
           <div style={S.label}>{t('phase2.admissions.capacityBuffer')}</div>
           <select style={{ ...S.input, marginBottom: 14 }} value={state.capacityBufferPercent ?? 0} onChange={(e) => patch({ capacityBufferPercent: Number(e.target.value) })}>
-            <option value={0}>0% (Capacité stricte)</option>
-            <option value={5}>+5% de surcapacité tolérée</option>
-            <option value={10}>+10% de surcapacité tolérée</option>
-            <option value={15}>+15% de surcapacité tolérée</option>
+            <option value={0}>{t('phase2.admissions.buffer0') || '0% (Capacité stricte)'}</option>
+            <option value={5}>{t('phase2.admissions.buffer5') || '+5% de surcapacité tolérée'}</option>
+            <option value={10}>{t('phase2.admissions.buffer10') || '+10% de surcapacité tolérée'}</option>
+            <option value={15}>{t('phase2.admissions.buffer15') || '+15% de surcapacité tolérée'}</option>
           </select>
 
           <OnboardingNav {...navProps} nextLabel={t('phase2.nav.recap')} />

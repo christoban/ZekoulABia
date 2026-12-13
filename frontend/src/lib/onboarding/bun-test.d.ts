@@ -6,6 +6,9 @@ declare module 'bun:test' {
     toEqual(expected: unknown): void
     toBeDefined(): void
     toBeUndefined(): void
+    toBeNull(): void
+    toContain(expected: unknown): void
+    not: Matchers
   }
 
   export function describe(name: string, callback: TestCallback): void

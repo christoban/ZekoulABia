@@ -11,11 +11,16 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { fetchApi } from '@/lib/fetchApi'
-import { useChangeLanguage, useLanguage } from '@/lib/i18n'
+import { useChangeLanguage } from '@/lib/i18n'
 import { OnboardingAcademicSteps } from './onboarding/OnboardingAcademicSteps'
 import { OnboardingLanguageSteps } from './onboarding/OnboardingLanguageSteps'
 import { OnboardingOperationsSteps } from './onboarding/OnboardingOperationsSteps'
 import { OnboardingRecap } from './onboarding/OnboardingRecap'
+import {
+  computeLv2LevelsForState,
+  computeOnboardingSteps,
+  computePebsConcernedLevels,
+} from './onboarding/onboardingFlowHelpers'
 import {
   createInitialOnboardingState,
   detectTemplate,
@@ -37,9 +42,11 @@ const ACADEMIC_STEPS = new Set([
   'cycles',
   'subsystem',
   'templateConfirm',
+  'maternelleSections',
   'series',
   'enStreams',
   'enCombos',
+  'enGrading',
   'technical',
   'primaryLevels',
 ])
@@ -48,7 +55,6 @@ const LANGUAGE_STEPS = new Set(['lv2Active', 'lv2Languages', 'lv2PerLevel', 'peb
 
 export default function ConversationalOnboarding(props: OnboardingProps) {
   const changeLanguage = useChangeLanguage()
-  const { lang } = useLanguage()
   const [state, setState] = useState<OnboardingState>(() => createInitialOnboardingState(props))
   const [idx, setIdx] = useState(0)
   const [angloCombos, setAngloCombos] = useState<AngloStreamsData | null>(null)
@@ -90,37 +96,13 @@ export default function ConversationalOnboarding(props: OnboardingProps) {
     })
   }
 
-  const steps = useMemo<string[]>(() => {
-    const list = ['intro']
-    if (!reconciled) {
-      list.push('cycles')
-      if (!state.subSystem) list.push('subsystem')
-      list.push('templateConfirm')
-    }
-    if (state.cycles.includes('SECOND_CYCLE')) {
-      const sys = state.subSystem
-      if ((sys === 'FRANCOPHONE' || sys === 'BILINGUAL' || !sys) && !reconciled) list.push('series')
-      if (sys === 'ANGLOPHONE' || sys === 'BILINGUAL') {
-        list.push('enStreams')
-        if (state.anglophoneStreams.length > 0) list.push('enCombos')
-      }
-    }
-    if (state.cycles.includes('TECHNIQUE') && !reconciled) list.push('technical')
-    if (state.cycles.includes('PRIMAIRE') && !reconciled) list.push('primaryLevels')
-    const hasSecondary = state.cycles.includes('PREMIER_CYCLE') || state.cycles.includes('SECOND_CYCLE')
-    if (state.cycles.includes('PREMIER_CYCLE')) {
-      if (!reconciled) list.push('lv2Active')
-      if (state.lv2Active) {
-        if (!reconciled) list.push('lv2Languages')
-        list.push('lv2PerLevel')
-      }
-    }
-    if (hasSecondary && (state.hasPEBSFrancophone || state.hasPEBSAnglophone)) {
-      list.push('pebsOrg')
-    }
-    list.push('calYear', 'grid', 'periods', 'sequences', 'fees', 'tranches', 'services', 'direction', 'admissions', 'recap')
-    return list
-  }, [reconciled, state.subSystem, state.cycles, state.lv2Active, state.anglophoneStreams, state.hasPEBSFrancophone, state.hasPEBSAnglophone])
+  const detectedTemplate = useMemo(() => detectTemplate(state), [state])
+  const effectiveTemplate = state.template ?? detectedTemplate
+
+  const steps = useMemo<string[]>(
+    () => computeOnboardingSteps(state, reconciled, effectiveTemplate),
+    [state, reconciled, effectiveTemplate],
+  )
 
   const stepKey = steps[Math.min(idx, steps.length - 1)]
   const goNext = () => setIdx((i) => Math.min(i + 1, steps.length - 1))
@@ -133,17 +115,8 @@ export default function ConversationalOnboarding(props: OnboardingProps) {
     }
   }, [stepKey, angloState])
 
-  const concernedLevels = useMemo(() => {
-    const lv: string[] = []
-    if (state.cycles.includes('PREMIER_CYCLE')) lv.push('6e', '5e', '4e', '3e')
-    if (state.cycles.includes('SECOND_CYCLE')) lv.push('2nde', '1ère', 'Tle')
-    return lv
-  }, [state.cycles])
-
-  const lv2Levels = useMemo(
-    () => (state.cycles.includes('PREMIER_CYCLE') ? ['4e', '3e'] : []),
-    [state.cycles],
-  )
+  const concernedLevels = useMemo(() => computePebsConcernedLevels(state), [state])
+  const lv2Levels = useMemo(() => computeLv2LevelsForState(state, effectiveTemplate), [state, effectiveTemplate])
 
   const setPerClass = (level: string, className: string, patchRule: Partial<LV2OrgRule>) => {
     setState((s) => {
@@ -165,8 +138,7 @@ export default function ConversationalOnboarding(props: OnboardingProps) {
       : [...state.gridConfig.joursActifs, jour],
   })
 
-  const progress = Math.round((idx / (steps.length - 1)) * 100)
-  const detectedTemplate = useMemo(() => detectTemplate(state), [state])
+  const progress = Math.round((idx / Math.max(steps.length - 1, 1)) * 100)
 
   const renderStep = () => {
     if (ACADEMIC_STEPS.has(stepKey)) {
@@ -241,27 +213,9 @@ export default function ConversationalOnboarding(props: OnboardingProps) {
   return (
     <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
       <div style={S.card}>
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12, gap: 6 }}>
-          {(['fr', 'en'] as const).map((l) => (
-            <button
-              key={l}
-              onClick={() => changeLanguage(l)}
-              style={{
-                padding: '4px 12px',
-                borderRadius: 8,
-                fontSize: 13,
-                fontWeight: 700,
-                cursor: 'pointer',
-                fontFamily: 'inherit',
-                border: '1.5px solid',
-                background: lang === l ? 'var(--green)' : 'var(--surface)',
-                color: lang === l ? 'var(--surface)' : 'var(--text2)',
-                borderColor: lang === l ? 'var(--green)' : 'var(--border2)',
-              }}
-            >
-              {l === 'fr' ? 'FR' : 'EN'}
-            </button>
-          ))}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, fontSize: 12, fontWeight: 700, color: 'var(--text3)' }}>
+          <span>{idx + 1} / {steps.length}</span>
+          <span>{progress}%</span>
         </div>
         <div style={{ marginBottom: 18 }}>
           <div style={{ height: 6, borderRadius: 3, background: 'var(--border)', overflow: 'hidden' }}>

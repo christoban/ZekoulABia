@@ -1,6 +1,10 @@
 import type React from 'react'
 import { Baby, BookOpen, Book, GraduationCap, Wrench } from 'lucide-react'
+import { LV2_PHASE2_KEYS } from '@/lib/onboarding/languages'
 import { GRILLE_HORAIRE_PAR_DEFAUT, type GrilleHoraireConfig } from '../timetableGridConfig'
+import { mapPhase1ToState } from './onboardingFlowHelpers'
+
+export { mapPhase1ToState }
 
 export interface LV2OrgRule {
   level: string
@@ -21,17 +25,30 @@ export type GrilleHoraireOnboarding = GrilleHoraireConfig
 export interface OnboardingState {
   schoolId: string
   schoolName?: string
+  schoolType?: string
   subSystem?: 'FRANCOPHONE' | 'ANGLOPHONE' | 'BILINGUAL'
   ownership?: string
   educationType?: string
 
   cycles: string[]
   template?: string
-  series: string[] // séries francophones (A1..TI)
+  series: string[] // séries francophones (A1..A5, C, D, E, TI, SH, AC)
   anglophoneStreams: string[] // types de stream : ARTS, SCIENCES, COMMERCIAL
   anglophoneCombinations: string[] // codes combinaisons : A1..A5, S1..S4
   technicalFilieres: string[]
   primaryLevels: string[]
+  maternelleSections?: string[]
+  nurseryLevels?: string[]
+  niveaux1erCycle?: string[]
+  niveaux2eCycle?: string[]
+  bilingualEnLevels?: string[]
+  classesParFiliere?: string
+  a4Languages?: string[]
+  lv2Debut?: string
+  enGradingSystem?: string
+  enStreamStartLevel?: string
+  sarMetiers?: string[]
+  cfmFilieres?: string[]
 
   lv2Active?: boolean
   lv2Languages: string[]
@@ -74,6 +91,7 @@ export interface OnboardingState {
 export interface OnboardingProps {
   schoolId: string
   schoolName: string
+  schoolType?: string
   subSystem?: 'FRANCOPHONE' | 'ANGLOPHONE' | 'BILINGUAL'
   ownership?: string
   educationType?: string
@@ -103,72 +121,6 @@ export interface PebsAnalysisData {
   clarifications: string[]
 }
 
-function asStringArray(v: unknown): string[] {
-  return Array.isArray(v) && v.every((x) => typeof x === 'string') ? (v as string[]) : []
-}
-
-function asString(v: unknown): string | undefined {
-  return typeof v === 'string' ? v : undefined
-}
-
-function asBool(v: unknown): boolean {
-  return v === true
-}
-
-function asNumberRecord(v: unknown): Record<string, number> | undefined {
-  if (!v || typeof v !== 'object') return undefined
-  const out: Record<string, number> = {}
-  for (const [k, val] of Object.entries(v as Record<string, unknown>)) {
-    if (typeof val === 'number') out[k] = val
-  }
-  return Object.keys(out).length ? out : undefined
-}
-
-/**
- * Traduit l'onboardingConfig de la Phase 1 (formulaire d'inscription) vers l'état de la Phase 2.
- * Ne mappe que les données STRUCTURELLES fiables (cycles/séries/LV2/primaire/technique). Les
- * streams anglophones (représentation différente en Phase 1) restent redemandés par sécurité.
- */
-export function mapPhase1ToState(cfg: Record<string, unknown> | null | undefined): Partial<OnboardingState> {
-  if (!cfg || typeof cfg !== 'object') return {}
-
-  const maternelleSections = asStringArray(cfg.maternelleSections)
-  const niveauxPrimaire = asStringArray(cfg.niveauxPrimaire)
-  const niveaux1erCycle = asStringArray(cfg.niveaux1erCycle)
-  const niveaux2eCycle = asStringArray(cfg.niveaux2eCycle)
-  const filieresTechniques = asStringArray(cfg.filieresTechniques)
-
-  const cycles: string[] = []
-  if (maternelleSections.length) cycles.push('MATERNELLE')
-  if (niveauxPrimaire.length) cycles.push('PRIMAIRE')
-  if (niveaux1erCycle.length) cycles.push('PREMIER_CYCLE')
-  if (niveaux2eCycle.length) cycles.push('SECOND_CYCLE')
-  if (filieresTechniques.length) cycles.push('TECHNIQUE')
-
-  const lv2Languages = asStringArray(cfg.lv2Disponibles)
-  const lv2Debut = asString(cfg.lv2Debut)
-  const lv2Active =
-    (lv2Debut !== undefined && lv2Debut !== '' && lv2Debut !== 'NON_APPLICABLE') || lv2Languages.length > 0
-
-  const out: Partial<OnboardingState> = {}
-  const templateCode = asString(cfg.templateCode)
-  if (templateCode) out.template = templateCode
-  if (cycles.length) out.cycles = cycles
-  const filieres = asStringArray(cfg.filieres)
-  if (filieres.length) out.series = filieres
-  if (filieresTechniques.length) out.technicalFilieres = filieresTechniques
-  if (niveauxPrimaire.length) out.primaryLevels = niveauxPrimaire
-  if (lv2Languages.length) out.lv2Languages = lv2Languages
-  if (cycles.length) out.lv2Active = lv2Active
-  const classesParNiveau = asNumberRecord(cfg.classesParNiveau)
-  if (classesParNiveau) out.classesPerLevel = classesParNiveau
-  const conventionNommage = asString(cfg.conventionNommage)
-  if (conventionNommage) out.conventionNommage = conventionNommage
-  if (asBool(cfg.hasPEBSFrancophone)) out.hasPEBSFrancophone = true
-  if (asBool(cfg.hasPEBSAnglophone)) out.hasPEBSAnglophone = true
-  return out
-}
-
 export const CYCLE_KEYS = [
   { value: 'MATERNELLE', icon: Baby, key: 'phase2.cycles.maternelle' },
   { value: 'PRIMAIRE', icon: BookOpen, key: 'phase2.cycles.primaire' },
@@ -188,6 +140,7 @@ export const SERIES_KEYS = [
   { value: 'A2', key: 'phase2.series.a2' },
   { value: 'A3', key: 'phase2.series.a3' },
   { value: 'A4', key: 'phase2.series.a4' },
+  { value: 'A5', key: 'phase2.series.a5' },
   { value: 'C', key: 'phase2.series.c' },
   { value: 'D', key: 'phase2.series.d' },
   { value: 'E', key: 'phase2.series.e' },
@@ -253,13 +206,10 @@ export function generateClassList(
   return list
 }
 
-export const LV2_LANG_KEYS = [
-  { value: 'Allemand', key: 'phase2.lv2.allemand' },
-  { value: 'Espagnol', key: 'phase2.lv2.espagnol' },
-  { value: 'Arabe', key: 'phase2.lv2.arabe' },
-  { value: 'Chinois', key: 'phase2.lv2.chinois' },
-  { value: 'Italien', key: 'phase2.lv2.italien' },
-]
+export const LV2_LANG_KEYS = LV2_PHASE2_KEYS
+
+export const MATERNELLE_OPTIONS_FR = ['Petite section', 'Moyenne section', 'Grande section']
+export const NURSERY_OPTIONS_EN = ['PreNursery', 'Nursery 1', 'Nursery 2']
 
 export const FEES_KEYS = [
   { value: 'TUITION', key: 'phase2.fees.tuition' },
@@ -402,14 +352,27 @@ export const ONBOARDING_STYLES = {
   } as React.CSSProperties,
 }
 
+function defaultCyclesFromSchoolType(schoolType?: string): string[] {
+  switch (schoolType) {
+    case 'NURSERY': return ['MATERNELLE']
+    case 'PRIMARY': return ['PRIMAIRE']
+    case 'TECHNICAL': return ['TECHNIQUE']
+    case 'SECONDARY': return ['PREMIER_CYCLE', 'SECOND_CYCLE']
+    default: return []
+  }
+}
+
 export function createInitialOnboardingState(p: OnboardingProps): OnboardingState {
+  const fromPhase1 = mapPhase1ToState(p.phase1Config)
+  const initialCycles = fromPhase1.cycles?.length ? fromPhase1.cycles : defaultCyclesFromSchoolType(p.schoolType)
   return {
     schoolId: p.schoolId,
     schoolName: p.schoolName,
+    schoolType: p.schoolType,
     subSystem: p.subSystem,
     ownership: p.ownership,
     educationType: p.educationType,
-    cycles: [],
+    cycles: initialCycles,
     series: [],
     anglophoneStreams: [],
     anglophoneCombinations: [],
@@ -429,7 +392,8 @@ export function createInitialOnboardingState(p: OnboardingProps): OnboardingStat
     selfServiceEnabled: true,
     adminGereInscriptions: true,
     defaultRecipient: 'ELEVE',
-    // Pré-remplissage depuis la Phase 1 (écrase les valeurs vides ci-dessus).
-    ...mapPhase1ToState(p.phase1Config),
+    ...(p.subSystem === 'ANGLOPHONE' ? { enGradingSystem: 'OVER_100' } : {}),
+    // Pré-remplissage depuis la Phase 1 (écrase les valeurs par défaut ci-dessus).
+    ...fromPhase1,
   }
 }

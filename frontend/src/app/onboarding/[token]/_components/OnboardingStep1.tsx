@@ -207,15 +207,19 @@ export default function OnboardingStep1({
             ]}
             value={levelFamily ?? ''}
             onChange={(value) => {
-              setLevelFamily(value as LevelFamily)
+              const nextFamily = value as LevelFamily
+              setLevelFamily(nextFamily)
               setSecondarySpan(null)
               setSelectedTemplateCode(null)
+              if (nextFamily === 'MATERNELLE_NURSERY' || nextFamily === 'PRIMARY') {
+                setOffers(['GENERAL'])
+              }
             }}
           />
         </Field>
       )}
 
-      {(structure === 'MONO' || structure === 'COMPLEX') && (
+      {(structure === 'COMPLEX' || (structure === 'MONO' && levelFamily === 'SECONDARY')) && (
         <Field label={t('phase1.step1.offers.label')} required>
           <CheckboxGroup
             options={(['GENERAL', 'TECHNICAL', 'PROFESSIONAL'] as OfferFlag[]).map((offer) => ({ value: offer, label: t(`phase1.step1.offers.${offer}`) }))}

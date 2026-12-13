@@ -79,7 +79,13 @@ export class ActiverEtablissementUseCase {
     else if (isTechnique) bulletinTemplate = 'TECHNICAL_FR';
     else if (isAnglophone) bulletinTemplate = 'EN_SECONDARY';
 
-    const gradesPerTerm = bulletinFrequency === 'MONTHLY' ? 4 : 2;
+    const requestedSeq = Number(config?.sequencesPerPeriod);
+    const gradesPerTerm =
+      isPrimaire && bulletinFrequency === 'MONTHLY'
+        ? 4
+        : requestedSeq >= 1 && requestedSeq <= 6
+          ? Math.floor(requestedSeq)
+          : 2;
     const finalPassMark = evalSystemPrimaire === 'APC_300' ? 10 : passMark;
 
     let classCount = 0;

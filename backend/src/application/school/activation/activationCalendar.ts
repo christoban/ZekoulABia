@@ -21,14 +21,24 @@ export interface CalendarCreationResult {
 export async function creerCalendrierInitial(params: CalendarCreationParams): Promise<CalendarCreationResult> {
   const { tx, config, isPrimaire, isAnglophone, hasPrimaireContent, hasSecondaireContent, isComplexe } = params;
 
-  // 1. Créer l'année académique (adossement sur le calendrier officiel national par défaut)
+  // 1. Créer l'année académique (dérivée dynamiquement de academicYearStart si fourni)
   const yStart = config.academicYearStart
     ? new Date(config.academicYearStart as string)
     : new Date(CALENDRIER_OFFICIEL_NATIONAL_DEFAULTS.RENTREE);
-  const yEnd = config.academicYearEnd
+  const startYear = Number.isNaN(yStart.getTime())
+    ? new Date(CALENDRIER_OFFICIEL_NATIONAL_DEFAULTS.RENTREE).getUTCFullYear()
+    : yStart.getUTCFullYear();
+  const defaultEndForStart = new Date(`${startYear + 1}-07-30T00:00:00.000Z`);
+  let yEnd = config.academicYearEnd
     ? new Date(config.academicYearEnd as string)
-    : new Date(CALENDRIER_OFFICIEL_NATIONAL_DEFAULTS.CLOTURE);
-  const academicYearName = (config.academicYearName as string) || CALENDRIER_OFFICIEL_NATIONAL_DEFAULTS.ANNEE;
+    : defaultEndForStart;
+  if (Number.isNaN(yEnd.getTime()) || yEnd.getTime() <= yStart.getTime()) {
+    yEnd = defaultEndForStart;
+  }
+  const academicYearName =
+    (typeof config.academicYearName === 'string' && config.academicYearName.trim())
+      ? config.academicYearName.trim()
+      : `${startYear}-${startYear + 1}`;
   const academicYear = await tx.creerAnnee({ name: academicYearName, startDate: yStart, endDate: yEnd });
 
   // 2. Créer les périodes

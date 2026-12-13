@@ -339,7 +339,7 @@
       "secondCycle": {
         "sectionTitleFR": "2nd cycle — Lycée",
         "sectionTitleEN": "Upper Secondary",
-        "bilingualSection": "󠁧󠁢󠁥󠁮󠁧󠁿 Anglophone Section Configuration",
+        "bilingualSection": "Anglophone Section Configuration",
         "cesNotice": "CES only has 1st cycle (6e→3e). 2nd cycle streams do not apply.",
         "gssNotice": "GSS_EN stops at Form 5 — GCE O-Level only. Lower Sixth and Upper Sixth are not applicable.",
         "q10FR": "Q10 — Which 2nd cycle levels do you have?",
@@ -430,7 +430,7 @@
         "nurseryLevels": "Levels present:",
         "nurseryHint": "Assessment by observations — no numeric grades",
         "frSection": "Francophone Section",
-        "enSection": "󠁧󠁢󠁥󠁮󠁧󠁿 Anglophone Section",
+        "enSection": "Anglophone Section",
         "levelsFR": "Levels (Francophone):",
         "levelsEN": "Levels (Anglophone):",
         "evalSystem": "Assessment system:",
@@ -542,7 +542,8 @@
       "Chinois": "Chinese",
       "Arabe": "Arabic",
       "Latin": "Latin",
-      "Italien": "Italian"
+      "Italien": "Italian",
+      "Grec": "Greek"
     },
     "sarMetiers": {
       "Maçonnerie": "Masonry",
@@ -573,9 +574,32 @@
     }
   },
   "phase2": {
+    "header": {
+      "subtitle": "Workspace Setup",
+      "footer": "ZekoulABia · School Management Platform · Cameroon"
+    },
+    "progress": {
+      "title": "Configuring your school…",
+      "subtitle": "Just a few seconds",
+      "year": "Creating academic year",
+      "classes": "Creating classes",
+      "subjects": "Configuring subjects",
+      "rulesMinesec": "Configuring MINESEC rules",
+      "rulesMinedub": "Configuring MINEDUB rules"
+    },
+    "success": {
+      "title": "Your school is configured and ready!",
+      "activeSuffix": "is now active on the platform.",
+      "classes": "classes",
+      "subjects": "subjects",
+      "academicYear": "academic year",
+      "redirect": "Redirecting in {n} second(s)…",
+      "goDashboard": "Go to my dashboard →"
+    },
     "intro": {
       "bubble": "Hello! I'm the ZekoulABia setup assistant. With a few questions, I'll fully configure <strong>{schoolName}</strong> — classes, subjects, calendar, fees — automatically. Shall we?",
-      "reconciled": "Good news: I've already loaded what you provided at registration (cycles, levels, series, LV2…). We just need to finish a few settings.",
+      "phase1SummaryTitle": "Already recorded at registration",
+      "reconciled": "Good news: these items from your registration are already loaded. We just need to finish a few operational settings.",
       "start": "Start setup →"
     },
     "nav": {
@@ -598,9 +622,17 @@
       "bilingual": "Bilingual (both)"
     },
     "template": {
-      "bubble": "Based on your answers, your school matches: <strong>{template}</strong>.<br />We will automatically configure classes, subjects with <strong>official MINESEC coefficients</strong>, departments, and the calendar. Is this correct ?",
+      "bubble": "Based on your answers, your school matches: <strong>{template}</strong>.<br />We will automatically configure classes, subjects with <strong>official coefficients</strong>, departments, and the calendar. Confirm or select another model below:",
+      "recommended": "recommended",
       "yes": "Yes, that's correct",
       "later": "Continue anyway (I'll refine later with the assistant)"
+    },
+    "maternelle": {
+      "titleFR": "Which nursery/kindergarten sections do you offer?",
+      "titleEN": "Which nursery levels do you offer?"
+    },
+    "enGrading": {
+      "title": "Which grading scale do you use for the Anglophone section?"
     },
     "series": {
       "title": "Which series do you offer in second cycle? (Check all that apply)",
@@ -609,6 +641,7 @@
       "a2": "A2 — Arts-Bilingual",
       "a3": "A3 — Arts-Humanities",
       "a4": "A4 — Arts-Modern Languages",
+      "a5": "A5 — Arts-Classical Languages",
       "c": "C — Mathematics-Physics",
       "d": "D — Biology Sciences",
       "e": "E — Mathematics-Technology",
@@ -671,7 +704,10 @@
       "espagnol": "Spanish",
       "arabe": "Arabic",
       "chinois": "Chinese",
-      "italien": "Italian"
+      "italien": "Italian",
+      "latin": "Latin",
+      "grec": "Greek",
+      "customPlaceholder": "Other language (e.g. Portuguese, Russian…)"
     },
     "pebs": {
       "bubbleFR": "You have indicated that you offer the Special Bilingual Education Program (PEBS) — Francophone. Describe how it is organized in your classes.",
@@ -685,7 +721,8 @@
       "reformulation": "Here's what I understood:",
       "classesCount": "Classes involved:",
       "reject": "That's not correct",
-      "approve": "That's correct"
+      "approve": "That's correct",
+      "skipLater": "Configure PEBS distribution later →"
     },
     "calendar": {
       "title": "When does your school year start?",
@@ -746,7 +783,9 @@
       "inscription": "Registration / Re-registration fees",
       "caution": "Caution deposit (refundable)",
       "developmentLevy": "Development levy",
-      "sportsLevy": "Sports / activities levy"
+      "sportsLevy": "Sports / activities levy",
+      "skipLater": "Configure fees later →",
+      "laterSummary": "To be configured later"
     },
     "tranches": {
       "title": "In how many installments are tuition fees paid?",
@@ -767,6 +806,9 @@
       "censeur": "Vice-Principal / Deputy Head",
       "surveillantGeneral": "Supervisor General / Discipline Master",
       "intendant": "Bursar / Accountant",
+      "directeur": "Head Teacher / Director",
+      "adjoint": "Deputy Head Teacher",
+      "econome": "Bursar / Accountant",
       "placeholder": "Full name"
     },
     "admissions": {
@@ -780,6 +822,10 @@
       "adminValidationDesc": "All files entered by the secretariat go through the principal's validation queue before activation.",
       "capacityBuffer": "Allowed capacity buffer (%)",
       "capacityBufferDesc": "Allowed margin over maximum class capacity before derogation is strictly required.",
+      "buffer0": "0% (Strict capacity)",
+      "buffer5": "+5% tolerated overflow",
+      "buffer10": "+10% tolerated overflow",
+      "buffer15": "+15% tolerated overflow",
       "defaultRecipient": "Default recipient for enrollment links",
       "recipientEleve": "Student",
       "recipientParent": "Parent",
@@ -825,7 +871,8 @@
       "pebsMixte": "Mixed (PEBS + non-PEBS)",
       "pebsNon": "Non-PEBS",
       "pebsMixteNote": "Mixed classes require per-student adjustment after creation, via the PEBS modal in the dashboard.",
-      "pebsDefault": "Organization not specified"
+      "pebsDefault": "Organization not specified",
+      "officialPeriods": "Official schedule applied automatically (3 terms)"
     },
     "templates": {
       "LYCEE_FR": "Lycée Général Francophone",
@@ -840,6 +887,8 @@
       "GHS_EN": "Government High School",
       "GSS_EN": "Government Secondary School",
       "PRIVE_EN": "Private Anglophone School",
+      "GTC_EN": "Government Technical College (EN)",
+      "GTC_GTHS_EN": "Government Technical High School (EN)",
       "PRIMARY_EN": "Anglophone Primary School",
       "NURSERY_EN": "Anglophone Nursery School",
       "LYCEE_BILINGUE": "Lycée Bilingue",

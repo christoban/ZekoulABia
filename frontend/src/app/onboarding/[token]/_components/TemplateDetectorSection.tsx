@@ -39,7 +39,7 @@ export default function TemplateDetectorSection({
           <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text2)', marginBottom: 4 }}>{t('phase1.step1.templateDetected.title')}</div>
           <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--green2)' }}>{templateDisplayName(template, currentLang === 'en' ? 'en' : 'fr')}</div>
 
-          {form.subsystem === 'FRANCOPHONE' && form.educationType === 'GENERAL' && form.ownership === 'PUBLIC' && (
+          {(template.code === 'LYCEE_FR' || template.code === 'CES_FR') && form.ownership === 'PUBLIC' && (
             <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid rgba(5,150,105,0.15)' }}>
               <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text2)', marginBottom: 6 }}>{t('phase1.step1.templateDetected.cesOrLycee')}</div>
               <div style={{ display: 'flex', gap: 8 }}>
@@ -79,7 +79,7 @@ export default function TemplateDetectorSection({
             </div>
           )}
 
-          {form.subsystem === 'ANGLOPHONE' && form.educationType === 'GENERAL' && form.ownership === 'PUBLIC' && (
+          {(template.code === 'GHS_EN' || template.code === 'GSS_EN') && form.ownership === 'PUBLIC' && (
             <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid rgba(5,150,105,0.15)' }}>
               <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text2)', marginBottom: 6 }}>{t('phase1.step1.templateDetected.ghsOrGss')}</div>
               <div style={{ display: 'flex', gap: 8 }}>

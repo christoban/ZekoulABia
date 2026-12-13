@@ -2,6 +2,7 @@
 
 import type { Dispatch, SetStateAction } from 'react'
 import { useT } from '@/lib/i18n'
+import { mergeOptionsWithCustom, normalizeCustomEntry } from '@/lib/onboarding/languages'
 import type { OfferFlag } from '@/lib/onboarding/phase1Profile'
 import type { TemplateCatalogEntry } from '@/lib/onboarding/templateCatalogTypes'
 import { showTechniqueBlocks } from '@/lib/onboarding/templateGates'
@@ -125,8 +126,15 @@ export default function Step3Technical({
             {t('phase1.step3.technical.sarNotice')}
           </div>
           <Field label={t('phase1.step3.technical.sarMetiers')}>
-            <CheckboxGroup options={SAR_METIERS_OPTIONS.map((v) => ({ value: v, label: t('phase1.sarMetiers.' + v) }))} values={sarMetiers} onChange={setSarMetiers} />
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
+            <CheckboxGroup
+              options={mergeOptionsWithCustom(
+                SAR_METIERS_OPTIONS.map((v) => ({ value: v, label: t('phase1.sarMetiers.' + v) || v })),
+                sarMetiers,
+              )}
+              values={sarMetiers}
+              onChange={setSarMetiers}
+            />
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
               <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text2)' }}>{t('phase1.step3.technical.autres')}</span>
               <input
                 className="edu-field"
@@ -134,9 +142,13 @@ export default function Step3Technical({
                 style={{ ...INPUT, padding: '7px 12px', fontSize: 14, maxWidth: 220 }}
                 onChange={(e) => setCustomSarMetier(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && customSarMetier.trim() && !sarMetiers.includes(customSarMetier.trim())) {
-                    setSarMetiers((m) => [...m, customSarMetier.trim()])
-                    setCustomSarMetier('')
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    const added = normalizeCustomEntry(customSarMetier, sarMetiers)
+                    if (added) {
+                      setSarMetiers((m) => [...m, added])
+                      setCustomSarMetier('')
+                    }
                   }
                 }}
                 placeholder={t('phase1.step3.technical.placeholder')}
@@ -144,8 +156,9 @@ export default function Step3Technical({
               <button
                 type="button"
                 onClick={() => {
-                  if (customSarMetier.trim() && !sarMetiers.includes(customSarMetier.trim())) {
-                    setSarMetiers((m) => [...m, customSarMetier.trim()])
+                  const added = normalizeCustomEntry(customSarMetier, sarMetiers)
+                  if (added) {
+                    setSarMetiers((m) => [...m, added])
                     setCustomSarMetier('')
                   }
                 }}
@@ -163,8 +176,15 @@ export default function Step3Technical({
       {template.code === 'CFM' && (
         <div>
           <Field label={t('phase1.step3.technical.cfmFilieres')}>
-            <CheckboxGroup options={CFM_FILIERES_OPTIONS.map((v) => ({ value: v, label: t('phase1.cfmFilieres.' + v) }))} values={cfmFilieres} onChange={setCfmFilieres} />
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
+            <CheckboxGroup
+              options={mergeOptionsWithCustom(
+                CFM_FILIERES_OPTIONS.map((v) => ({ value: v, label: t('phase1.cfmFilieres.' + v) || v })),
+                cfmFilieres,
+              )}
+              values={cfmFilieres}
+              onChange={setCfmFilieres}
+            />
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
               <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text2)' }}>{t('phase1.step3.technical.autres')}</span>
               <input
                 className="edu-field"
@@ -172,9 +192,13 @@ export default function Step3Technical({
                 style={{ ...INPUT, padding: '7px 12px', fontSize: 14, maxWidth: 220 }}
                 onChange={(e) => setCustomCfmFiliere(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && customCfmFiliere.trim() && !cfmFilieres.includes(customCfmFiliere.trim())) {
-                    setCfmFilieres((m) => [...m, customCfmFiliere.trim()])
-                    setCustomCfmFiliere('')
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    const added = normalizeCustomEntry(customCfmFiliere, cfmFilieres)
+                    if (added) {
+                      setCfmFilieres((m) => [...m, added])
+                      setCustomCfmFiliere('')
+                    }
                   }
                 }}
                 placeholder={t('phase1.step3.technical.placeholder')}
@@ -182,8 +206,9 @@ export default function Step3Technical({
               <button
                 type="button"
                 onClick={() => {
-                  if (customCfmFiliere.trim() && !cfmFilieres.includes(customCfmFiliere.trim())) {
-                    setCfmFilieres((m) => [...m, customCfmFiliere.trim()])
+                  const added = normalizeCustomEntry(customCfmFiliere, cfmFilieres)
+                  if (added) {
+                    setCfmFilieres((m) => [...m, added])
                     setCustomCfmFiliere('')
                   }
                 }}
@@ -357,16 +382,33 @@ export default function Step3Technical({
                 </div>
                 <div>
                   <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text2)', marginBottom: 4 }}>{t('phase1.step3.technical.autres')}</div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  {(() => {
+                    const knownTech = new Set([...FILIERES_TECHNIQUES_OFF, ...FILIERES_TECHNIQUES_TER])
+                    const customSelected = form.filieresTechniques.filter((v) => !knownTech.has(v))
+                    return customSelected.length > 0 ? (
+                      <div style={{ marginBottom: 8 }}>
+                        <CheckboxGroup
+                          options={customSelected.map((v) => ({ value: v, label: v }))}
+                          values={form.filieresTechniques}
+                          onChange={(v) => setForm((f) => ({ ...f, filieresTechniques: v }))}
+                        />
+                      </div>
+                    ) : null
+                  })()}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <input
                       className="edu-field"
                       value={customTech}
                       style={{ ...INPUT, padding: '7px 12px', fontSize: 14, maxWidth: 250 }}
                       onChange={(e) => setCustomTech(e.target.value)}
                       onKeyDown={(e) => {
-                        if (e.key === 'Enter' && customTech.trim() && !form.filieresTechniques.includes(customTech.trim())) {
-                          setForm((f) => ({ ...f, filieresTechniques: [...f.filieresTechniques, customTech.trim()] }))
-                          setCustomTech('')
+                        if (e.key === 'Enter') {
+                          e.preventDefault()
+                          const added = normalizeCustomEntry(customTech, form.filieresTechniques)
+                          if (added) {
+                            setForm((f) => ({ ...f, filieresTechniques: [...f.filieresTechniques, added] }))
+                            setCustomTech('')
+                          }
                         }
                       }}
                       placeholder={t('phase1.step3.technical.placeholder')}
@@ -374,8 +416,9 @@ export default function Step3Technical({
                     <button
                       type="button"
                       onClick={() => {
-                        if (customTech.trim() && !form.filieresTechniques.includes(customTech.trim())) {
-                          setForm((f) => ({ ...f, filieresTechniques: [...f.filieresTechniques, customTech.trim()] }))
+                        const added = normalizeCustomEntry(customTech, form.filieresTechniques)
+                        if (added) {
+                          setForm((f) => ({ ...f, filieresTechniques: [...f.filieresTechniques, added] }))
                           setCustomTech('')
                         }
                       }}

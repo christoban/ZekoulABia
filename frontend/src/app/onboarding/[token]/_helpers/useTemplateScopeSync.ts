@@ -79,9 +79,9 @@ export function useTemplateScopeSync({
     if (!template) return
     if (!showPremierCycle(template)) {
       setForm((f) =>
-        f.niveaux1erCycle.length === 0 && Object.keys(f.classesParNiveau).length === 0
+        f.niveaux1erCycle.length === 0 && Object.keys(f.classesParNiveau).length === 0 && f.lv2Disponibles.length === 0
           ? f
-          : { ...f, niveaux1erCycle: [], classesParNiveau: {} }
+          : { ...f, niveaux1erCycle: [], classesParNiveau: {}, lv2Debut: 'NON_APPLICABLE', lv2Disponibles: [] }
       )
     }
     if (!showDeuxiemeCycle(template)) {
@@ -91,9 +91,9 @@ export function useTemplateScopeSync({
           : { ...f, niveaux2eCycle: [], filieres: [], a4Languages: [] }
       )
       if (enStreamStartLevel) setEnStreamStartLevel('')
-      if (bilingualEnLevels.length) setBilingualEnLevels([])
+      if (template.code !== 'PRIMARY_BILINGUAL' && bilingualEnLevels.length) setBilingualEnLevels([])
       if (bilingualEnFilieres.length) setBilingualEnFilieres([])
-      if (enGradingSystem) setEnGradingSystem('')
+      if (template.subsystem !== 'ANGLOPHONE' && enGradingSystem) setEnGradingSystem('')
     }
     if (!isPebsFrEligible(template.code) && hasPEBSFrancophone) setHasPEBSFrancophone(false)
     if (!isPebsEnEligible(template.code) && hasPEBSAnglophone) setHasPEBSAnglophone(false)
@@ -104,7 +104,7 @@ export function useTemplateScopeSync({
       if (sousTypeTechnique) setSousTypeTechnique('')
       if (cetifMode) setCetifMode(false)
     }
-    if (!showPrimaire(template)) {
+    if (!showPrimaire(template) && !template.isComplexe) {
       setForm((f) =>
         f.niveauxPrimaire.length === 0 && Object.keys(f.classesParNiveauPrimaire).length === 0
           ? f

@@ -287,10 +287,18 @@ export class PrismaTimetableRepository implements TimetableRepository {
   }
 
   async saveGridConfig(schoolId: string, data: GridConfig): Promise<GridConfig> {
-    const saved = await this.prisma.timetableGridConfig.upsert({
-      where: { schoolId },
-      create: { schoolId, ...data },
-      update: data,
+    const saturdaySchedule = data.joursActifs.includes('SAMEDI');
+    const saved = await this.prisma.$transaction(async (tx) => {
+      const grid = await tx.timetableGridConfig.upsert({
+        where: { schoolId },
+        create: { schoolId, ...data },
+        update: data,
+      });
+      await tx.school.update({
+        where: { id: schoolId },
+        data: { saturdaySchedule },
+      });
+      return grid;
     });
     return { ...saved, periodesCoursParJour: this.normaliserPeriodesCoursParJour(saved.periodesCoursParJour) };
   }

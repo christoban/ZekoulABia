@@ -18,6 +18,7 @@ interface SchoolData {
   id: string
   name: string
   subdomain: string
+  type?: string
   subsystem: string
   educationType: string
   ownership: string
@@ -67,13 +68,6 @@ interface ActivationStats {
   academicYear: string
 }
 
-const PROGRESS_STEPS = [
-  'Création de l\'année scolaire',
-  'Création des classes',
-  'Configuration des matières',
-  'Configuration des règles MINESEC',
-]
-
 export default function ConfigurationPage() {
   const router = useRouter()
   const t = useT('onboarding')
@@ -85,6 +79,16 @@ export default function ConfigurationPage() {
   const [activationStats, setActivationStats] = useState<ActivationStats | null>(null)
   const [activateError, setActivateError] = useState('')
   const [redirectCountdown, setRedirectCountdown] = useState(3)
+
+  const isPrimaryMinistry = school?.type === 'PRIMARY' || school?.type === 'NURSERY'
+  const progressSteps = [
+    t('phase2.progress.year') || "Création de l'année scolaire",
+    t('phase2.progress.classes') || 'Création des classes',
+    t('phase2.progress.subjects') || 'Configuration des matières',
+    isPrimaryMinistry
+      ? (t('phase2.progress.rulesMinedub') || 'Configuration des règles MINEDUB')
+      : (t('phase2.progress.rulesMinesec') || 'Configuration des règles MINESEC'),
+  ]
 
   // ── Load school info ──────────────────────────────────────────────────
   useEffect(() => {
@@ -111,10 +115,10 @@ export default function ConfigurationPage() {
     // Animation séquentielle des étapes (même si backend répond instantanément)
     const STEP_DELAY = 600
     const stepTimers: ReturnType<typeof setTimeout>[] = []
-    for (let i = 1; i <= PROGRESS_STEPS.length; i++) {
+    for (let i = 1; i <= progressSteps.length; i++) {
       stepTimers.push(setTimeout(() => setCompletedSteps(i), i * STEP_DELAY))
     }
-    const minDisplayTime = PROGRESS_STEPS.length * STEP_DELAY + 400
+    const minDisplayTime = progressSteps.length * STEP_DELAY + 400
 
     const startTime = Date.now()
     try {
@@ -149,7 +153,7 @@ export default function ConfigurationPage() {
       const remaining = Math.max(0, minDisplayTime - elapsed)
       setTimeout(() => {
         stepTimers.forEach(clearTimeout)
-        setCompletedSteps(PROGRESS_STEPS.length)
+        setCompletedSteps(progressSteps.length)
         setActivationStats(stats)
         setActivationPhase('success')
       }, remaining)
@@ -203,12 +207,14 @@ export default function ConfigurationPage() {
           <div style={{ textAlign: 'center', marginBottom: 28 }}>
             <div style={{ width: 52, height: 52, border: '4px solid var(--border)', borderTopColor: 'var(--green)', borderRadius: '50%', animation: 'edu-spin 0.8s linear infinite', margin: '0 auto 16px' }} />
             <div style={{ fontFamily: 'var(--font-spectral),Spectral,serif', fontSize: 20, fontWeight: 700, color: 'var(--text)' }}>
-              Configuration de votre établissement…
+              {t('phase2.progress.title') || 'Configuration de votre établissement…'}
             </div>
-            <div style={{ fontSize: 14, color: 'var(--text3)', marginTop: 4 }}>Quelques secondes</div>
+            <div style={{ fontSize: 14, color: 'var(--text3)', marginTop: 4 }}>
+              {t('phase2.progress.subtitle') || 'Quelques secondes'}
+            </div>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {PROGRESS_STEPS.map((label, i) => {
+            {progressSteps.map((label, i) => {
               const done = completedSteps > i
               const active = completedSteps === i
               return (
@@ -247,28 +253,28 @@ export default function ConfigurationPage() {
         <div style={{ ...CARD, maxWidth: 480, textAlign: 'center', animation: 'edu-fadeUp 0.4s ease both', position: 'relative', zIndex: 1 }}>
           <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12, animation: 'edu-popIn 0.5s cubic-bezier(0.34,1.56,0.64,1) both' }}><PartyPopper size={64} /></div>
           <div style={{ fontFamily: 'var(--font-spectral),Spectral,serif', fontSize: 26, fontWeight: 700, color: 'var(--text)', marginBottom: 8 }}>
-            Votre établissement est configuré et prêt !
+            {t('phase2.success.title') || 'Votre établissement est configuré et prêt !'}
           </div>
           <div style={{ fontSize: 15, color: 'var(--text2)', marginBottom: 24, lineHeight: 1.6 }}>
-            <strong>{school.name}</strong> est maintenant actif sur la plateforme.
+            <strong>{school.name}</strong> {t('phase2.success.activeSuffix') || 'est maintenant actif sur la plateforme.'}
           </div>
 
           <div style={{ display: 'flex', justifyContent: 'center', gap: 16, marginBottom: 28, flexWrap: 'wrap' }}>
             {activationStats.classCount > 0 && (
               <div style={{ background: 'var(--green-light)', border: '1.5px solid rgba(5, 150, 105,0.2)', borderRadius: 12, padding: '12px 20px', minWidth: 110 }}>
                 <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--green)' }}>{activationStats.classCount}</div>
-                <div style={{ fontSize: 13, color: 'var(--text2)', fontWeight: 600 }}>classes</div>
+                <div style={{ fontSize: 13, color: 'var(--text2)', fontWeight: 600 }}>{t('phase2.success.classes') || 'classes'}</div>
               </div>
             )}
             {activationStats.subjectCount > 0 && (
               <div style={{ background: 'var(--blue-light)', border: '1.5px solid rgba(29,78,216,0.15)', borderRadius: 12, padding: '12px 20px', minWidth: 110 }}>
                 <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--blue)' }}>{activationStats.subjectCount}</div>
-                <div style={{ fontSize: 13, color: 'var(--text2)', fontWeight: 600 }}>matières</div>
+                <div style={{ fontSize: 13, color: 'var(--text2)', fontWeight: 600 }}>{t('phase2.success.subjects') || 'matières'}</div>
               </div>
             )}
             <div style={{ background: 'var(--amber-light)', border: '1.5px solid rgba(234,179,8,0.25)', borderRadius: 12, padding: '12px 20px', minWidth: 110 }}>
               <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--amber)' }}>{activationStats.academicYear}</div>
-              <div style={{ fontSize: 13, color: 'var(--text2)', fontWeight: 600 }}>année scolaire</div>
+              <div style={{ fontSize: 13, color: 'var(--text2)', fontWeight: 600 }}>{t('phase2.success.academicYear') || 'année scolaire'}</div>
             </div>
           </div>
 
@@ -276,13 +282,13 @@ export default function ConfigurationPage() {
             <div style={{ height: '100%', background: 'var(--green)', width: `${((3 - redirectCountdown) / 3) * 100}%`, transition: 'width 0.9s linear', borderRadius: 8 }} />
           </div>
           <div style={{ fontSize: 13, color: 'var(--text3)', fontWeight: 600, marginBottom: 20 }}>
-            Redirection dans {redirectCountdown} seconde{redirectCountdown > 1 ? 's' : ''}…
+            {t('phase2.success.redirect', { n: redirectCountdown }) || `Redirection dans ${redirectCountdown} seconde${redirectCountdown > 1 ? 's' : ''}…`}
           </div>
 
           <button
             onClick={() => router.replace('/admin/dashboard?activated=1')}
             style={{ ...BTN_PRIMARY, width: '100%', justifyContent: 'center', fontSize: 16, padding: '15px 28px' }}>
-            Accéder à mon tableau de bord →
+            {t('phase2.success.goDashboard') || 'Accéder à mon tableau de bord →'}
           </button>
         </div>
       </div>
@@ -301,7 +307,9 @@ export default function ConfigurationPage() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24, maxWidth: 560, width: '100%' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <ZekoulLogo variant="horizontal" surface="auto" height={34} priority />
-          <div style={{ fontSize: 12, color: 'var(--text3)', fontWeight: 600 }}>Configuration de votre espace</div>
+          <div style={{ fontSize: 12, color: 'var(--text3)', fontWeight: 600 }}>
+            {t('phase2.header.subtitle') || 'Configuration de votre espace'}
+          </div>
         </div>
         {/* Langue de l'onboarding : FR par défaut, un anglophone bascule en EN ici (mémorisé) */}
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -319,6 +327,7 @@ export default function ConfigurationPage() {
       <ConversationalOnboarding
         schoolId={school.id}
         schoolName={school.name}
+        schoolType={school.type}
         subSystem={school.subsystem as OnboardingState['subSystem']}
         ownership={school.ownership}
         educationType={school.educationType}
@@ -327,7 +336,7 @@ export default function ConfigurationPage() {
       />
 
       <div style={{ marginTop: 28, fontSize: 13, color: 'var(--text3)', textAlign: 'center' }}>
-        ZekoulABia · Plateforme de gestion scolaire · Cameroun
+        {t('phase2.header.footer') || 'ZekoulABia · Plateforme de gestion scolaire · Cameroun'}
       </div>
     </div>
   )

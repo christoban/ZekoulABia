@@ -19,7 +19,9 @@ export function validateStep1Data(params: {
   if (!profile.subsystem) return t('phase1.step1.validation.subsystem')
   if (!profile.structure) return t('phase1.step1.validation.structure')
   if (profile.structure === 'MONO' && !profile.levelFamily) return t('phase1.step1.validation.levelFamily')
-  if (profile.offers.length === 0) return t('phase1.step1.validation.offers')
+  const needsOffers =
+    profile.structure === 'COMPLEX' || profile.levelFamily === 'SECONDARY'
+  if (needsOffers && profile.offers.length === 0) return t('phase1.step1.validation.offers')
   if (profile.levelFamily === 'SECONDARY' && profile.offers.length > 0 && profile.secondarySpan === null) {
     return t('phase1.step1.validation.secondarySpan')
   }
@@ -108,8 +110,14 @@ export function validateStep3Data(params: {
     return 'Veuillez sélectionner au moins une filière.'
   }
   if (showStreamsEn(template)) {
-    if (template.code !== 'GSS_EN' && !enStreamStartLevel) return 'Veuillez sélectionner le niveau de départ des streams.'
-    if (!enGradingSystem) return 'Veuillez sélectionner un système de notes.'
+    if (template.code === 'LYCEE_BILINGUE') {
+      if (bilingualEnLevels.length > 0 && !enGradingSystem) {
+        return 'Veuillez sélectionner un système de notes pour la section anglophone.'
+      }
+    } else {
+      if (template.code !== 'GSS_EN' && !enStreamStartLevel) return 'Veuillez sélectionner le niveau de départ des streams.'
+      if (!enGradingSystem) return 'Veuillez sélectionner un système de notes.'
+    }
   }
   return ''
 }

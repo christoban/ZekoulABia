@@ -31,6 +31,7 @@ export class PrismaSchoolAdminQueriesRepository implements SchoolAdminQueriesRep
         region: true,
         phone: true,
         email: true,
+        type: true,
         subsystem: true,
         status: true,
         educationType: true,

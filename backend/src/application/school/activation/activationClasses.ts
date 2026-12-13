@@ -154,7 +154,11 @@ export async function genererEtSauvegarderClasses(params: ClassesCreationParams)
           }
         } else {
           const serie = extraireSerie(filiere);
-          if (niveauBac && !validBacCombos.has(`${niveauBac}|${serie}`)) continue;
+          const hasExactOrLiteraryFallback =
+            !niveauBac ||
+            validBacCombos.has(`${niveauBac}|${serie}`) ||
+            (/^A[1-5]$/.test(serie) && validBacCombos.has(`${niveauBac}|A`));
+          if (!hasExactOrLiteraryFallback) continue;
           for (let i = 0; i < nbClasses; i++) {
             const suffix = nbClasses > 1 ? ` ${LETTRES[i]}` : '';
             classesACreer.push({ name: `${niveau} ${serie}${suffix}`, level: levelNorm2, schoolId, serie });
@@ -164,29 +168,34 @@ export async function genererEtSauvegarderClasses(params: ClassesCreationParams)
     }
   }
 
-  // 4b-bis. GTC_GTHS_EN — 2e cycle technique anglophone
-  if (templateCode === 'GTC_GTHS_EN' && niveaux2eCycle.length > 0) {
-    const filieresTechGths: string[] = (config.filieresTechniques as string[] | undefined) ?? [];
+  // 4b-bis. GTC_GTHS_EN et LYCEE_TECHNIQUE_FR — 2e cycle technique
+  if ((templateCode === 'GTC_GTHS_EN' || templateCode === 'LYCEE_TECHNIQUE_FR') && niveaux2eCycle.length > 0) {
+    const filieresTech2: string[] = (config.filieresTechniques as string[] | undefined) ?? [];
     for (const niveau of niveaux2eCycle) {
-      const levelNormTech2 = niveau.replace(/\s+/g, '');
-      for (const fil of filieresTechGths) {
+      const levelNormTech2 = isAnglophone ? niveau.replace(/\s+/g, '') : niveau;
+      for (const fil of filieresTech2) {
         classesACreer.push({ name: `${niveau} ${fil}`, level: levelNormTech2, schoolId, filiere: fil });
       }
     }
   }
 
-  // 4c. LYCEE_BILINGUE — EN section classes
+  // 4c. LYCEE_BILINGUE — EN section classes (éviter les doublons LowerSixth/UpperSixth quand 4e-EN les crée)
   const bilingualEnLevels = (config.bilingualEnLevels as string[] | undefined) ?? [];
+  const hasExplicitAngloStreams =
+    Array.isArray(config.anglophoneStreams) && (config.anglophoneStreams as string[]).length > 0;
   if (templateCode === 'LYCEE_BILINGUE' && bilingualEnLevels.length > 0) {
     const enFilieres: string[] = (config.bilingualEnFilieres as string[] | undefined) ?? [];
     for (const niveau of bilingualEnLevels) {
       const levelNormEn = niveau.replace(/\s+/g, '');
+      if (hasExplicitAngloStreams && (levelNormEn === 'LowerSixth' || levelNormEn === 'UpperSixth')) {
+        continue;
+      }
       if (enFilieres.length === 0) {
-        classesACreer.push({ name: `${niveau} EN`, level: levelNormEn, schoolId });
+        classesACreer.push({ name: `${niveau} EN`, level: levelNormEn, schoolId, filiere: 'EN_GENERAL' });
       } else {
         for (const filiere of enFilieres) {
           const serie = filiere.match(/^([A-Z][0-9])/)?.[1] ?? filiere;
-          classesACreer.push({ name: `${niveau} ${serie}`, level: levelNormEn, schoolId });
+          classesACreer.push({ name: `${niveau} ${serie}`, level: levelNormEn, schoolId, serie, filiere: 'EN_GENERAL' });
         }
       }
     }
@@ -214,7 +223,10 @@ export async function genererEtSauvegarderClasses(params: ClassesCreationParams)
 
   // 4e-pro. SAR_SM + CFM
   if (templateCode === 'SAR_SM') {
-    for (const fil of ['SAR', 'SM'] as const) {
+    const sarFils: string[] = (config.sarMetiers as string[] | undefined)?.length
+      ? (config.sarMetiers as string[])
+      : ['SAR', 'SM'];
+    for (const fil of sarFils) {
       classesACreer.push({ name: `Année1 ${fil}`, level: 'Année1', schoolId, filiere: fil });
       classesACreer.push({ name: `Année2 ${fil}`, level: 'Année2', schoolId, filiere: fil });
     }

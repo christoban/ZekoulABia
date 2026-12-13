@@ -198,10 +198,14 @@ export async function assignerMatieresPourClasse(
   const seriePart = dashIdx >= 0 ? serieRaw.slice(0, dashIdx) : serieRaw;
   const langueA4  = seriePart === 'A4' && dashIdx >= 0 ? serieRaw.slice(dashIdx + 1) : null;
 
-  const bacCoeffs = await repo.findBacCoefficients(seriePart, niveauBac, templateCode);
+  let bacCoeffs = await repo.findBacCoefficients(seriePart, niveauBac, templateCode);
+  // Repli littéraire : A1/A2/A3/A5 utilisent les coefficients génériques 'A' si aucune ligne spécifique n'existe
+  if (bacCoeffs.length === 0 && /^A[1-5]$/.test(seriePart)) {
+    bacCoeffs = await repo.findBacCoefficients('A', niveauBac, templateCode);
+  }
 
   for (const bc of bacCoeffs) {
-    // Pour A4 : "LV2" → langue réelle (ex. "Arabe")
+    // Pour A4 : "LV2" → langue réelle (ex. "Arabe", "Portugais", "Latin")
     const subjectName = seriePart === 'A4' && bc.subjectName === 'LV2' && langueA4
       ? langueA4
       : bc.subjectName;
