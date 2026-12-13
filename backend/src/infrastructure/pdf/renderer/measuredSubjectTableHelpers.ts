@@ -27,6 +27,12 @@ import {
   formatLocalizedNumber,
   resolvePeriodEvaluationLabels,
 } from './measuredFormatHelpers';
+import { drawTableHeaderRow } from './measuredTableHeaderHelper';
+import {
+  resolveBulletinTheme,
+  resolveCellTextColor,
+  type ResolvedBulletinTheme,
+} from './measuredThemeHelpers';
 
 export { resolveApcCote };
 
@@ -113,61 +119,6 @@ function isBoldSubjectColumn(key: SubjectTableColumnKey): boolean {
   );
 }
 
-function resolveColumnHeaderLabel(
-  col: SubjectTableColumnSpec,
-  isEn: boolean,
-  evalLabels: [string, string],
-  layoutVariant?: BulletinLayoutVariant,
-): string {
-  const usesPeriodEvalNumbers =
-    layoutVariant === 'BILINGUAL_APC' ||
-    layoutVariant === 'TECHNICAL_GROUPED' ||
-    layoutVariant === 'EN_SECONDARY';
-  if (usesPeriodEvalNumbers) {
-    if (col.key === 'seq1Score') return evalLabels[0];
-    if (col.key === 'seq2Score') return evalLabels[1];
-  }
-  return isEn ? col.labelEn : col.labelFr;
-}
-
-function drawTableHeaderRow(
-  doc: MeasuredPdfDoc,
-  fonts: FontSet,
-  cols: SubjectTableColumnSpec[],
-  colWidths: number[],
-  left: number,
-  isEn: boolean,
-  fontSize: number,
-  evalLabels: [string, string],
-  layoutVariant?: BulletinLayoutVariant,
-  inkSaverMode = false,
-): void {
-  const hdrFontSize = Math.max(7, fontSize - 0.2);
-  doc.font(fonts.bold).fontSize(hdrFontSize);
-  let headerH = cols.length >= 12 ? 16 : 18;
-  cols.forEach((col, i) => {
-    const label = resolveColumnHeaderLabel(col, isEn, evalLabels, layoutVariant);
-    const h = doc.heightOfString(label, { width: Math.max(6, colWidths[i]! - 3) });
-    if (h + 6 > headerH) headerH = Math.ceil(h + 6);
-  });
-  const y = doc.y;
-  const totalW = colWidths.reduce((s, w) => s + w, 0);
-  const bgFill = inkSaverMode ? '#f1f5f9' : '#1e293b';
-  const dividerColor = inkSaverMode ? '#64748b' : '#475569';
-  const textColor = inkSaverMode ? '#0f172a' : '#ffffff';
-  doc.rect(left, y, totalW, headerH).fillAndStroke(bgFill, '#0f172a');
-  let x = left;
-  cols.forEach((col, i) => {
-    const w = colWidths[i]!;
-    if (i > 0) doc.moveTo(x, y).lineTo(x, y + headerH).strokeColor(dividerColor).lineWidth(0.4).stroke();
-    const label = resolveColumnHeaderLabel(col, isEn, evalLabels, layoutVariant);
-    doc.font(fonts.bold).fontSize(hdrFontSize).fillColor(textColor)
-      .text(label, x + 1.5, y + 3, { width: Math.max(6, w - 3), align: col.align ?? 'center' });
-    x += w;
-  });
-  doc.y = y + headerH;
-}
-
 function measureRowHeight(
   doc: MeasuredPdfDoc,
   fonts: FontSet,
@@ -178,8 +129,9 @@ function measureRowHeight(
   isEn: boolean,
   layoutVariant?: BulletinLayoutVariant,
   scaleConfig?: BulletinAppreciationScaleConfig,
+  compactMode = false,
 ): number {
-  const pad = layoutVariant === 'PRIMARY_POINTS_RATIO' || layoutVariant === 'ANNUAL_BILINGUAL' ? 2.2 : 4;
+  const pad = compactMode || layoutVariant === 'PRIMARY_POINTS_RATIO' || layoutVariant === 'ANNUAL_BILINGUAL' ? 2.2 : 4;
   let maxH = fontSize + pad;
   cols.forEach((col, idx) => {
     doc.font(isBoldSubjectColumn(col.key) ? fonts.bold : fonts.regular).fontSize(fontSize);
@@ -226,7 +178,7 @@ function drawAlignedGroupSubtotalRow(
   left: number,
   totalW: number,
   isEn: boolean,
-  inkSaverMode = false,
+  theme: ResolvedBulletinTheme,
 ): void {
   const subFontSize = 7;
   const labelText = `Moy. ${grp.groupLabel.trim()}`;
@@ -246,7 +198,7 @@ function drawAlignedGroupSubtotalRow(
   }
 
   const y = doc.y;
-  doc.rect(left, y, totalW, rowH).fillAndStroke(inkSaverMode ? '#f8fafc' : '#e2e8f0', '#334155');
+  doc.rect(left, y, totalW, rowH).fillAndStroke(theme.subtotalBg, theme.borderColor);
   doc.font(fonts.bold).fontSize(subFontSize).fillColor('#0f172a')
     .text(labelText, left + 2, y + 2.5, { width: Math.max(8, labelSpanW - 4), align: 'left' });
 
@@ -278,12 +230,12 @@ function drawGroupSubtotalRow(
   left: number,
   totalW: number,
   isEn: boolean,
-  layoutVariant?: BulletinLayoutVariant,
-  inkSaverMode = false,
+  layoutVariant: BulletinLayoutVariant | undefined,
+  theme: ResolvedBulletinTheme,
   showGroupRankInSubtotal?: boolean,
 ): void {
   if (layoutVariant === 'BILINGUAL_APC' || layoutVariant === 'ANNUAL_BILINGUAL') {
-    drawAlignedGroupSubtotalRow(doc, fonts, grp, snapshot, cols, colWidths, left, totalW, isEn, inkSaverMode);
+    drawAlignedGroupSubtotalRow(doc, fonts, grp, snapshot, cols, colWidths, left, totalW, isEn, theme);
     return;
   }
   const num = (v: number | undefined) => formatLocalizedNumber(v, isEn, 2);
@@ -306,7 +258,7 @@ function drawGroupSubtotalRow(
   doc.font(fonts.bold).fontSize(subFontSize);
   const h = Math.max(13, Math.ceil(doc.heightOfString(text, { width: totalW - 8 }) + 5));
   const y = doc.y;
-  doc.rect(left, y, totalW, h).fillAndStroke(inkSaverMode ? '#f8fafc' : '#e2e8f0', '#334155');
+  doc.rect(left, y, totalW, h).fillAndStroke(theme.subtotalBg, theme.borderColor);
   doc.fillColor('#0f172a').text(text, left + 4, y + 2.8, { width: totalW - 8 });
   doc.y = y + h;
 }
@@ -357,6 +309,9 @@ export function drawMeasuredSubjectTable(
   const isEn = language === 'en';
   const layoutVariant = templateSpec?.layoutVariant;
   const inkSaverMode = Boolean(templateSpec?.inkSaverMode);
+  const theme = resolveBulletinTheme(templateSpec?.theme, options?.school.accentColor, inkSaverMode);
+  const compactMode = theme.isCompact || Boolean(spec.autoFitOnePage && snapshot.subjectLines.length >= 14);
+  const passThresholdOn20 = options?.gradingPolicy?.passThresholdOn20 ?? 10;
   const evalLabels = resolvePeriodEvaluationLabels(snapshot, options, isEn);
 
   const effectiveScaleConfig: BulletinAppreciationScaleConfig = {
@@ -385,11 +340,11 @@ export function drawMeasuredSubjectTable(
   const ensureSpace = (needed: number) => {
     if (doc.y + needed > bottomLimit) {
       doc.addPage();
-      drawTableHeaderRow(doc, fonts, spec.columns, colWidths, left, isEn, fontSize, evalLabels, layoutVariant, inkSaverMode);
+      drawTableHeaderRow(doc, fonts, spec.columns, colWidths, left, isEn, fontSize, evalLabels, layoutVariant, theme);
     }
   };
 
-  drawTableHeaderRow(doc, fonts, spec.columns, colWidths, left, isEn, fontSize, evalLabels, layoutVariant, inkSaverMode);
+  drawTableHeaderRow(doc, fonts, spec.columns, colWidths, left, isEn, fontSize, evalLabels, layoutVariant, theme);
 
   const groupedKeys: Array<{ key: string; label: string; lines: BulletinSubjectSnapshotLine[]; summary?: BulletinGroupSummary }> = [];
   if (spec.grouping === 'byGroup') {
@@ -421,20 +376,20 @@ export function drawMeasuredSubjectTable(
   let rowIdx = 0;
   for (const grp of groupedKeys) {
     if ((spec.grouping === 'byGroup' || spec.groupByDomain) && grp.label) {
-      const bannerH = spec.groupByDomain ? 10.5 : 12;
+      const bannerH = spec.groupByDomain || compactMode ? 10.5 : 12;
       ensureSpace(bannerH + 12);
       const gy = doc.y;
-      doc.rect(left, gy, totalW, bannerH).fillAndStroke(inkSaverMode ? '#f1f5f9' : '#cbd5e1', '#334155');
+      doc.rect(left, gy, totalW, bannerH).fillAndStroke(inkSaverMode ? '#f1f5f9' : '#cbd5e1', theme.borderColor);
       doc.font(fonts.bold).fontSize(7).fillColor('#0f172a')
         .text(grp.label.toUpperCase(), left + 4, gy + 1.8, { width: totalW - 8 });
       doc.y = gy + bannerH;
     }
 
     for (const line of grp.lines) {
-      const rowH = measureRowHeight(doc, fonts, line, spec.columns, colWidths, fontSize, isEn, layoutVariant, effectiveScaleConfig);
+      const rowH = measureRowHeight(doc, fonts, line, spec.columns, colWidths, fontSize, isEn, layoutVariant, effectiveScaleConfig, compactMode);
       ensureSpace(rowH);
       const ry = doc.y;
-      const bg = inkSaverMode ? '#ffffff' : (rowIdx % 2 === 0 ? '#ffffff' : '#f8fafc');
+      const bg = inkSaverMode ? '#ffffff' : (rowIdx % 2 === 0 ? '#ffffff' : theme.zebraBg);
       doc.rect(left, ry, totalW, rowH).fillAndStroke(bg, '#94a3b8');
 
       let cx = left;
@@ -442,7 +397,8 @@ export function drawMeasuredSubjectTable(
         const w = colWidths[i]!;
         if (i > 0) doc.moveTo(cx, ry).lineTo(cx, ry + rowH).strokeColor('#cbd5e1').lineWidth(0.4).stroke();
         const isBoldCol = isBoldSubjectColumn(col.key);
-        doc.font(isBoldCol ? fonts.bold : fonts.regular).fontSize(fontSize).fillColor('#0f172a')
+        const cellColor = resolveCellTextColor(col.key, line, theme, passThresholdOn20);
+        doc.font(isBoldCol ? fonts.bold : fonts.regular).fontSize(fontSize).fillColor(cellColor)
           .text(formatSubjectCell(line, col.key, isEn, layoutVariant, effectiveScaleConfig), cx + 1.5, ry + 1.2, {
             width: Math.max(6, w - 3),
             align: col.align ?? (col.key === 'subjectName' || col.key === 'teacherComment' || col.key === 'teacherName' || col.key === 'competenceLabel' ? 'left' : 'center'),
@@ -467,7 +423,7 @@ export function drawMeasuredSubjectTable(
         totalW,
         isEn,
         layoutVariant,
-        inkSaverMode,
+        theme,
         templateSpec?.showGroupRankInSubtotal,
       );
     }

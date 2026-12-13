@@ -19,37 +19,40 @@ export type BulletinLayoutVariant =
   | 'EN_SECONDARY'
   | 'PRIMARY_POINTS_RATIO';
 
-export type SubjectTableColumnKey =
-  | 'subjectName'
-  | 'rawMark'
-  | 'maxMark'
-  | 'learningUnit'
-  | 'seq1Score'
-  | 'seq2Score'
-  | 'seq3Score'
-  | 'seq4Score'
-  | 'seq5Score'
-  | 'seq6Score'
-  | 'trim1Average'
-  | 'trim2Average'
-  | 'trim3Average'
-  | 'classTestScore'
-  | 'terminalExamScore'
-  | 'theoreticalScore'
-  | 'practicalScore'
-  | 'oralScore'
-  | 'selfDevelopmentScore'
-  | 'coefficient'
-  | 'subjectAverage'
-  | 'weightedScore'
-  | 'subjectRank'
-  | 'cote'
-  | 'classSubjectAverage'
-  | 'teacherComment'
-  | 'teacherName'
-  | 'teacherVisa'
-  | 'competenceLabel'
-  | 'competenceLevel';
+export const SUBJECT_TABLE_COLUMN_KEYS = [
+  'subjectName',
+  'rawMark',
+  'maxMark',
+  'learningUnit',
+  'seq1Score',
+  'seq2Score',
+  'seq3Score',
+  'seq4Score',
+  'seq5Score',
+  'seq6Score',
+  'trim1Average',
+  'trim2Average',
+  'trim3Average',
+  'classTestScore',
+  'terminalExamScore',
+  'theoreticalScore',
+  'practicalScore',
+  'oralScore',
+  'selfDevelopmentScore',
+  'coefficient',
+  'subjectAverage',
+  'weightedScore',
+  'subjectRank',
+  'cote',
+  'classSubjectAverage',
+  'teacherComment',
+  'teacherName',
+  'teacherVisa',
+  'competenceLabel',
+  'competenceLevel',
+] as const;
+
+export type SubjectTableColumnKey = (typeof SUBJECT_TABLE_COLUMN_KEYS)[number];
 
 export interface SubjectTableColumnSpec {
   key: SubjectTableColumnKey;
@@ -57,6 +60,8 @@ export interface SubjectTableColumnSpec {
   labelEn: string;
   ratio: number;
   align?: 'left' | 'center' | 'right';
+  /** Intitulé optionnel de sur-en-tête (en-têtes sur 2 niveaux regroupant des colonnes adjacentes) */
+  superGroup?: string;
 }
 
 export type PeriodLabelMode =
@@ -70,6 +75,32 @@ export type PeriodLabelMode =
 
 export type OfficialMinistryHeader = 'MINESEC' | 'MINEDUB';
 
+export type OfficialHeaderStyle = 'classic' | 'modern-band' | 'framed';
+export type HeaderLogoPosition = 'center' | 'left' | 'sides';
+
+export interface BulletinThemeSpec {
+  /** Couleur de fond de l'en-tête du tableau des matières (#hex) */
+  headerBg?: string;
+  /** Couleur de texte de l'en-tête du tableau (#hex) */
+  headerText?: string;
+  /** Couleur de fond du bandeau titre de période (#hex) */
+  bannerBg?: string;
+  /** Couleur de texte du bandeau titre de période (#hex) */
+  bannerText?: string;
+  /** Couleur de fond des lignes de sous-total de groupe (#hex) */
+  subtotalBg?: string;
+  /** Couleur de zébrure des lignes paires du tableau (#hex) */
+  zebraBg?: string;
+  /** Couleur des bordures de tableaux et cadres (#hex) */
+  borderColor?: string;
+  /** Couleur facultative des notes inférieures au seuil de réussite (ex. #b91c1c) */
+  failMarkColor?: string;
+  /** Famille typographique embarquée ('sans' = LiberationSans, 'serif' = LiberationSerif) */
+  fontFamily?: 'sans' | 'serif';
+  /** Densité verticale ('compact' optimise le maintien sur 1 page A4 pour 16-20 matières) */
+  density?: 'normal' | 'compact';
+}
+
 export interface OfficialHeaderBlockSpec {
   type: 'officialHeader';
   bilingual: boolean;
@@ -79,11 +110,15 @@ export interface OfficialHeaderBlockSpec {
   showCoatOfArms: boolean;
   showMotto: boolean;
   periodLabelMode?: PeriodLabelMode;
+  headerStyle?: OfficialHeaderStyle;
+  logoPosition?: HeaderLogoPosition;
 }
 
 export interface StudentCardBlockSpec {
   type: 'studentCard';
   fields: Array<'photo' | 'matricule' | 'birth' | 'sex' | 'repeater' | 'classSize' | 'mainTeacher'>;
+  photoPosition?: 'right' | 'left';
+  columns?: 1 | 2;
 }
 
 export interface CoteScaleThresholds {
@@ -124,6 +159,7 @@ export interface SubjectTableBlockSpec {
   groupByDomain?: boolean;
   showGroupSubtotals: boolean;
   showTotalBar?: boolean;
+  autoFitOnePage?: boolean;
   appreciationScale: 'A+/A/ECA/NA' | 'APC_TEXT' | 'FREE_TEXT';
   scaleConfig?: BulletinAppreciationScaleConfig;
   formulaHint?: string;
@@ -171,12 +207,36 @@ export interface ConductSummaryBlockSpec {
   fields: Array<'absJ' | 'absNJ' | 'totalHours' | 'days' | 'late' | 'consignes' | 'warnings' | 'blames' | 'exclusions'>;
 }
 
+export type SignatureSlotKey = 'parent' | 'mainTeacher' | 'vicePrincipal' | 'principal';
+
 export interface SignaturesBlockSpec {
   type: 'signatures';
-  slots: Array<'parent' | 'mainTeacher' | 'vicePrincipal' | 'principal'>;
+  slots: SignatureSlotKey[];
+  /** Intitulés personnalisés par rôle (ex. « La Directrice », « Le Principal », « Head Teacher ») */
+  customLabels?: Partial<Record<SignatureSlotKey, string>>;
   showStamp: boolean;
   showPlaceholder?: boolean;
   showPlaceDate: boolean;
+}
+
+export type FooterGridContentKey =
+  | 'conduct'
+  | 'classProfile'
+  | 'councilDecision'
+  | 'studentSummary'
+  | 'signatures'
+  | 'observations';
+
+export interface FooterGridColumnSpec {
+  titleFr: string;
+  titleEn: string;
+  content: FooterGridContentKey;
+  widthRatio?: number;
+}
+
+export interface FooterGridBlockSpec {
+  type: 'footerGrid';
+  columns: FooterGridColumnSpec[];
 }
 
 export interface VerifyQrBlockSpec {
@@ -193,6 +253,7 @@ export type BulletinTemplateBlock =
   | CouncilDecisionBlockSpec
   | ConductSummaryBlockSpec
   | SignaturesBlockSpec
+  | FooterGridBlockSpec
   | VerifyQrBlockSpec;
 
 export type BulletinSpecValidationStatus = 'VALIDATED' | 'TO_VALIDATE';
@@ -216,6 +277,8 @@ export interface BulletinTemplateSpec {
   grayscaleFirst: boolean;
   /** Mode économie d'encre : bandeaux et en-têtes en gris très clair avec contour au lieu d'aplats sombres ou colorés */
   inkSaverMode?: boolean;
+  /** Palette de couleurs, typographie et densité (moteur déclaratif v2 — optionnel, rétrocompatible v1) */
+  theme?: BulletinThemeSpec;
   page: {
     size: 'A4';
     orientation: 'portrait' | 'landscape';

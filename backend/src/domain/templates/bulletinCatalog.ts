@@ -249,6 +249,7 @@ export interface TemplateSpecUpdateDraft {
   language?: 'fr' | 'en' | 'bilingual';
   grayscaleFirst?: boolean;
   inkSaverMode?: boolean;
+  theme?: BulletinTemplateSpec['theme'];
   defaultGroupingScheme?: BulletinTemplateSpec['defaultGroupingScheme'];
   showGroupRankInSubtotal?: boolean;
   validationStatus?: BulletinSpecValidationStatus;
@@ -280,6 +281,7 @@ export function createNewTemplateSpecVersion(
     language: changes.language ?? base.language,
     grayscaleFirst: changes.grayscaleFirst ?? base.grayscaleFirst,
     inkSaverMode: changes.inkSaverMode ?? base.inkSaverMode,
+    theme: changes.theme !== undefined ? structuredClone(changes.theme) : base.theme,
     defaultGroupingScheme: changes.defaultGroupingScheme ?? base.defaultGroupingScheme,
     showGroupRankInSubtotal: changes.showGroupRankInSubtotal ?? base.showGroupRankInSubtotal,
     validationStatus: changes.validationStatus ?? base.validationStatus,

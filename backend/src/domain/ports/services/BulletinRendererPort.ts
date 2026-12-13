@@ -39,6 +39,7 @@ export interface BulletinGradingPolicy {
   ds1Weight?: number;
   ds2Weight?: number;
   compositionWeight?: number;
+  passThresholdOn20?: number;
   scaleConfig?: BulletinAppreciationScaleConfig;
 }
 

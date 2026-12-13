@@ -250,6 +250,7 @@ export class MasterBulletinAtelierController {
         defaultGroupingScheme: overridden.defaultGroupingScheme,
         showGroupRankInSubtotal: overridden.showGroupRankInSubtotal,
         inkSaverMode: overridden.inkSaverMode,
+        theme: overridden.theme ? structuredClone(overridden.theme) : undefined,
         blocks: structuredClone(overridden.blocks),
         publish: b.publish !== false,
       });

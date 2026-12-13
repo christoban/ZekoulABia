@@ -9,7 +9,10 @@ import QRCode from 'qrcode';
 import type { StudentBulletinSnapshot } from '@domain/types/bulletinSnapshot';
 import type {
   BulletinTemplateSpec,
+  ClassProfileBlockSpec,
+  ConductSummaryBlockSpec,
   CouncilDecisionBlockSpec,
+  FooterGridBlockSpec,
   SignaturesBlockSpec,
   VerifyQrBlockSpec,
 } from '@domain/types/bulletinTemplateSpec';
@@ -18,6 +21,7 @@ import type {
   BulletinRenderOptions,
 } from '@domain/ports/services/BulletinRendererPort';
 import {
+  DEFAULT_EMBEDDED_FONT_DIR,
   drawOfficialHeaderBlock,
   drawStudentCardBlock,
   registerEmbeddedFonts,
@@ -35,6 +39,8 @@ import {
   drawPrimaryPointsRatioSummary,
   drawTechnicalGroupedSummary,
 } from './measuredFamilySummaryHelpers';
+import { drawConfigurableFooterGrid } from './measuredConfigurableFooter';
+import { resolveBulletinTheme } from './measuredThemeHelpers';
 import {
   QR_QUIET_ZONE_MODULES,
   drawVerificationFooterStrip,
@@ -62,6 +68,11 @@ export const MIN_BULLETIN_FONT_SIZE = 7;
 
 function resolveTableFontSize(snapshot: StudentBulletinSnapshot, templateSpec: BulletinTemplateSpec): number {
   const count = snapshot.subjectLines.length;
+  if (templateSpec.theme?.density === 'compact') return MIN_BULLETIN_FONT_SIZE;
+  const tableBlock = templateSpec.blocks.find((b) => b.type === 'subjectTable');
+  if (tableBlock?.type === 'subjectTable' && tableBlock.autoFitOnePage && count >= 14) {
+    return MIN_BULLETIN_FONT_SIZE;
+  }
   if (templateSpec.layoutVariant === 'ANNUAL_BILINGUAL') return MIN_BULLETIN_FONT_SIZE;
   if (templateSpec.layoutVariant === 'PRIMARY_POINTS_RATIO') return MIN_BULLETIN_FONT_SIZE;
   return count >= 14 ? 7.2 : 7.6;
@@ -87,46 +98,71 @@ function drawBulletinPageOnDoc(
 ): void {
   const sigBlock = templateSpec.blocks.find((b): b is SignaturesBlockSpec => b.type === 'signatures');
   const qrBlock = templateSpec.blocks.find((b): b is VerifyQrBlockSpec => b.type === 'verifyQr');
+  const footerGridBlock = templateSpec.blocks.find((b): b is FooterGridBlockSpec => b.type === 'footerGrid');
+  const conductBlock = templateSpec.blocks.find((b): b is ConductSummaryBlockSpec => b.type === 'conductSummary');
+  const classProfileBlock = templateSpec.blocks.find((b): b is ClassProfileBlockSpec => b.type === 'classProfile');
+  const councilBlock = templateSpec.blocks.find((b): b is CouncilDecisionBlockSpec => b.type === 'councilDecision');
   const tableBlock = templateSpec.blocks.find((b) => b.type === 'subjectTable');
   const specScaleConfig = tableBlock?.type === 'subjectTable' ? tableBlock.scaleConfig : undefined;
   const baseFontSize = resolveTableFontSize(snapshot, templateSpec);
   const variant = templateSpec.layoutVariant;
+  const hasConfigurableFooter = Boolean(footerGridBlock && footerGridBlock.columns.length > 0);
   const usesFamilyFooter =
-    variant === 'ANNUAL_BILINGUAL' ||
-    variant === 'TECHNICAL_GROUPED' ||
-    variant === 'BILINGUAL_APC' ||
-    variant === 'PRIMARY_POINTS_RATIO';
+    !hasConfigurableFooter &&
+    (variant === 'ANNUAL_BILINGUAL' ||
+      variant === 'TECHNICAL_GROUPED' ||
+      variant === 'BILINGUAL_APC' ||
+      variant === 'PRIMARY_POINTS_RATIO');
 
   const inkSaver = Boolean(templateSpec.inkSaverMode);
+  const resolvedTheme = resolveBulletinTheme(templateSpec.theme, options.school.accentColor, inkSaver);
 
   for (const block of templateSpec.blocks) {
     switch (block.type) {
       case 'officialHeader':
-        drawOfficialHeaderBlock(doc, fonts, block, options, inkSaver);
+        drawOfficialHeaderBlock(doc, fonts, block, options, inkSaver, resolvedTheme);
         break;
       case 'studentCard':
-        drawStudentCardBlock(doc, fonts, block, snapshot, options);
+        drawStudentCardBlock(doc, fonts, block, snapshot, options, resolvedTheme);
         break;
       case 'subjectTable':
         drawMeasuredSubjectTable(doc, fonts, block, snapshot, options.language, baseFontSize, options, templateSpec);
         break;
       case 'classProfile':
-        if (!usesFamilyFooter) drawClassProfileBlock(doc, fonts, block, snapshot, options.language, options, specScaleConfig, inkSaver);
+        if (!usesFamilyFooter && !hasConfigurableFooter) {
+          drawClassProfileBlock(doc, fonts, block, snapshot, options.language, options, specScaleConfig, inkSaver);
+        }
         break;
       case 'councilDecision':
-        if (!usesFamilyFooter) drawCouncilDecisionBlock(doc, fonts, block, snapshot, options);
+        if (!usesFamilyFooter && !hasConfigurableFooter) {
+          drawCouncilDecisionBlock(doc, fonts, block, snapshot, options);
+        }
         break;
       case 'conductSummary':
-        if (!usesFamilyFooter) drawConductSummaryBlock(doc, fonts, block, snapshot, options.language);
+        if (!usesFamilyFooter && !hasConfigurableFooter) {
+          drawConductSummaryBlock(doc, fonts, block, snapshot, options.language);
+        }
         break;
       case 'signatures':
+      case 'footerGrid':
       case 'verifyQr':
         break;
     }
   }
 
-  const councilBlock = templateSpec.blocks.find((b): b is CouncilDecisionBlockSpec => b.type === 'councilDecision');
-  if (variant === 'ANNUAL_BILINGUAL') {
+  if (hasConfigurableFooter && footerGridBlock) {
+    drawConfigurableFooterGrid(doc, fonts, footerGridBlock, snapshot, options, resolvedTheme, {
+      conductBlock,
+      classProfileBlock,
+      councilBlock,
+      sigBlock,
+      scaleConfig: specScaleConfig,
+    });
+    const gridHasSignatures = footerGridBlock.columns.some((c) => c.content === 'signatures');
+    if (!gridHasSignatures && sigBlock) {
+      drawSignaturesAndQrBlock(doc, fonts, sigBlock, options, inkSaver);
+    }
+  } else if (variant === 'ANNUAL_BILINGUAL') {
     drawAnnualBilingualSummary(doc, fonts, snapshot, options, inkSaver, councilBlock?.items);
   } else if (variant === 'TECHNICAL_GROUPED') {
     drawTechnicalGroupedSummary(doc, fonts, snapshot, options, inkSaver, councilBlock?.items);
@@ -172,7 +208,7 @@ export class MeasuredPdfKitBulletinRenderer implements BulletinRendererPort {
     });
 
     return collectPdfBuffer(doc, () => {
-      const fonts = registerEmbeddedFonts(doc);
+      const fonts = registerEmbeddedFonts(doc, DEFAULT_EMBEDDED_FONT_DIR, templateSpec.theme?.fontFamily ?? 'sans');
       drawBulletinPageOnDoc(doc, fonts, snapshot, templateSpec, options, qrBuffer);
     });
   }
@@ -214,7 +250,7 @@ export class MeasuredPdfKitBulletinRenderer implements BulletinRendererPort {
     });
 
     return collectPdfBuffer(doc, () => {
-      const fonts = registerEmbeddedFonts(doc);
+      const fonts = registerEmbeddedFonts(doc, DEFAULT_EMBEDDED_FONT_DIR, firstSpec.theme?.fontFamily ?? 'sans');
       items.forEach((item, idx) => {
         if (idx > 0) {
           doc.addPage({

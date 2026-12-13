@@ -1,20 +1,47 @@
 /**
- * APPLICATION LAYER — Helpers de surcharge brouillon (Atelier des Bulletins)
+ * APPLICATION LAYER — Helpers de surcharge brouillon (Atelier des Bulletins v2)
  *
- * Centralise la traduction des réglages UI vers `BulletinTemplateSpec`, la fusion
- * sans résidu du `SchoolIdentityKit` en aperçu, et le parsing du scénario de test.
+ * Centralise la traduction sécurisée des réglages UI (Lot 1 + Lot 2 déclaratif) vers
+ * `BulletinTemplateSpec`, la fusion sans résidu du `SchoolIdentityKit`, et le scénario d'aperçu.
  */
 import type { SchoolIdentityKitRecord } from '@domain/ports/repositories/SchoolIdentityKitRepository';
 import {
   deepFreezeSpec,
+  SUBJECT_TABLE_COLUMN_KEYS,
   type BulletinTemplateBlock,
   type BulletinTemplateSpec,
+  type BulletinThemeSpec,
   type CouncilDecisionSpecItem,
+  type CouncilDistinctionThresholds,
+  type FooterGridBlockSpec,
+  type FooterGridColumnSpec,
+  type FooterGridContentKey,
+  type HeaderLogoPosition,
+  type OfficialHeaderStyle,
   type PeriodLabelMode,
+  type SignatureSlotKey,
   type SubjectTableBlockSpec,
+  type SubjectTableColumnKey,
+  type SubjectTableColumnSpec,
 } from '@domain/types/bulletinTemplateSpec';
 import type { BulletinGroupingScheme } from '@domain/types/enums';
 import type { AtelierPreviewScenario } from './bulletinAtelierPreview';
+
+const VALID_COLUMN_KEY_SET = new Set<string>(SUBJECT_TABLE_COLUMN_KEYS);
+const VALID_FOOTER_CONTENTS = new Set<FooterGridContentKey>([
+  'conduct',
+  'classProfile',
+  'councilDecision',
+  'studentSummary',
+  'signatures',
+  'observations',
+]);
+const VALID_SIGNATURE_SLOTS: ReadonlyArray<SignatureSlotKey> = [
+  'parent',
+  'mainTeacher',
+  'vicePrincipal',
+  'principal',
+];
 
 export function cleanOptionalStr(val: unknown): string | null | undefined {
   if (val === undefined) return undefined;
@@ -22,6 +49,13 @@ export function cleanOptionalStr(val: unknown): string | null | undefined {
   if (typeof val !== 'string') return undefined;
   const trimmed = val.trim();
   return trimmed.length > 0 ? trimmed : null;
+}
+
+function cleanOptionalHex(val: unknown): string | undefined {
+  if (typeof val !== 'string') return undefined;
+  const trimmed = val.trim();
+  if (/^#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})$/.test(trimmed)) return trimmed.toLowerCase();
+  return undefined;
 }
 
 function overrideStr(
@@ -33,12 +67,144 @@ function overrideStr(
   return stored ?? null;
 }
 
+function parseThemeOverride(
+  baseTheme: BulletinThemeSpec | undefined,
+  raw: unknown,
+): BulletinThemeSpec | undefined {
+  if (raw === null) return undefined;
+  if (!raw || typeof raw !== 'object') return baseTheme;
+  const src = raw as Record<string, unknown>;
+  const next: BulletinThemeSpec = { ...(baseTheme ?? {}) };
+
+  const hexFields = [
+    'headerBg',
+    'headerText',
+    'bannerBg',
+    'bannerText',
+    'subtotalBg',
+    'zebraBg',
+    'borderColor',
+    'failMarkColor',
+  ] as const;
+
+  for (const field of hexFields) {
+    if (field in src) {
+      const cleaned = cleanOptionalHex(src[field]);
+      if (cleaned) next[field] = cleaned;
+      else delete next[field];
+    }
+  }
+
+  if ('fontFamily' in src) {
+    if (src.fontFamily === 'serif' || src.fontFamily === 'sans') next.fontFamily = src.fontFamily;
+    else delete next.fontFamily;
+  }
+  if ('density' in src) {
+    if (src.density === 'compact' || src.density === 'normal') next.density = src.density;
+    else delete next.density;
+  }
+
+  return Object.keys(next).length > 0 ? next : undefined;
+}
+
+export function sanitizeColumnsOverride(raw: unknown): SubjectTableColumnSpec[] | undefined {
+  if (!Array.isArray(raw) || raw.length === 0) return undefined;
+  const sanitized: SubjectTableColumnSpec[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const rec = item as Record<string, unknown>;
+    if (typeof rec.key !== 'string' || !VALID_COLUMN_KEY_SET.has(rec.key)) continue;
+    const ratio = typeof rec.ratio === 'number' && Number.isFinite(rec.ratio) && rec.ratio > 0 ? rec.ratio : 8;
+    const labelFr = typeof rec.labelFr === 'string' && rec.labelFr.trim() ? rec.labelFr.trim() : rec.key;
+    const labelEn = typeof rec.labelEn === 'string' && rec.labelEn.trim() ? rec.labelEn.trim() : labelFr;
+    const align = rec.align === 'left' || rec.align === 'center' || rec.align === 'right' ? rec.align : undefined;
+    const superGroup = typeof rec.superGroup === 'string' && rec.superGroup.trim() ? rec.superGroup.trim() : undefined;
+    sanitized.push({
+      key: rec.key as SubjectTableColumnKey,
+      labelFr,
+      labelEn,
+      ratio: Math.min(60, Math.max(3, Math.round(ratio))),
+      ...(align ? { align } : {}),
+      ...(superGroup ? { superGroup } : {}),
+    });
+  }
+  return sanitized.length > 0 ? sanitized : undefined;
+}
+
+function sanitizeFooterGridColumns(raw: unknown): FooterGridColumnSpec[] | null | undefined {
+  if (raw === null) return null;
+  if (!Array.isArray(raw)) return undefined;
+  if (raw.length === 0) return null;
+  const out: FooterGridColumnSpec[] = [];
+  for (const item of raw.slice(0, 3)) {
+    if (!item || typeof item !== 'object') continue;
+    const rec = item as Record<string, unknown>;
+    if (typeof rec.content !== 'string' || !VALID_FOOTER_CONTENTS.has(rec.content as FooterGridContentKey)) {
+      continue;
+    }
+    const titleFr = typeof rec.titleFr === 'string' && rec.titleFr.trim() ? rec.titleFr.trim() : rec.content;
+    const titleEn = typeof rec.titleEn === 'string' && rec.titleEn.trim() ? rec.titleEn.trim() : titleFr;
+    const widthRatio =
+      typeof rec.widthRatio === 'number' && Number.isFinite(rec.widthRatio) && rec.widthRatio > 0
+        ? rec.widthRatio
+        : 1;
+    out.push({
+      content: rec.content as FooterGridContentKey,
+      titleFr,
+      titleEn,
+      widthRatio,
+    });
+  }
+  return out.length > 0 ? out : null;
+}
+
+function sanitizeDistinctionThresholds(raw: unknown): Partial<CouncilDistinctionThresholds> | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const rec = raw as Record<string, unknown>;
+  const out: Partial<CouncilDistinctionThresholds> = {};
+  const numericFields = [
+    'honorRollMinAverage',
+    'honorRollMaxRank',
+    'encouragementsMinAverage',
+    'encouragementsMaxRank',
+    'congratulationsMinAverage',
+    'congratulationsMaxRank',
+    'workWarningMaxAverage',
+    'workBlameMaxAverage',
+  ] as const;
+  for (const f of numericFields) {
+    const val = rec[f];
+    if (typeof val === 'number' && Number.isFinite(val) && val >= 0) {
+      out[f] = val;
+    }
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+function sanitizeSignatureLabels(
+  existing: Partial<Record<SignatureSlotKey, string>> | undefined,
+  raw: unknown,
+): Partial<Record<SignatureSlotKey, string>> | undefined {
+  if (!raw || typeof raw !== 'object') return existing;
+  const rec = raw as Record<string, unknown>;
+  const next: Partial<Record<SignatureSlotKey, string>> = { ...(existing ?? {}) };
+  for (const slot of VALID_SIGNATURE_SLOTS) {
+    if (slot in rec) {
+      const cleaned = cleanOptionalStr(rec[slot]);
+      if (cleaned) next[slot] = cleaned;
+      else delete next[slot];
+    }
+  }
+  return Object.keys(next).length > 0 ? next : undefined;
+}
+
 export function applyAtelierSpecOverrides(
   base: Readonly<BulletinTemplateSpec>,
   overrides?: Record<string, unknown>,
 ): Readonly<BulletinTemplateSpec> {
   if (!overrides) return base;
   const clone = structuredClone(base) as BulletinTemplateSpec;
+
   if (overrides.language === 'fr' || overrides.language === 'en' || overrides.language === 'bilingual') {
     clone.language = overrides.language;
   }
@@ -55,9 +221,46 @@ export function applyAtelierSpecOverrides(
   if (typeof overrides.inkSaverMode === 'boolean') {
     clone.inkSaverMode = overrides.inkSaverMode;
   }
-  const blocks: BulletinTemplateBlock[] = clone.blocks.map((block) => {
-    if (block.type === 'officialHeader' && typeof overrides.periodLabelMode === 'string') {
-      return { ...block, periodLabelMode: overrides.periodLabelMode as PeriodLabelMode };
+  if ('theme' in overrides) {
+    clone.theme = parseThemeOverride(clone.theme, overrides.theme);
+  }
+
+  const sanitizedCols = sanitizeColumnsOverride(overrides.columns);
+  const sanitizedThresholds = sanitizeDistinctionThresholds(overrides.distinctionThresholds);
+  const headerStyle: OfficialHeaderStyle | undefined =
+    overrides.headerStyle === 'classic' ||
+    overrides.headerStyle === 'modern-band' ||
+    overrides.headerStyle === 'framed'
+      ? overrides.headerStyle
+      : undefined;
+  const logoPosition: HeaderLogoPosition | undefined =
+    overrides.logoPosition === 'center' ||
+    overrides.logoPosition === 'left' ||
+    overrides.logoPosition === 'sides'
+      ? overrides.logoPosition
+      : undefined;
+
+  let blocks: BulletinTemplateBlock[] = clone.blocks.map((block) => {
+    if (block.type === 'officialHeader') {
+      return {
+        ...block,
+        ...(typeof overrides.periodLabelMode === 'string'
+          ? { periodLabelMode: overrides.periodLabelMode as PeriodLabelMode }
+          : {}),
+        ...(headerStyle ? { headerStyle } : {}),
+        ...(logoPosition ? { logoPosition } : {}),
+      };
+    }
+    if (block.type === 'studentCard') {
+      return {
+        ...block,
+        ...(overrides.studentCardColumns === 1 || overrides.studentCardColumns === 2
+          ? { columns: overrides.studentCardColumns }
+          : {}),
+        ...(overrides.studentPhotoPosition === 'left' || overrides.studentPhotoPosition === 'right'
+          ? { photoPosition: overrides.studentPhotoPosition }
+          : {}),
+      };
     }
     if (block.type === 'subjectTable') {
       const nextScale =
@@ -72,26 +275,56 @@ export function applyAtelierSpecOverrides(
         ...block,
         appreciationScale: nextScale,
         grouping: nextGrouping,
-        showGroupSubtotals: overriddenScheme === 'FLAT' ? false : block.showGroupSubtotals || overriddenScheme !== undefined,
+        showGroupSubtotals:
+          overriddenScheme === 'FLAT' ? false : block.showGroupSubtotals || overriddenScheme !== undefined,
+        ...(typeof overrides.autoFitOnePage === 'boolean' ? { autoFitOnePage: overrides.autoFitOnePage } : {}),
+        ...(sanitizedCols ? { columns: sanitizedCols } : {}),
       };
     }
-    if (block.type === 'councilDecision' && Array.isArray(overrides.councilItems)) {
-      return { ...block, items: overrides.councilItems as CouncilDecisionSpecItem[] };
+    if (block.type === 'councilDecision') {
+      return {
+        ...block,
+        ...(Array.isArray(overrides.councilItems)
+          ? { items: overrides.councilItems as CouncilDecisionSpecItem[] }
+          : {}),
+        ...(sanitizedThresholds
+          ? { distinctionThresholds: { ...(block.distinctionThresholds ?? {}), ...sanitizedThresholds } }
+          : {}),
+      };
     }
-    if (block.type === 'signatures' && typeof overrides.showCensorSignature === 'boolean') {
-      const hasVp = block.slots.includes('vicePrincipal');
+    if (block.type === 'signatures') {
       let slots = [...block.slots];
-      if (overrides.showCensorSignature && !hasVp) {
-        const idx = slots.indexOf('principal');
-        if (idx >= 0) slots.splice(idx, 0, 'vicePrincipal');
-        else slots.push('vicePrincipal');
-      } else if (!overrides.showCensorSignature && hasVp) {
-        slots = slots.filter((s) => s !== 'vicePrincipal');
+      if (typeof overrides.showCensorSignature === 'boolean') {
+        const hasVp = slots.includes('vicePrincipal');
+        if (overrides.showCensorSignature && !hasVp) {
+          const idx = slots.indexOf('principal');
+          if (idx >= 0) slots.splice(idx, 0, 'vicePrincipal');
+          else slots.push('vicePrincipal');
+        } else if (!overrides.showCensorSignature && hasVp) {
+          slots = slots.filter((s) => s !== 'vicePrincipal');
+        }
       }
-      return { ...block, slots };
+      const customLabels = sanitizeSignatureLabels(block.customLabels, overrides.signatureLabels);
+      return {
+        ...block,
+        slots,
+        ...(customLabels ? { customLabels } : {}),
+      };
     }
     return block;
   });
+
+  if ('footerGridColumns' in overrides) {
+    const parsedFooterCols = sanitizeFooterGridColumns(overrides.footerGridColumns);
+    blocks = blocks.filter((b) => b.type !== 'footerGrid');
+    if (parsedFooterCols && parsedFooterCols.length > 0) {
+      const footerBlock: FooterGridBlockSpec = { type: 'footerGrid', columns: parsedFooterCols };
+      const qrIdx = blocks.findIndex((b) => b.type === 'verifyQr');
+      if (qrIdx >= 0) blocks.splice(qrIdx, 0, footerBlock);
+      else blocks.push(footerBlock);
+    }
+  }
+
   clone.blocks = blocks;
   return deepFreezeSpec(clone);
 }
@@ -149,4 +382,3 @@ export function parsePreviewScenario(raw: unknown): AtelierPreviewScenario | und
     studentProfile: r.studentProfile === 'standard' || r.studentProfile === 'struggling' ? r.studentProfile : undefined,
   };
 }
-

@@ -11,16 +11,18 @@ import {
   saveAtelierAssignment,
   saveAtelierIdentityKit,
   uploadAtelierAsset,
-  type AtelierCatalogSpecDto,
   type AtelierIdentityKitDto,
   type AtelierPreviewScenarioDto,
   type AtelierStateDto,
 } from '../_api/bulletinAtelier'
 import PdfCanvasViewer from '@/features/bulletins/PdfCanvasViewer'
+import AtelierColumnsAndFooterPanel from './atelier/AtelierColumnsAndFooterPanel'
+import AtelierDesignPanel from './atelier/AtelierDesignPanel'
 import AtelierIdentityPanel, { type AtelierAssetKind } from './atelier/AtelierIdentityPanel'
 import AtelierPreviewToolbar from './atelier/AtelierPreviewToolbar'
 import AtelierReferenceSpecimenCard from './atelier/AtelierReferenceSpecimenCard'
 import AtelierSpecAndAssignmentsPanel from './atelier/AtelierSpecAndAssignmentsPanel'
+import { useBulletinAtelierDraft } from './atelier/useBulletinAtelierDraft'
 
 interface Props {
   schools: SchoolRow[]
@@ -28,32 +30,22 @@ interface Props {
   onToast: (msg: string, type?: Toast['type']) => void
 }
 
-function specHasCensorSignature(spec: AtelierCatalogSpecDto): boolean {
-  const sig = spec.blocks.find((b) => b.type === 'signatures')
-  return Array.isArray(sig?.slots) && sig.slots.includes('vicePrincipal')
-}
+type AtelierTab = 'identity' | 'spec' | 'design' | 'columns' | 'assignments'
 
 export default function SectionBulletinAtelier({ schools, initialSchoolId, onToast }: Props) {
   const [schoolId, setSchoolId] = useState(initialSchoolId || schools[0]?.id || '')
   const [state, setState] = useState<AtelierStateDto | null>(null)
   const [loading, setLoading] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [tab, setTab] = useState<'identity' | 'spec' | 'assignments'>('identity')
+  const [tab, setTab] = useState<AtelierTab>('identity')
 
   const [kitForm, setKitForm] = useState<Partial<AtelierIdentityKitDto>>({})
   const [localAssetThumbs, setLocalAssetThumbs] = useState<Partial<Record<AtelierAssetKind, string>>>({})
   const [useMeasured, setUseMeasured] = useState(false)
-  const [selectedSpecId, setSelectedSpecId] = useState('GENERAL_GROUPED_V1')
-  const [selectedSpecVersion, setSelectedSpecVersion] = useState(1)
-  const [draftLanguage, setDraftLanguage] = useState<'fr' | 'en' | 'bilingual'>('bilingual')
-  const [draftScheme, setDraftScheme] = useState('SCI_LIT_OTHER')
-  const [draftPeriodMode, setDraftPeriodMode] = useState('AUTO')
-  const [draftScale, setDraftScale] = useState('A+/A/ECA/NA')
-  const [draftGroupRank, setDraftGroupRank] = useState(false)
-  const [draftInkSaver, setDraftInkSaver] = useState(false)
-  const [draftShowCensorSignature, setDraftShowCensorSignature] = useState(false)
-  const [draftCouncilItems, setDraftCouncilItems] = useState<string[]>([])
   const [scenario, setScenario] = useState<AtelierPreviewScenarioDto>({ studentProfile: 'standard' })
+
+  const draft = useBulletinAtelierDraft()
+  const { applySelectedSpecDefaults, currentOverrides, selectedSpecId, selectedSpecVersion } = draft
 
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null)
   const [photoZoom, setPhotoZoom] = useState(100)
@@ -84,22 +76,6 @@ export default function SectionBulletinAtelier({ schools, initialSchoolId, onToa
     }
   }, [])
 
-  const applySelectedSpecDefaults = useCallback((spec: AtelierCatalogSpecDto) => {
-    setSelectedSpecId(spec.id)
-    setSelectedSpecVersion(spec.version)
-    setDraftLanguage(spec.language)
-    setDraftScheme(spec.defaultGroupingScheme ?? 'FLAT')
-    setDraftGroupRank(Boolean(spec.showGroupRankInSubtotal))
-    setDraftInkSaver(Boolean(spec.inkSaverMode))
-    setDraftShowCensorSignature(specHasCensorSignature(spec))
-    const hdr = spec.blocks.find((b) => b.type === 'officialHeader')
-    const tbl = spec.blocks.find((b) => b.type === 'subjectTable')
-    const ccl = spec.blocks.find((b) => b.type === 'councilDecision')
-    setDraftPeriodMode(typeof hdr?.periodLabelMode === 'string' ? hdr.periodLabelMode : 'AUTO')
-    setDraftScale(typeof tbl?.appreciationScale === 'string' ? tbl.appreciationScale : 'A+/A/ECA/NA')
-    setDraftCouncilItems(Array.isArray(ccl?.items) ? (ccl.items as string[]) : [])
-  }, [])
-
   const loadSchoolState = useCallback(async (sid: string) => {
     if (!sid) return
     setLoading(true)
@@ -115,9 +91,7 @@ export default function SectionBulletinAtelier({ schools, initialSchoolId, onToa
         (activeAssign
           ? data.catalogSpecs.find((s) => s.id === activeAssign.templateSpecId && s.version === activeAssign.templateVersion)
           : undefined) ?? data.catalogSpecs[0]
-      if (initialSpec) {
-        applySelectedSpecDefaults(initialSpec)
-      }
+      if (initialSpec) applySelectedSpecDefaults(initialSpec)
     } catch (err) {
       onToast(err instanceof Error ? err.message : 'Impossible de charger l’atelier', 'error')
     } finally {
@@ -128,29 +102,6 @@ export default function SectionBulletinAtelier({ schools, initialSchoolId, onToa
   useEffect(() => {
     if (schoolId) void loadSchoolState(schoolId)
   }, [schoolId, loadSchoolState])
-
-  const currentOverrides = useMemo(
-    () => ({
-      language: draftLanguage,
-      defaultGroupingScheme: draftScheme,
-      periodLabelMode: draftPeriodMode,
-      appreciationScale: draftScale,
-      showGroupRankInSubtotal: draftGroupRank,
-      inkSaverMode: draftInkSaver,
-      showCensorSignature: draftShowCensorSignature,
-      councilItems: draftCouncilItems,
-    }),
-    [
-      draftLanguage,
-      draftScheme,
-      draftPeriodMode,
-      draftScale,
-      draftGroupRank,
-      draftInkSaver,
-      draftShowCensorSignature,
-      draftCouncilItems,
-    ],
-  )
 
   const previewRequestKey = useMemo(
     () =>
@@ -166,7 +117,6 @@ export default function SectionBulletinAtelier({ schools, initialSchoolId, onToa
     [schoolId, selectedSpecId, selectedSpecVersion, currentOverrides, kitForm, scenario, previewNonce],
   )
 
-  // Live auto-refresh debounced (450ms) with AbortController
   useEffect(() => {
     if (!schoolId || loading || !state || state.school.id !== schoolId) return
 
@@ -288,7 +238,7 @@ export default function SectionBulletinAtelier({ schools, initialSchoolId, onToa
             <FileText size={18} /> Atelier Bulletins Officiels (Master)
           </h2>
           <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--text3)' }}>
-            Calibrage en direct par établissement — chaque réglage met à jour le PDF automatiquement sur élève fictif.
+            Studio déclaratif v2 — chaque réglage (identité, couleurs, colonnes, pied de page) met à jour le PDF en direct.
           </p>
         </div>
 
@@ -303,7 +253,6 @@ export default function SectionBulletinAtelier({ schools, initialSchoolId, onToa
 
       {!loading && state && (
         <div className="grid grid-cols-1 lg:grid-cols-12" style={{ gap: 14, flex: 1, minHeight: 0, alignItems: 'start' }}>
-          {/* Colonne gauche : Photo témoin + Réglages */}
           <div className="lg:col-span-6" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <AtelierReferenceSpecimenCard
               photoPreviewUrl={photoPreviewUrl}
@@ -312,10 +261,12 @@ export default function SectionBulletinAtelier({ schools, initialSchoolId, onToa
               onSelectFile={handleReferencePhotoChange}
             />
 
-            <div style={{ display: 'flex', gap: 6 }}>
+            <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
               {([
-                { id: 'identity', label: 'Identité & Médias' },
-                { id: 'spec', label: 'Modèle & Versions' },
+                { id: 'identity', label: 'Identité' },
+                { id: 'spec', label: 'Modèle' },
+                { id: 'design', label: 'Design' },
+                { id: 'columns', label: 'Colonnes & Pied' },
                 { id: 'assignments', label: 'Affectations' },
               ] as const).map((tItem) => (
                 <button
@@ -323,10 +274,10 @@ export default function SectionBulletinAtelier({ schools, initialSchoolId, onToa
                   type="button"
                   onClick={() => setTab(tItem.id)}
                   style={{
-                    flex: 1,
-                    padding: '7px 10px',
+                    flex: '1 1 85px',
+                    padding: '6.5px 8px',
                     borderRadius: 8,
-                    fontSize: 12,
+                    fontSize: 11.5,
                     fontWeight: 700,
                     cursor: 'pointer',
                     fontFamily: 'inherit',
@@ -340,20 +291,59 @@ export default function SectionBulletinAtelier({ schools, initialSchoolId, onToa
               ))}
             </div>
 
-            {tab === 'identity' ? (
+            {tab === 'identity' && (
               <AtelierIdentityPanel
                 canEdit={state.canEdit}
                 busy={busy}
                 kitForm={kitForm}
                 savedKit={state.identityKit}
                 localAssetThumbs={localAssetThumbs}
-                draftInkSaver={draftInkSaver}
-                draftShowCensorSignature={draftShowCensorSignature}
+                draftInkSaver={draft.draftInkSaver}
+                draftShowCensorSignature={draft.draftShowCensorSignature}
                 onChangeKit={(patch) => setKitForm((prev) => ({ ...prev, ...patch }))}
                 onUploadAsset={handleAssetFile}
                 onSaveIdentity={() => persistIdentity('Kit d’identité enregistré')}
               />
-            ) : (
+            )}
+
+            {tab === 'design' && (
+              <AtelierDesignPanel
+                canEdit={state.canEdit}
+                draftInkSaver={draft.draftInkSaver}
+                theme={draft.draftTheme}
+                headerStyle={draft.draftHeaderStyle}
+                logoPosition={draft.draftLogoPosition}
+                studentCardColumns={draft.draftStudentCardColumns}
+                studentPhotoPosition={draft.draftStudentPhotoPosition}
+                autoFitOnePage={draft.draftAutoFitOnePage}
+                signatureLabels={draft.draftSignatureLabels}
+                distinctionThresholds={draft.draftDistinctionThresholds}
+                onChangeTheme={(patch) => draft.setDraftTheme((prev) => ({ ...prev, ...patch }))}
+                onResetTheme={() => draft.setDraftTheme({})}
+                onChangeLayout={(patch) => {
+                  if (patch.headerStyle !== undefined) draft.setDraftHeaderStyle(patch.headerStyle)
+                  if (patch.logoPosition !== undefined) draft.setDraftLogoPosition(patch.logoPosition)
+                  if (patch.studentCardColumns !== undefined) draft.setDraftStudentCardColumns(patch.studentCardColumns)
+                  if (patch.studentPhotoPosition !== undefined) draft.setDraftStudentPhotoPosition(patch.studentPhotoPosition)
+                  if (patch.autoFitOnePage !== undefined) draft.setDraftAutoFitOnePage(patch.autoFitOnePage)
+                }}
+                onChangeSignatureLabels={(patch) => draft.setDraftSignatureLabels((prev) => ({ ...prev, ...patch }))}
+                onChangeThresholds={(patch) => draft.setDraftDistinctionThresholds((prev) => ({ ...prev, ...patch }))}
+              />
+            )}
+
+            {tab === 'columns' && (
+              <AtelierColumnsAndFooterPanel
+                canEdit={state.canEdit}
+                columns={draft.draftColumns}
+                footerGridColumns={draft.draftFooterGridColumns}
+                onChangeColumns={draft.setDraftColumns}
+                onResetColumns={() => draft.setDraftColumns(draft.baseSpecColumns.map((c) => ({ ...c })))}
+                onChangeFooterGrid={draft.setDraftFooterGridColumns}
+              />
+            )}
+
+            {(tab === 'spec' || tab === 'assignments') && (
               <AtelierSpecAndAssignmentsPanel
                 tab={tab}
                 canEdit={state.canEdit}
@@ -362,14 +352,14 @@ export default function SectionBulletinAtelier({ schools, initialSchoolId, onToa
                 selectedSpecId={selectedSpecId}
                 selectedSpecVersion={selectedSpecVersion}
                 schoolConfig={state.schoolConfig}
-                draftLanguage={draftLanguage}
-                draftScheme={draftScheme}
-                draftPeriodMode={draftPeriodMode}
-                draftScale={draftScale}
-                draftGroupRank={draftGroupRank}
-                draftInkSaver={draftInkSaver}
-                draftShowCensorSignature={draftShowCensorSignature}
-                draftCouncilItems={draftCouncilItems}
+                draftLanguage={draft.draftLanguage}
+                draftScheme={draft.draftScheme}
+                draftPeriodMode={draft.draftPeriodMode}
+                draftScale={draft.draftScale}
+                draftGroupRank={draft.draftGroupRank}
+                draftInkSaver={draft.draftInkSaver}
+                draftShowCensorSignature={draft.draftShowCensorSignature}
+                draftCouncilItems={draft.draftCouncilItems}
                 useMeasured={useMeasured}
                 assignments={state.assignments}
                 classes={state.classes}
@@ -380,14 +370,14 @@ export default function SectionBulletinAtelier({ schools, initialSchoolId, onToa
                 }}
                 onChangeUseMeasured={setUseMeasured}
                 onChangeSpecField={(patch) => {
-                  if (patch.language !== undefined) setDraftLanguage(patch.language)
-                  if (patch.scheme !== undefined) setDraftScheme(patch.scheme)
-                  if (patch.periodMode !== undefined) setDraftPeriodMode(patch.periodMode)
-                  if (patch.scale !== undefined) setDraftScale(patch.scale)
-                  if (patch.groupRank !== undefined) setDraftGroupRank(patch.groupRank)
-                  if (patch.inkSaverMode !== undefined) setDraftInkSaver(patch.inkSaverMode)
-                  if (patch.showCensorSignature !== undefined) setDraftShowCensorSignature(patch.showCensorSignature)
-                  if (patch.councilItems !== undefined) setDraftCouncilItems(patch.councilItems)
+                  if (patch.language !== undefined) draft.setDraftLanguage(patch.language)
+                  if (patch.scheme !== undefined) draft.setDraftScheme(patch.scheme)
+                  if (patch.periodMode !== undefined) draft.setDraftPeriodMode(patch.periodMode)
+                  if (patch.scale !== undefined) draft.setDraftScale(patch.scale)
+                  if (patch.groupRank !== undefined) draft.setDraftGroupRank(patch.groupRank)
+                  if (patch.inkSaverMode !== undefined) draft.setDraftInkSaver(patch.inkSaverMode)
+                  if (patch.showCensorSignature !== undefined) draft.setDraftShowCensorSignature(patch.showCensorSignature)
+                  if (patch.councilItems !== undefined) draft.setDraftCouncilItems(patch.councilItems)
                 }}
                 onSaveMeasuredConfig={() => persistIdentity('Moteur PDF officiel mis à jour')}
                 onCreateSpecVersion={handleCreateVersion}
@@ -423,7 +413,6 @@ export default function SectionBulletinAtelier({ schools, initialSchoolId, onToa
             )}
           </div>
 
-          {/* Colonne droite sticky : Aperçu PDF Canvas en direct */}
           <div
             className="lg:col-span-6 lg:sticky lg:top-2"
             style={{ ...cardBox, height: 'calc(100vh - 120px)', minHeight: 580, display: 'flex', flexDirection: 'column' }}

@@ -220,11 +220,12 @@ export function drawSignaturesAndQrBlock(
   }
 
   const slots = sigSpec?.slots ?? ['mainTeacher', 'parent', 'principal'];
+  const customLabels = sigSpec?.customLabels;
   const labelsMap: Record<string, string> = {
-    mainTeacher: isEn ? 'Class Master Remarks & Visa' : 'Appréciation du professeur titulaire',
-    parent: isEn ? 'Parent / Guardian Remarks & Signature' : 'Observations et signature des parents',
-    vicePrincipal: isEn ? 'Vice-Principal Remarks & Visa' : 'Observations et visa du censeur',
-    principal: isEn ? 'Principal Remarks & Visa' : "Observations et visa du chef d'établissement",
+    mainTeacher: customLabels?.mainTeacher?.trim() || (isEn ? 'Class Master Remarks & Visa' : 'Appréciation du professeur titulaire'),
+    parent: customLabels?.parent?.trim() || (isEn ? 'Parent / Guardian Remarks & Signature' : 'Observations et signature des parents'),
+    vicePrincipal: customLabels?.vicePrincipal?.trim() || (isEn ? 'Vice-Principal Remarks & Visa' : 'Observations et visa du censeur'),
+    principal: customLabels?.principal?.trim() || (isEn ? 'Principal Remarks & Visa' : "Observations et visa du chef d'établissement"),
   };
 
   const gap = 6;

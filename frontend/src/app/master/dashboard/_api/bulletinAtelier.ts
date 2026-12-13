@@ -42,6 +42,58 @@ export interface AtelierIdentityKitDto {
   referenceSpecimenMimeType?: string | null
 }
 
+export interface AtelierThemeDto {
+  headerBg?: string
+  headerText?: string
+  bannerBg?: string
+  bannerText?: string
+  subtotalBg?: string
+  zebraBg?: string
+  borderColor?: string
+  failMarkColor?: string
+  fontFamily?: 'sans' | 'serif'
+  density?: 'normal' | 'compact'
+}
+
+export interface AtelierColumnDto {
+  key: string
+  labelFr: string
+  labelEn: string
+  ratio: number
+  align?: 'left' | 'center' | 'right'
+  superGroup?: string
+}
+
+export type AtelierFooterContentKey =
+  | 'conduct'
+  | 'classProfile'
+  | 'councilDecision'
+  | 'studentSummary'
+  | 'signatures'
+  | 'observations'
+
+export interface AtelierFooterColumnDto {
+  titleFr: string
+  titleEn: string
+  content: AtelierFooterContentKey
+  widthRatio?: number
+}
+
+export interface AtelierDistinctionThresholdsDto {
+  honorRollMinAverage?: number
+  encouragementsMinAverage?: number
+  congratulationsMinAverage?: number
+  workWarningMaxAverage?: number
+  workBlameMaxAverage?: number
+}
+
+export interface AtelierSignatureLabelsDto {
+  parent?: string
+  mainTeacher?: string
+  vicePrincipal?: string
+  principal?: string
+}
+
 export interface AtelierCatalogSpecDto {
   id: string
   familyKey: 'A' | 'B' | 'C' | 'D' | 'E' | 'F'
@@ -51,6 +103,7 @@ export interface AtelierCatalogSpecDto {
   calculationMode?: string
   showGroupRankInSubtotal?: boolean
   inkSaverMode?: boolean
+  theme?: AtelierThemeDto
   validationStatus?: 'VALIDATED' | 'TO_VALIDATE'
   validationNotice?: string
   name: string
@@ -133,6 +186,16 @@ export async function createAtelierSpecVersion(
     inkSaverMode?: boolean
     showCensorSignature?: boolean
     councilItems?: string[]
+    theme?: AtelierThemeDto | null
+    headerStyle?: 'classic' | 'modern-band' | 'framed'
+    logoPosition?: 'center' | 'left' | 'sides'
+    studentCardColumns?: 1 | 2
+    studentPhotoPosition?: 'left' | 'right'
+    autoFitOnePage?: boolean
+    columns?: AtelierColumnDto[]
+    signatureLabels?: AtelierSignatureLabelsDto
+    distinctionThresholds?: AtelierDistinctionThresholdsDto
+    footerGridColumns?: AtelierFooterColumnDto[] | null
     scope?: 'school' | 'global'
     publish: boolean
   },
