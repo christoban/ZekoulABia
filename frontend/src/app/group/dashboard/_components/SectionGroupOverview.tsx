@@ -52,16 +52,18 @@ export default function SectionGroupOverview({ kpis }: { kpis: KpisGroupe }) {
       </div>
 
       {kpis.parEcole.length > 0 && (
-        <div style={{ background: 'white', borderRadius: 14, padding: 20, border: '1px solid #e5decf' }}>
-          <div style={{ fontSize: 16, fontWeight: 800, color: '#1a1209', marginBottom: 16 }}>Effectifs par établissement</div>
+        <div style={{ background: 'var(--surface)', borderRadius: 14, padding: 20, border: '1px solid var(--border)' }}>
+          <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--text)', marginBottom: 16 }}>Effectifs par établissement</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {kpis.parEcole.map((e) => (
-              <div key={e.schoolId} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <div style={{ width: 160, fontSize: 14, fontWeight: 700, color: '#1a1209', flexShrink: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.schoolName}</div>
-                <div style={{ flex: 1, height: 10, borderRadius: 5, background: '#f0ece6', overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: `${(e.effectifs / maxEffectifs) * 100}%`, background: 'linear-gradient(90deg,#3b82f6,#60a5fa)', borderRadius: 5 }} />
+              <div key={e.schoolId} className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+                <div className="sm:w-[160px] sm:shrink-0 truncate" style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>{e.schoolName}</div>
+                <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                  <div style={{ flex: 1, height: 10, borderRadius: 5, background: 'var(--bg2)', overflow: 'hidden' }}>
+                    <div style={{ height: '100%', width: `${(e.effectifs / maxEffectifs) * 100}%`, background: 'linear-gradient(90deg,var(--blue),var(--primary))', borderRadius: 5 }} />
+                  </div>
+                  <div style={{ width: 46, textAlign: 'right', fontSize: 14, fontWeight: 700, color: 'var(--text2)', flexShrink: 0 }}>{e.effectifs}</div>
                 </div>
-                <div style={{ width: 50, textAlign: 'right', fontSize: 14, fontWeight: 700, color: '#6b5c45' }}>{e.effectifs}</div>
               </div>
             ))}
           </div>

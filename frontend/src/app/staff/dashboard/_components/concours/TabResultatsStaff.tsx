@@ -235,8 +235,8 @@ export default function TabResultatsStaff({
       </div>
 
       {/* Tableau des résultats */}
-      <div style={{ border: '1px solid var(--border)', borderRadius: 10, overflow: 'hidden' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, textAlign: 'left' }}>
+      <div style={{ border: '1px solid var(--border)', borderRadius: 10, overflowX: 'auto' }}>
+        <table style={{ width: '100%', minWidth: 580, borderCollapse: 'collapse', fontSize: 13, textAlign: 'left' }}>
           <thead>
             <tr style={{ background: 'var(--bg2)', borderBottom: '1px solid var(--border)' }}>
               <th style={{ padding: '10px 14px', width: 60, textAlign: 'center' }}>Rang</th>

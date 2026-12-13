@@ -39,8 +39,8 @@ export default function ClassStaffProposeModal({
   if (!isOpen) return null
 
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100 }}>
-      <div style={{ background: 'var(--surface)', border: '1px solid var(--border2)', borderRadius: 12, padding: 24, width: 420, maxWidth: '90%' }}>
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100, padding: 12 }}>
+      <div style={{ background: 'var(--surface)', border: '1px solid var(--border2)', borderRadius: 12, padding: 24, width: '100%', maxWidth: 'min(420px, 94vw)', maxHeight: '90dvh', overflowY: 'auto' }}>
         <h2 style={{ fontSize: 16, fontWeight: 700, margin: '0 0 4px 0', color: 'var(--text)' }}>Proposer la structure d&apos;année N+1</h2>
         <p style={{ fontSize: 12, color: 'var(--text2)', margin: '0 0 16px 0' }}>
           Duplique les classes actives de l&apos;année actuelle vers l&apos;année cible sous forme de classes DRAFT. La validation finale relève du Proviseur (ADMIN).

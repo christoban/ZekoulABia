@@ -57,7 +57,7 @@ export default function TeacherMainContent({
   const activeAPDept = deptList.find(d => d.id === selectedAPDeptId) || deptList[0]
 
   return (
-    <main className="pb-[calc(60px+env(safe-area-inset-bottom,0px))] md:pb-0" style={{ flex: 1, overflow: 'hidden', background: 'var(--bg)' }}>
+    <main className="pb-[calc(68px+env(safe-area-inset-bottom,0px))] md:pb-0" style={{ flex: 1, overflow: 'hidden', background: 'var(--bg)' }}>
       <div style={{ display: section === 'dashboard' ? 'contents' : 'none' }}>
         <SectionTeacherDashboard onNav={s => onSelectSection(s as TeacherSection)} {...sProps} />
       </div>

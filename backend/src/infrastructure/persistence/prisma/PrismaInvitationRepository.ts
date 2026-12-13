@@ -41,6 +41,7 @@ export class PrismaInvitationRepository implements InvitationRepository {
         plan: invitation.plan as PlanType,
         status: invitation.status,
         expiresAt: invitation.expiresAt,
+        autoApproveOnComplete: invitation.autoApproveOnComplete ?? false,
         notes: invitation.notes,
         createdAt: invitation.createdAt,
       },
@@ -78,8 +79,9 @@ export class PrismaInvitationRepository implements InvitationRepository {
     });
   }
 
-  async completeOnboarding(command: CompleteOnboardingCommand): Promise<{ schoolId: string }> {
+  async completeOnboarding(command: CompleteOnboardingCommand): Promise<{ schoolId: string; status: string }> {
     const { school: updated } = await this.prisma.$transaction(async (tx) => {
+      const targetStatus = command.autoApprove ? 'APPROVED' : 'PENDING';
       const school = await tx.school.update({
         where: { id: command.school.id },
         data: {
@@ -94,7 +96,7 @@ export class PrismaInvitationRepository implements InvitationRepository {
           educationType: command.school.educationType as EducationType,
           ownership: command.school.ownership as SchoolOwnership,
           ...(command.school.admissionType ? { admissionType: command.school.admissionType } : {}),
-          status: 'PENDING',
+          status: targetStatus,
           plan: command.school.plan as PlanType,
           logoUrl: command.school.logoUrl,
           onboardingConfig: command.school.onboardingConfig || undefined,
@@ -121,7 +123,7 @@ export class PrismaInvitationRepository implements InvitationRepository {
       return { school };
     });
 
-    return { schoolId: updated.id };
+    return { schoolId: updated.id, status: updated.status };
   }
 
   private toProps(data: SchoolInvite): InvitationProps {
@@ -135,6 +137,7 @@ export class PrismaInvitationRepository implements InvitationRepository {
       plan: data.plan,
       status: data.status,
       expiresAt: data.expiresAt,
+      autoApproveOnComplete: data.autoApproveOnComplete,
       notes: data.notes ?? undefined,
       createdAt: data.createdAt,
     };

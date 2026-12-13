@@ -382,15 +382,15 @@ export default function CarnetLiaisonView({ role, onToast }: Props) {
 
       <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)]">
         {!isParent && (
-          <select value={selectedClassId} onChange={(e) => { setSelectedClassId(e.target.value); setSelectedStudentId('') }} className="h-8 px-2.5 rounded-lg border border-[var(--border2)] bg-[var(--bg)] text-xs font-bold">
+          <select value={selectedClassId} onChange={(e) => { setSelectedClassId(e.target.value); setSelectedStudentId('') }} className="h-8 px-2.5 rounded-lg border border-[var(--border2)] bg-[var(--bg)] text-xs font-bold max-w-full min-w-0">
             {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         )}
-        <select value={selectedStudentId} onChange={(e) => setSelectedStudentId(e.target.value)} className="h-8 px-2.5 rounded-lg border border-[var(--border2)] bg-[var(--bg)] text-xs font-bold">
+        <select value={selectedStudentId} onChange={(e) => setSelectedStudentId(e.target.value)} className="h-8 px-2.5 rounded-lg border border-[var(--border2)] bg-[var(--bg)] text-xs font-bold max-w-full min-w-0">
           <option value="">{isParent ? 'Tous mes enfants (boîte unifiée)' : 'Toute la classe'}</option>
           {students.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
-        <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className="h-8 px-2.5 rounded-lg border border-[var(--border2)] bg-[var(--bg)] text-xs font-bold">
+        <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className="h-8 px-2.5 rounded-lg border border-[var(--border2)] bg-[var(--bg)] text-xs font-bold max-w-full min-w-0">
           {Object.entries(CATEGORY_LABELS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>
         {isParent && (

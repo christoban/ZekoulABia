@@ -130,8 +130,8 @@
             "desc": "For example, only a lycée, primary school or CETIC…"
           },
           "COMPLEX": {
-            "label": "School group / complex",
-            "desc": "Several cycles (nursery, primary, secondary…) under one structure"
+            "label": "Unified school complex (single administration)",
+            "desc": "Several cycles under one shared administration and billing. For strictly isolated compartments (separate Primary, Secondary, Technical), use a School Group invitation."
           }
         }
       },
@@ -300,8 +300,8 @@
         "hint": "Automatically detected from your choices (subsystem, education, status). You can modify the configuration after activation from the dashboard."
       },
       "complexe": {
-        "title": "School Complex",
-        "msgAvailable": "A school complex combines several education cycles (nursery, primary, first cycle, second cycle) under one administration. Configure below each cycle your institution includes — you can select one, several, or all of them.",
+        "title": "Unified School Complex",
+        "msgAvailable": "A unified school complex combines several education cycles (nursery, primary, first cycle, second cycle) under one single administration and accounting. (For separate, strictly isolated compartments supervised by a founder, use the multi-compartment School Group onboarding.)",
         "hintAvailable": "Only the cycles you configure will be created. You can adjust or add classes later from your Admin space."
       },
       "noTemplate": "Unable to detect school type. Go back to step 1 and check your choices.",

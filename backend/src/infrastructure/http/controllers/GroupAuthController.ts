@@ -5,8 +5,11 @@ import { generateSecret, generateURI, verifySync } from 'otplib';
 import QRCode from 'qrcode';
 import { LoginGroupOwnerUseCase } from '../../../application/schoolGroup/LoginGroupOwnerUseCase';
 import { VerifyGroupOwnerMfaUseCase } from '../../../application/schoolGroup/VerifyGroupOwnerMfaUseCase';
+import type { BasculerPortailGroupeUseCase } from '../../../application/schoolGroup/BasculerPortailGroupeUseCase';
 import type { SchoolGroupOwnerAuthRepository } from '@domain/ports/repositories/SchoolGroupOwnerAuthRepository';
+import type { TokenService } from '@domain/ports/services/TokenService';
 import { messageErreur } from '@application/shared/messageErreur';
+import { issueFinalSession } from './user/userAuthHelper';
 
 const getGroupOwnerSecret = (): string =>
   process.env.GROUP_OWNER_JWT_SECRET || process.env.JWT_SECRET || '';
@@ -16,6 +19,8 @@ export class GroupAuthController {
     private readonly loginUseCase: LoginGroupOwnerUseCase,
     private readonly verifyMfaUseCase: VerifyGroupOwnerMfaUseCase,
     private readonly ownerAuthRepository: SchoolGroupOwnerAuthRepository,
+    private readonly basculerPortailUseCase?: BasculerPortailGroupeUseCase,
+    private readonly tokenService?: TokenService,
   ) {}
 
   login = async (req: Request, res: Response, _next: NextFunction): Promise<void> => {
@@ -141,9 +146,89 @@ export class GroupAuthController {
 
   me = async (req: Request, res: Response, _next: NextFunction): Promise<void> => {
     try {
-      res.json({ success: true, data: req.groupOwner });
+      const owner = req.groupOwner!;
+      const managedSchools = this.basculerPortailUseCase
+        ? await this.basculerPortailUseCase.listerCompartimentsGeres(owner.id)
+        : [];
+      res.json({ success: true, data: { ...owner, managedSchools } });
     } catch (error) {
       res.status(500).json({ success: false, message: messageErreur(error) });
+    }
+  };
+
+  switchToSchool = async (req: Request, res: Response, _next: NextFunction): Promise<void> => {
+    try {
+      if (!this.basculerPortailUseCase || !this.tokenService) {
+        res.status(503).json({ success: false, message: 'Bascule de portail indisponible.' });
+        return;
+      }
+      const schoolId = String(req.body?.schoolId ?? '');
+      const target = await this.basculerPortailUseCase.preparerBasculeVersEcole(req.groupOwner!.id, schoolId);
+      const session = issueFinalSession(res, this.tokenService, {
+        userId: target.userId,
+        schoolId: target.schoolId,
+        role: 'ADMIN',
+        permissions: [],
+        nomComplet: target.nomComplet,
+        mustChangePassword: false,
+        roleMismatch: false,
+        redirectTo: target.redirectTo,
+      });
+      res.json({ success: true, data: session });
+    } catch (error) {
+      const msg = messageErreur(error) || 'Erreur lors de la bascule vers le compartiment.';
+      res.status(msg.includes('refusé') ? 403 : 400).json({ success: false, message: msg });
+    }
+  };
+
+  switcherContext = async (req: Request, res: Response, _next: NextFunction): Promise<void> => {
+    try {
+      if (!this.basculerPortailUseCase || !req.user?.userId) {
+        res.json({ success: true, data: { hasGroupPortal: false } });
+        return;
+      }
+      const linked = await this.basculerPortailUseCase.obtenirContextePourAdmin(req.user.userId);
+      if (!linked || linked.groupStatus === 'SUSPENDED') {
+        res.json({ success: true, data: { hasGroupPortal: false } });
+        return;
+      }
+      res.json({
+        success: true,
+        data: {
+          hasGroupPortal: true,
+          groupId: linked.groupId,
+          groupName: linked.groupName,
+          managedSchools: linked.managedSchools,
+        },
+      });
+    } catch (error) {
+      res.status(500).json({ success: false, message: messageErreur(error) });
+    }
+  };
+
+  switchToGroup = async (req: Request, res: Response, _next: NextFunction): Promise<void> => {
+    try {
+      if (!this.basculerPortailUseCase || !req.user?.userId) {
+        res.status(403).json({ success: false, message: 'Accès refusé.' });
+        return;
+      }
+      const target = await this.basculerPortailUseCase.preparerBasculeVersGroupe(req.user.userId);
+      const token = jwt.sign(
+        { id: target.ownerId, email: target.ownerEmail, tokenType: 'group_owner' },
+        getGroupOwnerSecret(),
+        { expiresIn: '30d', algorithm: 'HS512' },
+      );
+      res.cookie('group_jwt', token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge: 30 * 24 * 60 * 60 * 1000,
+        path: '/',
+      });
+      res.json({ success: true, data: { redirectTo: target.redirectTo } });
+    } catch (error) {
+      const msg = messageErreur(error) || 'Erreur lors de la bascule vers le groupe.';
+      res.status(msg.includes('refusé') ? 403 : 400).json({ success: false, message: msg });
     }
   };
 

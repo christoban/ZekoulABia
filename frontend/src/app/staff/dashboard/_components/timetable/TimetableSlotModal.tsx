@@ -45,7 +45,7 @@ export default function TimetableSlotModal({
       style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: 16 }}
       onClick={e => { if (e.target === e.currentTarget) onClose() }}
     >
-      <div className="px-5 py-5 md:px-6 md:py-6" style={{ background: 'var(--surface)', borderRadius: 14, width: '100%', maxWidth: 420, boxShadow: '0 18px 50px rgba(0,0,0,0.18)' }}>
+      <div className="px-5 py-5 md:px-6 md:py-6" style={{ background: 'var(--surface)', borderRadius: 14, width: '100%', maxWidth: 420, maxHeight: '90dvh', overflowY: 'auto', boxShadow: '0 18px 50px rgba(0,0,0,0.18)' }}>
         <div style={{ fontFamily: 'var(--font-spectral,Spectral,serif)', fontSize: 18, fontWeight: 700, color: 'var(--text)', marginBottom: 2 }}>
           {t('timetable.fillSlotTitle')}
         </div>

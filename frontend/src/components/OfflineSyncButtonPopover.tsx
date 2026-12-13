@@ -94,9 +94,8 @@ export default function OfflineSyncButtonPopover({ onToast }: Props) {
             : `Hors ligne · ${totalBadge} action(s) enregistrée(s)`
         }
         aria-label="État de synchronisation hors-ligne"
+        className="h-[34px] px-2 md:h-9 md:px-2.5"
         style={{
-          height: 36,
-          padding: '0 10px',
           borderRadius: 9,
           background: !isOnline
             ? 'var(--red-light)'
@@ -110,7 +109,7 @@ export default function OfflineSyncButtonPopover({ onToast }: Props) {
           }`,
           display: 'flex',
           alignItems: 'center',
-          gap: 6,
+          gap: 5,
           cursor: 'pointer',
           color: !isOnline || hasIssue ? 'var(--red)' : pendingCount > 0 ? 'var(--amber)' : 'var(--text2)',
           fontSize: 13,
@@ -158,17 +157,14 @@ export default function OfflineSyncButtonPopover({ onToast }: Props) {
 
       {open && (
         <div
+          className="fixed inset-x-3 top-[58px] mx-auto w-auto max-w-[360px] md:absolute md:inset-x-auto md:top-[calc(100%+8px)] md:right-0 md:w-[340px]"
           style={{
-            position: 'absolute',
-            top: 'calc(100% + 8px)',
-            right: 0,
-            width: 'min(340px, calc(100vw - 24px))',
-            maxHeight: 430,
+            maxHeight: 'min(430px, calc(100dvh - 80px))',
             background: 'var(--surface)',
             border: '1px solid var(--border)',
             borderRadius: 14,
-            boxShadow: '0 10px 30px rgba(0,0,0,0.15)',
-            zIndex: 999,
+            boxShadow: '0 10px 30px rgba(0,0,0,0.18)',
+            zIndex: 60,
             display: 'flex',
             flexDirection: 'column',
             overflow: 'hidden',

@@ -10,6 +10,8 @@ export function creerGroupDashboardRoutes(controller: GroupDashboardController):
   router.get('/kpis', controller.obtenirKpis);
   router.get('/schools', controller.listerEcoles);
   router.get('/schools/:schoolId', controller.obtenirDetailEcole);
+  router.get('/compartments', controller.listerCompartiments);
+  router.post('/compartments', controller.ajouterCompartiment);
 
   return router;
 }

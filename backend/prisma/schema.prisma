@@ -93,13 +93,38 @@ model SchoolGroupOwner {
 // planTier reste un texte libre pour l'instant (tarif négocié manuellement, "sur devis") —
 // pas de moteur de facturation groupée automatisé dans ce premier jet (voir plan, Section 12).
 model SchoolGroup {
-  id        String           @id @default(cuid())
-  name      String
-  ownerId   String           @unique
-  owner     SchoolGroupOwner @relation(fields: [ownerId], references: [id])
-  schools   School[]
-  planTier  String           @default("ETABLISSEMENT_PLUS")
-  createdAt DateTime         @default(now())
+  id                 String              @id @default(cuid())
+  name               String
+  ownerId            String              @unique
+  owner              SchoolGroupOwner    @relation(fields: [ownerId], references: [id])
+  schools            School[]
+  invites            SchoolGroupInvite[]
+  planTier           String              @default("ETABLISSEMENT_PLUS")
+  status             String              @default("ACTIVE")
+  createdByMasterId  String?
+  approvedAt         DateTime?
+  approvedByMasterId String?
+  createdAt          DateTime            @default(now())
+
+  @@index([status])
+}
+
+model SchoolGroupInvite {
+  id                String       @id @default(cuid())
+  groupId           String?
+  group             SchoolGroup? @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  groupName         String
+  ownerName         String
+  email             String
+  planTier          String       @default("ETABLISSEMENT_PLUS")
+  token             String       @unique @default(cuid())
+  status            InviteStatus @default(PENDING)
+  expiresAt         DateTime
+  invitedByMasterId String?
+  notes             String?
+  createdAt         DateTime     @default(now())
+
+  @@index([email, status])
 }
 
 // Transfert d'élève/enseignant entre deux écoles du même groupe — jamais une mutation directe
@@ -288,19 +313,20 @@ model School {
 }
 
 model SchoolInvite {
-  id                String       @id @default(cuid())
-  email             String
-  schoolName        String
-  token             String       @unique @default(cuid())
-  plan              PlanType     @default(DISCOVERY)
-  status            InviteStatus @default(PENDING)
-  expiresAt         DateTime
-  createdAt         DateTime     @default(now())
-  schoolId          String?
-  invitedByMasterId String?
-  notes             String?
-  school            School?      @relation(fields: [schoolId], references: [id])
-  invitedByMaster   MasterUser?  @relation(fields: [invitedByMasterId], references: [id])
+  id                    String       @id @default(cuid())
+  email                 String
+  schoolName            String
+  token                 String       @unique @default(cuid())
+  plan                  PlanType     @default(DISCOVERY)
+  status                InviteStatus @default(PENDING)
+  expiresAt             DateTime
+  createdAt             DateTime     @default(now())
+  schoolId              String?
+  invitedByMasterId     String?
+  autoApproveOnComplete Boolean      @default(false)
+  notes                 String?
+  school                School?      @relation(fields: [schoolId], references: [id])
+  invitedByMaster       MasterUser?  @relation(fields: [invitedByMasterId], references: [id])
 }
 
 model SchoolConfig {
@@ -632,6 +658,9 @@ model User {
   // purger l'ancien compte plus tôt depuis l'écran Corbeille plutôt qu'attendre.
   deletedAt                       DateTime?
   deletedById                     String?
+  // Liaison explicite et vérifiée vers un SchoolGroupOwner quand le Fondateur administre
+  // directement ce compartiment (Option A — bascule 1-clic Groupe <-> École).
+  linkedGroupOwnerId              String?
   announcements                   Announcement[]              @relation("AnnouncementAuthor")
   publicationLectures             PublicationLecture[]
   babillardAudits                 BabillardAudit[]
@@ -733,6 +762,7 @@ model User {
   @@unique([id, schoolId])
   @@index([schoolId, role])
   @@index([loginEmailOtpExpiresAt])
+  @@index([linkedGroupOwnerId])
   @@index([deletedAt])
 }
 

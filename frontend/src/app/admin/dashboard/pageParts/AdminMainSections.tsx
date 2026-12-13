@@ -61,7 +61,7 @@ export default function AdminMainSections({
   const t = useT('admin')
 
   return (
-    <main className="flex-1 overflow-hidden pb-[60px] md:pb-0">
+    <main className="flex-1 overflow-hidden pb-[calc(68px+env(safe-area-inset-bottom,0px))] md:pb-0">
       <div style={{ display: section === 'dashboard' ? 'contents' : 'none' }}>
         <SectionDashboard
           onNav={s => setSection(s as AdminSection)}

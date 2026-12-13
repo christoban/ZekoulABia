@@ -34,6 +34,7 @@ export interface AppTopbarProps {
   syncNamespace: 'admin' | 'staff' | 'teacher' | 'common'
   onLogout?: () => void
   onToast?: (msg: string, type?: 'success' | 'error' | 'info') => void
+  extraAction?: React.ReactNode
 }
 
 export function AppTopbar({
@@ -49,6 +50,7 @@ export function AppTopbar({
   syncNamespace,
   onLogout,
   onToast,
+  extraAction,
 }: AppTopbarProps) {
   const tnav = useT('navigation')
   const tcommon = useT('common')
@@ -123,7 +125,7 @@ export function AppTopbar({
 
   return (
     <header
-      className="px-3 py-[8px] gap-1.5 md:gap-[10px] md:px-[20px] md:h-[48px] md:border-b-[1px] md:border-[var(--border)]"
+      className="px-2.5 py-[8px] gap-1 sm:px-3 sm:gap-1.5 md:gap-[10px] md:px-[20px] md:h-[48px] md:border-b-[1px] md:border-[var(--border)]"
       style={{
         background: 'var(--surface)',
         display: 'flex',
@@ -139,9 +141,9 @@ export function AppTopbar({
           onClick={onMenuClick}
           aria-label="Menu"
           className="flex md:!hidden active:scale-90 transition-transform cursor-pointer border border-[var(--border)] bg-[var(--bg2)] hover:bg-[var(--surface2)] items-center justify-center shrink-0"
-          style={{ width: 38, height: 38, borderRadius: 10 }}
+          style={{ width: 36, height: 36, borderRadius: 10 }}
         >
-          <Menu size={20} color="var(--text)" strokeWidth={2} />
+          <Menu size={19} color="var(--text)" strokeWidth={2} />
         </button>
       )}
 
@@ -172,6 +174,8 @@ export function AppTopbar({
         </span>
       )}
 
+      {extraAction && <div className="shrink-0">{extraAction}</div>}
+
       <div className="shrink-0">
         <CalendarTopbarButton />
       </div>
@@ -183,9 +187,9 @@ export function AppTopbar({
           onClick={toggleNotif}
           aria-label={tnav('topbar.notifications') || 'Notifications'}
           style={{
-            width: 40,
-            height: 40,
-            borderRadius: 20,
+            width: 36,
+            height: 36,
+            borderRadius: 18,
             border: 'none',
             background: 'transparent',
             display: 'flex',
@@ -195,7 +199,7 @@ export function AppTopbar({
             cursor: 'pointer',
           }}
         >
-          <Bell size={21} color="var(--text)" strokeWidth={2} />
+          <Bell size={20} color="var(--text)" strokeWidth={2} />
           {unreadCount > 0 && (
             <div
               style={{
@@ -276,12 +280,12 @@ export function AppTopbar({
           type="button"
           onClick={toggleKebab}
           aria-label="Menu"
-          style={{ width: 40, height: 40, borderRadius: 20, border: 'none', background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+          style={{ width: 36, height: 36, borderRadius: 18, border: 'none', background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
         >
-          <MoreVertical size={21} color="var(--text)" strokeWidth={2} />
+          <MoreVertical size={20} color="var(--text)" strokeWidth={2} />
         </button>
         {kebabOpen && (
-          <div style={{ position: 'absolute', top: 48, right: 0, width: 216, background: 'var(--surface)', borderRadius: 14, boxShadow: '0 8px 24px rgba(0,0,0,0.18),0 2px 6px rgba(0,0,0,0.08)', padding: 8, zIndex: 20 }}>
+          <div style={{ position: 'absolute', top: 44, right: 0, width: 216, background: 'var(--surface)', borderRadius: 14, boxShadow: '0 8px 24px rgba(0,0,0,0.18),0 2px 6px rgba(0,0,0,0.08)', padding: 8, zIndex: 60 }}>
             <div style={{ padding: '4px 6px 8px' }}>
               <LanguageSwitch compact style={{ width: '100%', justifyContent: 'center' }} />
             </div>
@@ -356,7 +360,7 @@ export function AppTopbar({
             )}
           </button>
           {profileOpen && (
-            <div style={{ position: 'absolute', top: 48, right: 0, width: 220, background: 'var(--surface)', borderRadius: 14, boxShadow: '0 8px 24px rgba(0,0,0,0.18),0 2px 6px rgba(0,0,0,0.08)', padding: 8, zIndex: 20 }}>
+            <div style={{ position: 'absolute', top: 44, right: 0, width: 220, background: 'var(--surface)', borderRadius: 14, boxShadow: '0 8px 24px rgba(0,0,0,0.18),0 2px 6px rgba(0,0,0,0.08)', padding: 8, zIndex: 60 }}>
               <div style={{ padding: '8px 10px 10px', borderBottom: '1px solid var(--border)', marginBottom: 4 }}>
                 <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>{userDisplayName}</div>
                 <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 2 }}>{roleLabel}</div>

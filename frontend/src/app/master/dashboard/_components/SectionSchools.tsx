@@ -125,7 +125,7 @@ export default function SectionSchools({ schools, loading, activeTab, onTabChang
           />
 
           {/* Desktop view (>= md) */}
-          <div className="hidden md:block">
+          <div className="hidden md:block overflow-x-auto">
             <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 850 }}>
               <thead>
                 <tr>

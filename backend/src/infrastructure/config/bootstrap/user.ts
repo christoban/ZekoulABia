@@ -33,9 +33,21 @@ import { PrismaUserRepository } from '@infrastructure/persistence/prisma/PrismaU
 import { PrismaClasseRepository } from '@infrastructure/persistence/prisma/PrismaClasseRepository';
 import { PrismaEnrollmentRepository } from '@infrastructure/persistence/prisma/PrismaEnrollmentRepository';
 import { PrismaMasterUserAuthRepository } from '@infrastructure/persistence/prisma/PrismaMasterUserAuthRepository';
+import bcrypt from 'bcryptjs';
 import { PrismaSchoolGroupOwnerAuthRepository } from '@infrastructure/persistence/prisma/PrismaSchoolGroupOwnerAuthRepository';
+import { PrismaSchoolGroupOnboardingRepository } from '@infrastructure/persistence/prisma/PrismaSchoolGroupOnboardingRepository';
 import { PrismaGroupTransferRepository } from '@infrastructure/persistence/prisma/PrismaGroupTransferRepository';
 import { PrismaGroupeScolaireQueryRepository } from '@infrastructure/persistence/prisma/PrismaGroupeScolaireQueryRepository';
+import { InviterGroupeScolaireUseCase } from '@application/schoolGroup/InviterGroupeScolaireUseCase';
+import { CompleterOnboardingGroupeUseCase } from '@application/schoolGroup/CompleterOnboardingGroupeUseCase';
+import { ApprouverGroupeScolaireUseCase } from '@application/schoolGroup/ApprouverGroupeScolaireUseCase';
+import { AjouterCompartimentGroupeUseCase } from '@application/schoolGroup/AjouterCompartimentGroupeUseCase';
+import { BasculerPortailGroupeUseCase } from '@application/schoolGroup/BasculerPortailGroupeUseCase';
+import { MasterSchoolGroupController } from '@infrastructure/http/controllers/MasterSchoolGroupController';
+import { creerMasterSchoolGroupsRoutes } from '@infrastructure/http/routes/masterSchoolGroups.routes';
+import { GroupOnboardingController } from '@infrastructure/http/controllers/GroupOnboardingController';
+import { creerGroupOnboardingRoutes } from '@infrastructure/http/routes/groupOnboarding.routes';
+import type { EmailService } from '@domain/ports/services/EmailService';
 import { PrismaStaffProfileRepository } from '@infrastructure/persistence/prisma/PrismaStaffProfileRepository';
 import { politiqueEnvoiSortantPlateforme } from '@infrastructure/services/outbound/OutboundMessagingPolicy';
 import { DesignerAPUseCase } from '@application/user/DesignerAPUseCase';
@@ -292,8 +304,53 @@ export function registerUserRoutes(app: Application, prismaParam: typeof prisma 
   app.use('/api/v2/master', creerSchoolTemplateAdminRoutes(schoolTemplateAdminController));
 
   const schoolGroupOwnerAuthRepository = new PrismaSchoolGroupOwnerAuthRepository(p);
+  const schoolGroupOnboardingRepository = new PrismaSchoolGroupOnboardingRepository(p);
   const groupTransferRepository = new PrismaGroupTransferRepository(p);
   const groupeScolaireQueryRepository = new PrismaGroupeScolaireQueryRepository(p);
+
+  const groupEmailService: Pick<EmailService, 'envoyer'> = {
+    envoyer: async (cmd) => {
+      await sendTransactionalEmail({
+        recipientEmail: cmd.destinataire,
+        subject: cmd.sujet,
+        html: cmd.contenuHtml,
+        template: 'school_group_onboarding',
+        eventType: 'school_invite',
+      });
+    },
+  };
+
+  const basculerPortailGroupeUseCase = new BasculerPortailGroupeUseCase(schoolGroupOnboardingRepository);
+  const inviterGroupeUseCase = new InviterGroupeScolaireUseCase(
+    schoolGroupOnboardingRepository,
+    groupEmailService,
+    politiqueEnvoiSortantPlateforme,
+  );
+  const approuverGroupeUseCase = new ApprouverGroupeScolaireUseCase(
+    schoolGroupOnboardingRepository,
+    groupEmailService,
+    politiqueEnvoiSortantPlateforme,
+  );
+  const completerOnboardingGroupeUseCase = new CompleterOnboardingGroupeUseCase(
+    schoolGroupOnboardingRepository,
+    (plain: string) => bcrypt.hash(plain, 10),
+    groupEmailService,
+  );
+  const ajouterCompartimentUseCase = new AjouterCompartimentGroupeUseCase(
+    schoolGroupOnboardingRepository,
+    groupEmailService,
+    politiqueEnvoiSortantPlateforme,
+  );
+
+  const masterSchoolGroupController = new MasterSchoolGroupController(
+    schoolGroupOnboardingRepository,
+    inviterGroupeUseCase,
+    approuverGroupeUseCase,
+  );
+  app.use('/api/v2/master/school-groups', creerMasterSchoolGroupsRoutes(masterSchoolGroupController));
+
+  const groupOnboardingController = new GroupOnboardingController(completerOnboardingGroupeUseCase);
+  app.use('/api/v2/group/onboarding', creerGroupOnboardingRoutes(groupOnboardingController));
 
   const loginGroupOwnerUseCase = new LoginGroupOwnerUseCase(
     schoolGroupOwnerAuthRepository,
@@ -311,13 +368,21 @@ export function registerUserRoutes(app: Application, prismaParam: typeof prisma 
     },
   );
   const verifyGroupOwnerMfaUseCase = new VerifyGroupOwnerMfaUseCase(schoolGroupOwnerAuthRepository);
-  const groupAuthController = new GroupAuthController(loginGroupOwnerUseCase, verifyGroupOwnerMfaUseCase, schoolGroupOwnerAuthRepository);
+  const groupAuthController = new GroupAuthController(
+    loginGroupOwnerUseCase,
+    verifyGroupOwnerMfaUseCase,
+    schoolGroupOwnerAuthRepository,
+    basculerPortailGroupeUseCase,
+    c.user.tokenService,
+  );
   app.use('/api/v2/group/auth', creerGroupAuthRoutes(groupAuthController));
 
   const groupDashboardController = new GroupDashboardController(
     new ObtenirKpisGroupeUseCase(groupeScolaireQueryRepository),
     new ListerEcolesGroupeUseCase(groupeScolaireQueryRepository),
     new ObtenirDetailEcoleGroupeUseCase(groupeScolaireQueryRepository),
+    schoolGroupOnboardingRepository,
+    ajouterCompartimentUseCase,
   );
   app.use('/api/v2/group/dashboard', creerGroupDashboardRoutes(groupDashboardController));
 

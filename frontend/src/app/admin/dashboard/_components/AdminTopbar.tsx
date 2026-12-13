@@ -2,6 +2,7 @@
 
 import { useT } from '@/lib/i18n'
 import { AppTopbar } from '@/components/shell/AppTopbar'
+import GroupPortalSwitcher from '@/features/school-group/GroupPortalSwitcher'
 
 interface SessionUser {
   nomComplet?: string
@@ -33,6 +34,7 @@ export default function AdminTopbar({ title, onNavigate, onChangePassword, onMen
       avatarGradient="linear-gradient(135deg,var(--amber),var(--red))"
       syncNamespace="admin"
       onLogout={onLogout}
+      extraAction={<GroupPortalSwitcher mode="from-admin" />}
     />
   )
 }

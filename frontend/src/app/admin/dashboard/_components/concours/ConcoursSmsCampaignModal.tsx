@@ -175,14 +175,7 @@ export default function ConcoursSmsCampaignModal({
           {estimation && (
             <>
               {/* Résumé métriques */}
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(3, 1fr)',
-                  gap: 10,
-                  textAlign: 'center',
-                }}
-              >
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-center">
                 <div style={{ padding: 12, background: 'var(--bg)', borderRadius: 10, border: '1px solid var(--border)' }}>
                   <div style={{ fontSize: 11, color: 'var(--text3)' }}>Total Candidats</div>
                   <div style={{ fontSize: 18, fontWeight: 800, marginTop: 4 }}>{estimation.totalCandidats}</div>

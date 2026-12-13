@@ -120,7 +120,8 @@ function AnonymatListContent() {
         <p style={{ color: 'var(--text2)', fontSize: 14, marginBottom: 16 }}>
           Apposez le même code sur l'en-tête et le corps de chaque copie, puis séparez-les.
         </p>
-        <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 16 }}>
+        <div style={{ overflowX: 'auto', marginTop: 16 }}>
+        <table style={{ width: '100%', minWidth: 460, borderCollapse: 'collapse' }}>
           <thead>
             <tr style={{ borderBottom: '2px solid var(--border)' }}>
               <th style={{ textAlign: 'left', padding: '12px 8px', fontSize: 12, fontWeight: 800, color: 'var(--text2)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>#</th>
@@ -142,7 +143,8 @@ function AnonymatListContent() {
             ))}
           </tbody>
         </table>
-        <div style={{ display: 'flex', gap: 12, marginTop: 24, paddingTop: 16, borderTop: '1px solid var(--border)' }}>
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 24, paddingTop: 16, borderTop: '1px solid var(--border)' }}>
           <button
             type="button"
             onClick={() => window.print()}

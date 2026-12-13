@@ -151,10 +151,10 @@ export default function SectionParentGrades({ onToast, userId }: Props) {
       {fromCache && <CacheBadge cachedAt={cachedAt} />}
 
       {/* Onglets : Évaluations continues vs Bulletins officiels */}
-      <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[var(--surface)] border border-[var(--border)] w-fit">
+      <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[var(--surface)] border border-[var(--border)] w-fit max-w-full overflow-x-auto">
         <button
           onClick={() => setActiveTab('continuous')}
-          className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer border-none flex items-center gap-1.5 ${
+          className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer border-none flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
             activeTab === 'continuous'
               ? 'bg-[var(--primary)] text-white shadow-2xs'
               : 'bg-transparent text-[var(--text2)] hover:text-[var(--text)]'
@@ -165,7 +165,7 @@ export default function SectionParentGrades({ onToast, userId }: Props) {
         </button>
         <button
           onClick={() => setActiveTab('bulletins')}
-          className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer border-none flex items-center gap-1.5 ${
+          className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer border-none flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
             activeTab === 'bulletins'
               ? 'bg-[var(--primary)] text-white shadow-2xs'
               : 'bg-transparent text-[var(--text2)] hover:text-[var(--text)]'

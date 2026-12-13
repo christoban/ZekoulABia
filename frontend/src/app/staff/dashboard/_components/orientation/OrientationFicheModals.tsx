@@ -182,7 +182,7 @@ export function ModalTest({
             <option value="FIN_SECONDE_C">{t('orientation.checkpointFinSecondeC')}</option>
           </select>
           {form.checkpointType && (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div>
                 <div style={sLabel}>{t('orientation.aptitudeScientific')}</div>
                 <input style={sInput} type="number" min="0" max="100" value={form.scientificAptitude} onChange={e => setForm(f => ({ ...f, scientificAptitude: e.target.value }))} />

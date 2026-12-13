@@ -187,8 +187,11 @@ export class InviteOnboardingController {
         ? logoBase64
         : null;
 
-      const { schoolId } = await this.invitationRepository.completeOnboarding({
+      const autoApprove = Boolean(invite2.autoApproveOnComplete);
+
+      const { schoolId, status: resultingStatus } = await this.invitationRepository.completeOnboarding({
         token,
+        autoApprove,
         school: {
           id: invite2.schoolId,
           name: String(nom).trim(),
@@ -219,7 +222,11 @@ export class InviteOnboardingController {
         success: true,
         data: {
           schoolId,
-          message: 'Votre demande a été soumise avec succès.',
+          status: resultingStatus,
+          autoApproved: autoApprove,
+          message: autoApprove
+            ? 'Votre compartiment a été activé (groupe déjà approuvé). Vous pouvez vous connecter immédiatement.'
+            : 'Votre demande a été soumise avec succès.',
         },
       });
 

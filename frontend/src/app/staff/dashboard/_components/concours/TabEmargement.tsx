@@ -220,8 +220,8 @@ export default function TabEmargement({
           <div style={{ color: 'var(--text3)', fontSize: 14 }}>Aucun candidat dans cette salle ou ne correspond à la recherche.</div>
         </div>
       ) : (
-        <div style={{ border: '1px solid var(--border)', borderRadius: 10, overflow: 'hidden' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, textAlign: 'left' }}>
+        <div style={{ border: '1px solid var(--border)', borderRadius: 10, overflowX: 'auto' }}>
+          <table style={{ width: '100%', minWidth: 580, borderCollapse: 'collapse', fontSize: 13, textAlign: 'left' }}>
             <thead>
               <tr style={{ background: 'var(--bg2)', borderBottom: '1px solid var(--border)' }}>
                 <th style={{ padding: '10px 14px', fontWeight: 600, color: 'var(--text2)' }}>Code</th>

@@ -134,9 +134,9 @@ export default function SectionOfflineStatus({ onToast, namespace }: Props) {
       </div>
 
       {/* Status card */}
-      <div className="p-4 sm:p-6" style={{ background: isOnline ? 'var(--green-light)' : 'var(--red-light)', borderRadius: 16, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 14 }}>
-        <span style={{ display: 'flex', alignItems: 'center' }}>{isOnline ? <Wifi size={28} strokeWidth={2} /> : <WifiOff size={28} strokeWidth={2} />}</span>
-        <div style={{ flex: 1 }}>
+      <div className="p-4 sm:p-6" style={{ background: isOnline ? 'var(--green-light)' : 'var(--red-light)', borderRadius: 16, marginBottom: 20, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 14 }}>
+        <span style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>{isOnline ? <Wifi size={28} strokeWidth={2} /> : <WifiOff size={28} strokeWidth={2} />}</span>
+        <div style={{ flex: 1, minWidth: 160 }}>
           <div style={{ fontSize: 17, fontWeight: 800, color: isOnline ? 'var(--green)' : 'var(--red)' }}>
             {isOnline ? t('sync.online') : t('sync.offline')}
           </div>

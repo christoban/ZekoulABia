@@ -182,7 +182,7 @@ export default function InitProgrammesEcoleModal({
 
         {!loading && proposition && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {[
                 { label: 'Classes', value: proposition.resume.totalClasses, color: 'var(--sidebar)', bg: 'var(--bg2)' },
                 { label: 'Prog. à créer', value: proposition.resume.totalProgrammesACreer, color: 'var(--green)', bg: 'var(--green-light)' },

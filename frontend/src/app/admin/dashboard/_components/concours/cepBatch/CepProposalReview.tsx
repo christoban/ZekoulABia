@@ -13,7 +13,7 @@ interface Props {
 export function CepProposalReview({ proposal, selectedPromotions, setSelectedPromotions }: Props) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, textAlign: 'center' }}>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
         <div style={{ padding: 10, background: 'rgba(34, 197, 94, 0.08)', borderRadius: 8, border: '1px solid var(--green)' }}>
           <div style={{ fontSize: 11, color: 'var(--green)' }}>Confirmés</div>
           <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--green)' }}>{proposal.places.reussis}</div>

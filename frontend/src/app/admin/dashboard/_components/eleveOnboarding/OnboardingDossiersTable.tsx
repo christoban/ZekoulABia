@@ -36,7 +36,7 @@ export default function OnboardingDossiersTable({
         background: 'var(--surface, #fff)',
         borderRadius: 12,
         border: '1px solid var(--border, #e5e7eb)',
-        overflow: 'hidden',
+        overflowX: 'auto',
         boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
       }}
     >

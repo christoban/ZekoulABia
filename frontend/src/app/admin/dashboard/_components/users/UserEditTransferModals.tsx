@@ -59,10 +59,10 @@ export function UserEditModal({ user, onClose, onSuccess, onToast }: EditModalPr
   }
 
   return (
-    <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div onClick={e => e.stopPropagation()} className="px-5 py-5 md:px-7 md:py-6" style={{ background: 'var(--surface)', borderRadius: 16, width: 440, maxWidth: '94vw', boxShadow: '0 20px 60px rgba(0,0,0,0.18)' }}>
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 }}>
+      <div onClick={e => e.stopPropagation()} className="px-5 py-5 md:px-7 md:py-6" style={{ background: 'var(--surface)', borderRadius: 16, width: '100%', maxWidth: 'min(440px, 94vw)', maxHeight: '90dvh', overflowY: 'auto', boxShadow: '0 20px 60px rgba(0,0,0,0.18)' }}>
         <div className="text-[16px] md:text-[18px] mb-[12px] md:mb-[16px]" style={{ fontFamily: 'var(--font-spectral),Spectral,serif', fontWeight: 700, color: 'var(--text)' }}>{t('users.edit_modal.title')}</div>
-        <div className="gap-[10px] md:gap-[12px]" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-[10px] md:gap-[12px]">
           <div>
             <div className={sLbCls} style={sLb}>{t('users.edit_modal.first_name_label')}</div>
             <input className={sInCls} style={sIn} value={firstName} onChange={e => setFirstName(e.target.value)} />
@@ -75,7 +75,7 @@ export function UserEditModal({ user, onClose, onSuccess, onToast }: EditModalPr
         <div className={sLbCls} style={sLb}>{t('users.edit_modal.email_label')}</div>
         <input className={sInCls} style={sIn} type="email" value={email} onChange={e => setEmail(e.target.value)} />
         {user.role === 'STUDENT' && (
-          <div className="gap-[10px] md:gap-[12px] mt-[8px] md:mt-[10px]" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-[10px] md:gap-[12px] mt-[8px] md:mt-[10px]">
             <div>
               <div className={sLbCls} style={sLb}>{t('users.create_modal.dob_label')}</div>
               <input className={sInCls} style={sIn} type="date" value={dateOfBirth} onChange={e => setDateOfBirth(e.target.value)} />
@@ -156,8 +156,8 @@ export function UserTransferModal({ user, onClose, onSuccess, onToast }: Transfe
   }
 
   return (
-    <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div onClick={e => e.stopPropagation()} className="p-4 md:p-5" style={{ background: 'var(--surface)', borderRadius: 14, width: 400, maxWidth: '94vw', boxShadow: '0 20px 60px rgba(0,0,0,0.18)' }}>
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 }}>
+      <div onClick={e => e.stopPropagation()} className="p-4 md:p-5" style={{ background: 'var(--surface)', borderRadius: 14, width: '100%', maxWidth: 'min(400px, 94vw)', maxHeight: '90dvh', overflowY: 'auto', boxShadow: '0 20px 60px rgba(0,0,0,0.18)' }}>
         <div className="text-[15px] font-bold font-spectral" style={{ color: 'var(--text)', marginBottom: 3 }}>{t('users.transfer_modal.title')}</div>
         <div className="text-[11.5px] font-medium" style={{ color: 'var(--text2)', marginBottom: 14 }}>{t('users.transfer_modal.subtitle').replace('{name}', userName)}</div>
         <div className={sLbCls} style={sLb}>{t('users.transfer_modal.select_label')}</div>

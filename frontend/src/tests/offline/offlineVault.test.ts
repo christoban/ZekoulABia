@@ -102,5 +102,37 @@ describe('offlineVault (PBKDF2-SHA256)', () => {
     expect(afterClear.ok).toBe(false)
     if (!afterClear.ok) expect(afterClear.reason).toBe('NO_VAULT')
   })
+
+  it('isole strictement le coffre hors-ligne Groupe Scolaire (scope group) du coffre utilisateur', async () => {
+    await registerOfflineCredentials({
+      userId: 'admin-ecole-1',
+      email: 'fondateur@etoiles.cm',
+      password: 'Password!2026',
+      role: 'ADMIN',
+      nomComplet: 'Paul Mbarga',
+      dest: '/admin/dashboard',
+    }, 'user')
+
+    await registerOfflineCredentials({
+      userId: 'group-owner-1',
+      email: 'fondateur@etoiles.cm',
+      password: 'Password!2026',
+      role: 'GROUP_OWNER',
+      nomComplet: 'Paul Mbarga',
+      dest: '/group/dashboard',
+    }, 'group')
+
+    setOfflineVaultLocked(true, 'group')
+    expect(getOfflineVaultMeta('group')?.locked).toBe(true)
+    expect(getOfflineVaultMeta('user')?.locked).toBe(false)
+
+    const groupOk = await verifyOfflineUnlock('Password!2026', 'fondateur@etoiles.cm', 'group')
+    expect(groupOk.ok).toBe(true)
+    if (groupOk.ok) expect(groupOk.entry.dest).toBe('/group/dashboard')
+
+    clearOfflineVault('group')
+    expect(getOfflineVaultMeta('group')).toBeNull()
+    expect(getOfflineVaultMeta('user')?.userId).toBe('admin-ecole-1')
+  })
 })
 

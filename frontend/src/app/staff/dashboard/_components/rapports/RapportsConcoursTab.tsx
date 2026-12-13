@@ -35,10 +35,10 @@ export default function RapportsConcoursTab({ concours }: Props) {
             background: 'var(--surface, #fff)',
             border: '1px solid var(--border, #e5e7eb)',
             borderRadius: 12,
-            overflow: 'hidden',
+            overflowX: 'auto',
           }}
         >
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+          <table style={{ width: '100%', minWidth: 680, borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
               <tr style={{ background: 'var(--bg2, #f9fafb)', borderBottom: '1px solid var(--border)' }}>
                 <th style={{ textAlign: 'left', padding: '12px 16px', fontWeight: 700 }}>Session</th>

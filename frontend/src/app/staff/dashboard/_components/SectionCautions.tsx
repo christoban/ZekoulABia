@@ -148,7 +148,7 @@ export default function SectionCautions({ onToast }: Props) {
       </div>
 
       {!loading && !error && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12, marginBottom: 16 }}>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
           <div style={{ background: 'var(--surface)', borderRadius: 12, border: '1px solid var(--border)', padding: '10px 14px' }}>
             <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 4 }}>{t('cautions.kpiPending')}</div>
             <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--amber)' }}>{heldCount}</div>

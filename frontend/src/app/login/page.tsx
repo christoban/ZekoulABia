@@ -115,12 +115,11 @@ export default function LoginPage() {
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        justifyContent: 'center',
         background: 'var(--bg)',
         position: 'relative',
         overflowX: 'hidden',
-        paddingTop: 80,
-        paddingBottom: 40,
+        paddingTop: 5,
+        paddingBottom: 32,
         fontFamily: 'var(--font-nunito), Nunito, sans-serif',
       }}
     >
@@ -130,27 +129,25 @@ export default function LoginPage() {
       {/* Bande multicolore camerounaise */}
       <div className="deco-band" style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10, height: 5 }} />
 
-      {/* En-tête commun */}
+      {/* En-tête commun (dans le flux pour ne jamais recouvrir la carte sur 360px) */}
       <header
+        className="w-full px-4 py-3 sm:px-6 sm:py-4"
         style={{
-          position: 'absolute',
-          top: 5,
-          left: 0,
-          right: 0,
+          position: 'relative',
           zIndex: 10,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '16px 24px',
+          gap: 12,
         }}
       >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
           <ZekoulLogo variant="horizontal" surface="auto" height={32} priority />
           <span style={{ display: 'block', fontSize: 11, color: 'var(--text-muted)', fontWeight: 600 }}>
             {t('login.tagline')}
           </span>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
           <ThemeToggle />
           <LanguageSwitch compact />
         </div>
@@ -161,6 +158,7 @@ export default function LoginPage() {
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease: 'easeOut' }}
+        className="my-auto py-3"
         style={{
           position: 'relative',
           zIndex: 1,
@@ -297,9 +295,24 @@ export default function LoginPage() {
         )}
       </motion.main>
 
-      {/* Footer Copyright */}
-      <footer style={{ position: 'relative', zIndex: 1, marginTop: 24, textAlign: 'center', fontSize: 12, color: 'var(--text-muted)', fontWeight: 500 }}>
-        {t('login.copyright', { year: String(new Date().getFullYear()) })}
+      {/* Lien discret Espace Groupe Scolaire + Footer Copyright */}
+      <footer style={{ position: 'relative', zIndex: 1, marginTop: 20, textAlign: 'center', fontSize: 12, color: 'var(--text-muted)', fontWeight: 500, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, padding: '0 16px' }}>
+        <a
+          href="/group/login"
+          style={{
+            fontSize: 12.5,
+            fontWeight: 700,
+            color: 'var(--primary)',
+            textDecoration: 'none',
+            padding: '6px 12px',
+            borderRadius: 999,
+            background: 'var(--primary-subtle)',
+            border: '1px solid var(--border)',
+          }}
+        >
+          {t('login.group_portal_link')}
+        </a>
+        <div>{t('login.copyright', { year: String(new Date().getFullYear()) })}</div>
       </footer>
 
       <LoginModals

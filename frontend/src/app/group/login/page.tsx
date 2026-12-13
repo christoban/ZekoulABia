@@ -2,10 +2,16 @@
 
 import { useState, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { Check } from 'lucide-react'
+import { Check, WifiOff } from 'lucide-react'
 import LanguageSwitch from '@/components/LanguageSwitch'
 import ThemeToggle from '@/components/ThemeToggle'
 import ZekoulLogo from '@/components/brand/ZekoulLogo'
+import {
+  getOfflineVaultMeta,
+  registerOfflineCredentials,
+  setOfflineVaultLocked,
+  verifyOfflineUnlock,
+} from '@/lib/offline/offlineVault'
 import type { AlertState } from './_components/GroupLoginPrimitives'
 import {
   GroupStep1Credentials,
@@ -25,6 +31,22 @@ export default function GroupOwnerLogin() {
   const [showPwd, setShowPwd] = useState(false)
   const [loading1, setLoading1] = useState(false)
   const [alert1, setAlert1] = useState<AlertState | null>(null)
+  const [isOffline, setIsOffline] = useState(false)
+  const [hasOfflineVault, setHasOfflineVault] = useState(false)
+
+  useEffect(() => {
+    const syncNet = () => {
+      setIsOffline(typeof navigator !== 'undefined' && !navigator.onLine)
+      setHasOfflineVault(Boolean(getOfflineVaultMeta('group')))
+    }
+    syncNet()
+    window.addEventListener('online', syncNet)
+    window.addEventListener('offline', syncNet)
+    return () => {
+      window.removeEventListener('online', syncNet)
+      window.removeEventListener('offline', syncNet)
+    }
+  }, [])
 
   // Step 2
   const [otp, setOtp] = useState(['', '', '', '', '', ''])
@@ -92,12 +114,59 @@ export default function GroupOwnerLogin() {
     }, 1000)
   }
 
+  const persistGroupVaultAndRedirect = async (targetAlert: (a: AlertState) => void) => {
+    try {
+      const meRes = await fetch(`${API_BASE}/api/v2/group/auth/me`, { credentials: 'include' })
+      const meData = await meRes.json()
+      if (meRes.ok && meData.success && meData.data?.id) {
+        await registerOfflineCredentials(
+          {
+            userId: meData.data.id,
+            email,
+            password,
+            role: 'GROUP_OWNER',
+            nomComplet: meData.data.name || email,
+            dest: '/group/dashboard',
+          },
+          'group',
+        )
+      }
+    } catch {
+      // Non bloquant
+    }
+    targetAlert({ msg: 'Authentification réussie — Redirection...', type: 'success' })
+    setTimeout(() => router.push('/group/dashboard'), 900)
+  }
+
+  const tryOfflineGroupUnlock = async (): Promise<boolean> => {
+    const res = await verifyOfflineUnlock(password, email, 'group')
+    if (res.ok) {
+      setOfflineVaultLocked(false, 'group')
+      setAlert1({ msg: 'Déverrouillage hors-ligne réussi — Accès à vos données locales…', type: 'success' })
+      setTimeout(() => router.push('/group/dashboard'), 600)
+      return true
+    }
+    if (res.reason === 'NO_VAULT') {
+      setAlert1({
+        msg: 'Mode hors-ligne : connectez-vous au moins une fois en ligne sur cet appareil pour activer l’accès hors-ligne.',
+        type: 'error',
+      })
+    } else {
+      setAlert1({ msg: 'Identifiants hors-ligne incorrects pour le compte enregistré sur cet appareil.', type: 'error' })
+    }
+    return false
+  }
+
   const handleStep1 = async () => {
     setAlert1(null)
     if (!email || !password) { setAlert1({ msg: 'Email et mot de passe requis', type: 'error' }); return }
     if (!email.includes('@')) { setAlert1({ msg: 'Format email invalide', type: 'error' }); return }
     setLoading1(true)
     try {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        await tryOfflineGroupUnlock()
+        return
+      }
       const res = await fetch(`${API_BASE}/api/v2/group/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -110,7 +179,12 @@ export default function GroupOwnerLogin() {
       setStep(2)
       setTimeout(() => otpRefs.current[0]?.focus(), 100)
     } catch (err: unknown) {
-      setAlert1({ msg: err instanceof Error ? err.message : 'Erreur', type: 'error' })
+      const isNet = err instanceof TypeError || (typeof navigator !== 'undefined' && !navigator.onLine)
+      if (isNet) {
+        await tryOfflineGroupUnlock()
+      } else {
+        setAlert1({ msg: err instanceof Error ? err.message : 'Erreur', type: 'error' })
+      }
     } finally {
       setLoading1(false)
     }
@@ -132,8 +206,7 @@ export default function GroupOwnerLogin() {
       if (data.mfaRequired) {
         setStep(3)
       } else {
-        setAlert2({ msg: 'Authentification réussie — Redirection...', type: 'success' })
-        setTimeout(() => router.push('/group/dashboard'), 1500)
+        await persistGroupVaultAndRedirect(setAlert2)
       }
     } catch (err: unknown) {
       setAlert2({ msg: err instanceof Error ? err.message : 'Erreur', type: 'error' })
@@ -204,8 +277,7 @@ export default function GroupOwnerLogin() {
       const data = await res.json()
       if (!data.success) throw new Error(data.message)
       if (totpRef.current) clearInterval(totpRef.current)
-      setAlert3({ msg: 'Authentification réussie — Redirection vers le dashboard...', type: 'success' })
-      setTimeout(() => router.push('/group/dashboard'), 1500)
+      await persistGroupVaultAndRedirect(setAlert3)
     } catch (err: unknown) {
       setAlert3({ msg: err instanceof Error ? err.message : 'Erreur', type: 'error' })
     } finally {
@@ -223,12 +295,11 @@ export default function GroupOwnerLogin() {
       display: 'flex',
       flexDirection: 'column',
       alignItems: 'center',
-      justifyContent: 'center',
       background: 'var(--bg)',
       position: 'relative',
       overflowX: 'hidden',
-      paddingTop: 80,
-      paddingBottom: 40,
+      paddingTop: 5,
+      paddingBottom: 32,
       fontFamily: 'var(--font-nunito), Nunito, sans-serif',
     }}>
       {/* Motif géométrique discret */}
@@ -237,26 +308,39 @@ export default function GroupOwnerLogin() {
       {/* Bande multicolore camerounaise */}
       <div className="deco-band" style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10, height: 5 }} />
 
-      {/* En-tête commun */}
-      <header style={{
-        position: 'absolute', top: 5, left: 0, right: 0, zIndex: 10,
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '16px 24px',
-      }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+      {/* En-tête commun (dans le flux pour éviter tout chevauchement sur 360px) */}
+      <header
+        className="w-full px-4 py-3 sm:px-6 sm:py-4"
+        style={{
+          position: 'relative', zIndex: 10,
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
+        }}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
           <ZekoulLogo variant="horizontal" surface="auto" height={32} priority />
           <span style={{ display: 'block', fontSize: 11, color: 'var(--text-muted)', fontWeight: 600 }}>
             Espace Fondateur de Groupe
           </span>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
           <ThemeToggle />
           <LanguageSwitch compact />
         </div>
       </header>
 
+      {isOffline && (
+        <div className="w-[calc(100%-32px)] max-w-[440px] mb-2 px-3.5 py-2.5 rounded-xl flex items-center gap-2 text-xs font-bold relative z-10" style={{ background: 'var(--amber-light)', border: '1px solid var(--amber)', color: 'var(--amber)' }}>
+          <WifiOff size={15} className="shrink-0" />
+          <span>
+            {hasOfflineVault
+              ? 'Mode hors-ligne actif : entrez vos identifiants pour déverrouiller vos données locales.'
+              : 'Mode hors-ligne : connectez-vous une première fois en ligne sur cet appareil.'}
+          </span>
+        </div>
+      )}
+
       {/* Form Card */}
-      <main style={{
+      <main className="my-auto py-2" style={{
         position: 'relative',
         zIndex: 1,
         maxWidth: 480,

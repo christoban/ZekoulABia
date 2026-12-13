@@ -60,8 +60,8 @@ export default function BulletinModalLight({ bulletin, onClose }: Props) {
   const subjects = bulletin.subjectLines || []
 
   return (
-    <ModalOverlay onClose={onClose}>
-      <div style={{ position: 'relative', width: '100%', maxWidth: 700 }}>
+    <ModalOverlay onClose={onClose} maxWidth={720}>
+      <div style={{ position: 'relative', width: '100%' }}>
         {/* Style d'impression dédié */}
         <style dangerouslySetInnerHTML={{ __html: `
           @media print {
@@ -94,18 +94,19 @@ export default function BulletinModalLight({ bulletin, onClose }: Props) {
           className="no-print"
           style={{
             position: 'absolute',
-            top: -6,
-            right: -6,
+            top: 8,
+            right: 8,
             background: 'var(--bg2)',
-            border: 'none',
+            border: '1px solid var(--border)',
             borderRadius: '50%',
-            width: 28,
-            height: 28,
+            width: 30,
+            height: 30,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             cursor: 'pointer',
             color: 'var(--text2)',
+            zIndex: 2,
           }}
           aria-label="Fermer"
         >
@@ -125,7 +126,7 @@ export default function BulletinModalLight({ bulletin, onClose }: Props) {
           }}
         >
           {/* Entête */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '2px solid var(--border)', paddingBottom: 12, marginBottom: 14 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8, borderBottom: '2px solid var(--border)', paddingBottom: 12, paddingRight: 32, marginBottom: 14 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               {bulletin.schoolLogoUrl ? (
                 <img src={bulletin.schoolLogoUrl} alt="Logo" style={{ width: 44, height: 44, objectFit: 'contain', borderRadius: 6 }} />
@@ -147,7 +148,7 @@ export default function BulletinModalLight({ bulletin, onClose }: Props) {
           </div>
 
           {/* Encart élève */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg2)', borderRadius: 8, padding: '10px 14px', marginBottom: 14 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8, background: 'var(--bg2)', borderRadius: 8, padding: '10px 14px', marginBottom: 14 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <User size={15} style={{ color: 'var(--text3)' }} />
               <span style={{ fontWeight: 800, fontSize: 13 }}>{bulletin.studentName || 'Élève'}</span>
@@ -199,7 +200,7 @@ export default function BulletinModalLight({ bulletin, onClose }: Props) {
           </div>
 
           {/* Synthèse générale */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginBottom: 14 }}>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-3.5">
             <div style={{ background: 'var(--bg2)', borderRadius: 8, padding: '10px', textAlign: 'center' }}>
               <div style={{ fontSize: 18, fontWeight: 900, color: NOTE_COLOR(bulletin.generalAverage) }}>
                 {bulletin.generalAverage != null ? bulletin.generalAverage.toFixed(2) : '—'} / 20

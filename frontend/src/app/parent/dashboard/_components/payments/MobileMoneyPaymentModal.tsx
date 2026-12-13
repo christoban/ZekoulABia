@@ -35,7 +35,7 @@ export default function MobileMoneyPaymentModal({
       <div
         onClick={(e) => e.stopPropagation()}
         className="px-4 py-4 md:px-6 md:py-5"
-        style={{ background: 'var(--surface)', borderRadius: 14, width: 440, maxWidth: '94vw', boxShadow: '0 20px 60px rgba(0,0,0,0.2)' }}
+        style={{ background: 'var(--surface)', borderRadius: 14, width: '100%', maxWidth: 'min(440px, 94vw)', maxHeight: '90dvh', overflowY: 'auto', boxShadow: '0 20px 60px rgba(0,0,0,0.2)' }}
       >
         {/* ÉTAPE 1 : FORMULAIRE DE SAISIE */}
         {modal.step === 'FORM' && (

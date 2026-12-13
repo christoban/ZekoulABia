@@ -339,7 +339,7 @@ export default function InvoiceDetailsModal({
             )}
 
             <div style={{ border: '1px solid var(--border)', borderRadius: 10, padding: 12 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8 }}>
                 <strong style={{ fontSize: 13, color: 'var(--text)' }}>
                   Échéancier ({details.installments.length || 0} tranches)
                 </strong>
@@ -353,7 +353,7 @@ export default function InvoiceDetailsModal({
               {editingInstallments ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {tranches.map((tr, idx) => (
-                    <div key={idx} style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1fr auto', gap: 6, alignItems: 'center' }}>
+                    <div key={idx} className="grid grid-cols-1 sm:grid-cols-[1.2fr_1fr_1fr_auto] gap-1.5 items-center">
                       <input value={tr.label} onChange={(e) => setTranches((prev) => prev.map((x, i) => (i === idx ? { ...x, label: e.target.value } : x)))} placeholder={`Tranche ${idx + 1}`} style={{ padding: '6px 8px', borderRadius: 6, border: '1px solid var(--border2)', fontSize: 12 }} />
                       <input type="number" value={tr.amount} onChange={(e) => setTranches((prev) => prev.map((x, i) => (i === idx ? { ...x, amount: e.target.value } : x)))} style={{ padding: '6px 8px', borderRadius: 6, border: '1px solid var(--border2)', fontSize: 12 }} />
                       <input type="date" value={tr.dueDate} onChange={(e) => setTranches((prev) => prev.map((x, i) => (i === idx ? { ...x, dueDate: e.target.value } : x)))} style={{ padding: '6px 8px', borderRadius: 6, border: '1px solid var(--border2)', fontSize: 12 }} />
@@ -381,7 +381,7 @@ export default function InvoiceDetailsModal({
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   {details.installments.map((inst) => (
-                    <div key={inst.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, padding: '6px 8px', background: 'var(--bg2)', borderRadius: 7 }}>
+                    <div key={inst.id} style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 6, fontSize: 12, padding: '6px 8px', background: 'var(--bg2)', borderRadius: 7 }}>
                       <span>
                         <strong>{inst.label}</strong> — échéance {new Date(inst.dueDate).toLocaleDateString('fr-FR')}
                       </span>
@@ -395,7 +395,7 @@ export default function InvoiceDetailsModal({
             </div>
 
             <div style={{ border: '1px solid var(--border)', borderRadius: 10, padding: 12 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8 }}>
                 <strong style={{ fontSize: 13, color: 'var(--text)' }}>Remises accordées ({details.discounts.length})</strong>
                 {canManage && (
                   <button type="button" onClick={() => setDiscountOpen((v) => !v)} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11.5, fontWeight: 700, padding: '4px 10px', borderRadius: 6, cursor: 'pointer', border: '1px solid var(--border2)', background: 'var(--surface)', color: 'var(--text2)' }}>
@@ -405,7 +405,7 @@ export default function InvoiceDetailsModal({
               </div>
               {discountOpen && (
                 <form onSubmit={submitDiscount} style={{ display: 'grid', gap: 8, marginBottom: 10, padding: 10, background: 'var(--bg2)', borderRadius: 8 }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <select value={reasonType} onChange={(e) => setReasonType(e.target.value)} style={{ padding: '6px 8px', borderRadius: 6, border: '1px solid var(--border2)', fontSize: 12 }}>
                       {DISCOUNT_REASONS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
                     </select>

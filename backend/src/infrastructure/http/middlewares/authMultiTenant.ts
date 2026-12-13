@@ -32,6 +32,8 @@ declare global {
         email: string;
         name: string;
         groupId: string | null;
+        groupName?: string | null;
+        groupStatus?: string | null;
         schoolIds: string[];
       };
       user?: AuthPayload;
@@ -152,6 +154,8 @@ export const protectGroupOwner = async (req: Request, res: Response, next: NextF
       email: owner.email,
       name: owner.name,
       groupId: owner.group?.id ?? null,
+      groupName: owner.group?.name ?? null,
+      groupStatus: owner.group?.status ?? null,
       schoolIds: owner.group?.schools.map((s) => s.id) ?? [],
     };
 

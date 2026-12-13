@@ -44,8 +44,8 @@ export function UserDocModal({ user, onClose }: UserDocModalProps) {
   }
 
   return (
-    <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div onClick={e => e.stopPropagation()} className="p-4 md:p-5" style={{ background: 'var(--surface)', borderRadius: 14, width: 420, maxWidth: '94vw', boxShadow: '0 20px 60px rgba(0,0,0,0.18)' }}>
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 }}>
+      <div onClick={e => e.stopPropagation()} className="p-4 md:p-5" style={{ background: 'var(--surface)', borderRadius: 14, width: '100%', maxWidth: 'min(420px, 94vw)', maxHeight: '90dvh', overflowY: 'auto', boxShadow: '0 20px 60px rgba(0,0,0,0.18)' }}>
         <div className="text-[15px] font-bold font-spectral" style={{ color: 'var(--text)', marginBottom: 2 }}>{t('users.doc_modal.title')}</div>
         <div className="text-[11.5px] font-medium" style={{ color: 'var(--text2)', marginBottom: 14 }}>{userName}</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -146,7 +146,7 @@ export function UserReauthModal({ userId, onClose, onDeleted, onToast }: UserRea
   return (
     <>
       <div onClick={() => !loading && onClose()} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(26,18,9,0.5)', backdropFilter: 'blur(3px)' }} />
-      <div style={{ position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%,-50%)', zIndex: 201, width: '92%', maxWidth: 400, borderRadius: 16 }}>
+      <div style={{ position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%,-50%)', zIndex: 201, width: '92%', maxWidth: 400, maxHeight: '90dvh', overflowY: 'auto', borderRadius: 16 }}>
         <div className="px-5 py-5 md:px-7 md:py-6" style={{ background: 'var(--surface)', borderRadius: 16, boxShadow: '0 24px 64px rgba(0,0,0,0.18)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
             <KeyRound size={17} color="var(--text)" />

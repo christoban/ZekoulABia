@@ -184,8 +184,8 @@ export default function SectionElevesAffectationsStaff({ onToast }: Props) {
           <p style={{ margin: 0, fontSize: 12.5, color: 'var(--text3)' }}>Aucun élève dans cette classe</p>
         </div>
       ) : (
-        <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 10, overflow: 'hidden' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, color: 'var(--text)' }}>
+        <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 10, overflowX: 'auto' }}>
+          <table style={{ width: '100%', minWidth: 420, borderCollapse: 'collapse', fontSize: 12, color: 'var(--text)' }}>
             <thead>
               <tr style={{ background: 'var(--bg2)', textAlign: 'left', borderBottom: '1px solid var(--border)' }}>
                 <th style={{ padding: '8px 12px', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.4px', color: 'var(--text3)' }}>Nom & Prénom</th>

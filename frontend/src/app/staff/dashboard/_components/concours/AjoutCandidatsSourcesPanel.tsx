@@ -77,7 +77,7 @@ export default function AjoutCandidatsSourcesPanel({
 }: Props) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         {SOURCES.map((s) => {
           const Icon = s.icon;
           const isSelected = source === s.id;

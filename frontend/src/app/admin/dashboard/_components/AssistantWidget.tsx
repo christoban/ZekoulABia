@@ -245,7 +245,7 @@ export default function AssistantWidget({ section, rolePrefix = 'admin', suggest
       {isIdle && !open && !modalActive && (
         <button
           onClick={() => setOpen(true)}
-          className={`fixed z-[1199] ${isMessagerieSection ? 'bottom-[calc(200px+env(safe-area-inset-bottom,0px))] md:bottom-[152px]' : 'bottom-[calc(136px+env(safe-area-inset-bottom,0px))] md:bottom-[92px]'} right-4 md:right-6 border-[1.5px] border-[var(--border)] rounded-xl md:rounded-2xl p-2.5 md:px-4 md:py-2.5 text-[12px] md:text-[13.5px] font-bold text-[var(--text)] cursor-pointer shadow-lg flex items-center gap-2 max-w-[200px] md:max-w-[220px]`}
+          className={`fixed z-[45] ${isMessagerieSection ? 'bottom-[calc(200px+env(safe-area-inset-bottom,0px))] md:bottom-[152px]' : 'bottom-[calc(136px+env(safe-area-inset-bottom,0px))] md:bottom-[92px]'} right-4 md:right-6 border-[1.5px] border-[var(--border)] rounded-xl md:rounded-2xl p-2.5 md:px-4 md:py-2.5 text-[12px] md:text-[13.5px] font-bold text-[var(--text)] cursor-pointer shadow-lg flex items-center gap-2 max-w-[200px] md:max-w-[220px]`}
           style={{
             background: 'var(--surface)',
             fontFamily: 'inherit',
@@ -260,7 +260,7 @@ export default function AssistantWidget({ section, rolePrefix = 'admin', suggest
       {!open && !modalActive && (
         <button
           onClick={() => setOpen(o => !o)}
-          className={`fixed z-[1200] ${isMessagerieSection ? 'bottom-[calc(130px+env(safe-area-inset-bottom,0px))] md:bottom-[72px]' : 'bottom-[calc(70px+env(safe-area-inset-bottom,0px))] md:bottom-6'} right-4 md:right-6 w-[52px] h-[52px] md:w-auto md:h-[58px] rounded-[16px] md:rounded-[30px] md:px-[18px] border-none cursor-pointer flex items-center justify-center gap-2 md:gap-2.5 font-extrabold text-[14px] md:text-[15px]`}
+          className={`fixed z-[45] ${isMessagerieSection ? 'bottom-[calc(130px+env(safe-area-inset-bottom,0px))] md:bottom-[72px]' : 'bottom-[calc(70px+env(safe-area-inset-bottom,0px))] md:bottom-6'} right-4 md:right-6 w-[52px] h-[52px] md:w-auto md:h-[58px] rounded-[16px] md:rounded-[30px] md:px-[18px] border-none cursor-pointer flex items-center justify-center gap-2 md:gap-2.5 font-extrabold text-[14px] md:text-[15px]`}
           style={{
             background: 'var(--accent)', color: 'var(--sidebar-bg)',
             fontFamily: 'inherit',
@@ -277,9 +277,9 @@ export default function AssistantWidget({ section, rolePrefix = 'admin', suggest
       {open && (
         <>
           <div className="md:hidden" onClick={() => setOpen(false)}
-            style={{ position: 'fixed', inset: 0, zIndex: 1199, background: 'rgba(15,17,12,0.5)' }} />
+            style={{ position: 'fixed', inset: 0, zIndex: 1049, background: 'rgba(15,17,12,0.5)' }} />
           <div onClick={e => e.stopPropagation()}
-            className="fixed z-[1200] flex flex-col overflow-hidden left-4 right-4 bottom-[calc(16px+env(safe-area-inset-bottom))] h-[60dvh] max-h-[560px] rounded-[20px] md:left-auto md:right-[24px] md:bottom-[92px] md:w-[400px] md:h-[560px] md:max-w-[calc(100vw-32px)] md:max-h-[calc(100vh-140px)] md:rounded-[18px]"
+            className="fixed z-[1050] flex flex-col overflow-hidden left-4 right-4 bottom-[calc(16px+env(safe-area-inset-bottom))] h-[60dvh] max-h-[560px] rounded-[20px] md:left-auto md:right-[24px] md:bottom-[92px] md:w-[400px] md:h-[560px] md:max-w-[calc(100vw-32px)] md:max-h-[calc(100vh-140px)] md:rounded-[18px]"
             style={{
               background: 'var(--surface)', border: '1.5px solid var(--border)',
               boxShadow: '0 20px 60px rgba(0,0,0,0.22)',

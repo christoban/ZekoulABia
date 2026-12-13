@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { LayoutDashboard, Building2, BookOpen, Shield, FlaskConical, Users, FileText } from 'lucide-react'
+import { LayoutDashboard, Building2, Layers, BookOpen, Shield, FlaskConical, Users, FileText } from 'lucide-react'
 import { useT } from '@/lib/i18n'
 import type { Section } from '../_types'
 import { AppBottomNav } from '@/components/shell/AppBottomNav'
@@ -32,6 +32,12 @@ const NAV_ITEMS: BottomNavItem[] = [
     section: 'schools',
     labelKey: 'nav.schools',
     icon: Building2,
+  },
+  {
+    id: 'groups',
+    section: 'groups',
+    labelKey: 'nav.groups_short',
+    icon: Layers,
   },
   {
     id: 'referentiels',
@@ -70,6 +76,7 @@ export default function MasterBottomNav({ currentSection, userRole, onNav }: Pro
 
   const visibleItems = NAV_ITEMS.filter((item) => {
     if (item.id === 'team') return userRole === 'super_admin'
+    if (item.id === 'groups') return userRole === 'super_admin' || userRole === 'platform_admin' || userRole === 'school_manager'
     if (item.id === 'mode-test') return userRole === 'super_admin' || userRole === 'platform_admin' || userRole === 'school_manager'
     if (item.id === 'referentiels') return userRole === 'super_admin' || userRole === 'platform_admin'
     return true

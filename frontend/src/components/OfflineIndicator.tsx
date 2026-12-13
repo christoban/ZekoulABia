@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, useEffect, useRef, useCallback } from 'react'
-import { WifiOff, RefreshCw, Clock, CheckCircle2, X } from 'lucide-react'
+import { useState, useEffect, useRef } from 'react'
+import { WifiOff, RefreshCw, Clock, CheckCircle2, X, AlertTriangle } from 'lucide-react'
 import { useSyncQueue } from '@/hooks/useSyncQueue'
 import { useT } from '@/lib/i18n'
 
@@ -127,18 +127,20 @@ export function OfflineIndicator() {
 
   if (isOnline && pendingCount === 0 && failedCount === 0 && conflictCount === 0 && !sessionPaused && !syncing && !showSuccess) return null
 
-  // Si l'utilisateur a fermé la bannière : pastille discrète et DÉPLAÇABLE (touch & mouse)
+  // Si l'utilisateur a fermé la bannière : pastille discrète et DÉPLAÇABLE (desktop uniquement ;
+  // sur mobile l'indicateur compact dans la barre supérieure évite tout blocage d'écran)
   if (dismissed && !isOnline) {
     const currentX = pillPos?.x ?? 16
     const currentY = pillPos?.y ?? 120
 
     return (
       <div
+        className="hidden md:block"
         style={{
           position: 'fixed',
           left: currentX,
           top: currentY,
-          zIndex: 1250,
+          zIndex: 35,
           touchAction: 'none',
           userSelect: 'none',
         }}
@@ -166,21 +168,16 @@ export function OfflineIndicator() {
 
   if (dismissed) return null
 
-  // Bannière complète : positionnée pour ne JAMAIS chevaucher l'assistant IA
-  // Mobile : bottom-[76px], left-3, right-[76px] (laisse 76px libre à droite pour le bouton IA)
-  // Desktop : bottom-6, left-6 (l'assistant est en bas à droite)
+  const hasSyncAlert = isOnline && !syncing && pendingCount === 0 && (sessionPaused || failedCount > 0 || conflictCount > 0)
+
+  // Bannière flottante réservée au desktop (z-35 : toujours sous les modales, toasts et confirmations).
+  // Sur mobile (< md), le statut hors-ligne vit dans OfflineSyncButtonPopover (AppTopbar) afin de ne jamais bloquer les champs ou boutons.
   return (
     <div
-      className="fixed z-[1250] bottom-[76px] left-3 right-[76px] md:left-6 md:right-auto md:bottom-6 md:max-w-[340px] rounded-2xl p-3.5 shadow-2xl border font-sans text-sm font-semibold flex flex-col gap-2 transition-all animate-in fade-in slide-in-from-bottom-2 duration-200"
+      className="hidden md:flex fixed z-[35] left-6 bottom-6 max-w-[340px] rounded-2xl p-3.5 shadow-2xl border font-sans text-sm font-semibold flex-col gap-2 transition-all animate-in fade-in slide-in-from-bottom-2 duration-200"
       style={{
-        background: !isOnline
-          ? 'var(--surface)'
-          : syncing
-          ? 'var(--surface)'
-          : pendingCount > 0
-          ? 'var(--surface)'
-          : 'var(--surface)',
-        borderColor: !isOnline
+        background: 'var(--surface)',
+        borderColor: !isOnline || hasSyncAlert
           ? 'var(--red)'
           : syncing
           ? 'var(--blue)'
@@ -196,12 +193,13 @@ export function OfflineIndicator() {
           {!isOnline && <WifiOff size={18} className="shrink-0 text-[var(--red)]" />}
           {syncing && <RefreshCw size={18} className="shrink-0 animate-spin text-[var(--blue)]" />}
           {isOnline && !syncing && pendingCount > 0 && <Clock size={18} className="shrink-0 text-[var(--amber)]" />}
-          {showSuccess && <CheckCircle2 size={18} className="shrink-0 text-[var(--green)]" />}
+          {hasSyncAlert && <AlertTriangle size={18} className="shrink-0 text-[var(--red)]" />}
+          {showSuccess && !hasSyncAlert && <CheckCircle2 size={18} className="shrink-0 text-[var(--green)]" />}
 
           <span
             className="text-[13px] font-extrabold"
             style={{
-              color: !isOnline
+              color: !isOnline || hasSyncAlert
                 ? 'var(--red)'
                 : syncing
                 ? 'var(--blue)'
@@ -213,7 +211,8 @@ export function OfflineIndicator() {
             {!isOnline && (t('offline.title') ?? 'Mode hors-ligne')}
             {syncing && (t('offline.syncing') ?? 'Synchronisation…')}
             {isOnline && !syncing && pendingCount > 0 && `${pendingCount} ${t('offline.element')}${pendingCount > 1 ? 's' : ''} ${t('offline.pending')}`}
-            {showSuccess && `${syncedCount} ${t('offline.element')}${syncedCount > 1 ? 's' : ''} ${t('offline.synced')}`}
+            {hasSyncAlert && (sessionPaused ? 'Session expirée' : failedCount > 0 ? 'Échec de synchronisation' : 'Conflit de synchronisation')}
+            {showSuccess && !hasSyncAlert && `${syncedCount} ${t('offline.element')}${syncedCount > 1 ? 's' : ''} ${t('offline.synced')}`}
           </span>
         </div>
 

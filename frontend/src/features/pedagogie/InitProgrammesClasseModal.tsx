@@ -238,7 +238,7 @@ export default function InitProgrammesClasseModal({
         {!loadingPreview && proposition && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {/* Résumé chiffré */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {[
                 { label: 'À créer', value: proposition.resume.aCreer, color: 'var(--green)', bg: 'var(--green-light)' },
                 { label: 'Leçons', value: proposition.resume.totalLeconsACreer, color: 'var(--blue)', bg: 'var(--blue-light)' },

@@ -12,12 +12,14 @@ export interface InvitationProps {
   plan: string;
   status: 'PENDING' | 'USED' | 'EXPIRED';
   expiresAt: Date;
+  autoApproveOnComplete?: boolean;
   notes?: string;
   createdAt: Date;
 }
 
 export interface CompleteOnboardingCommand {
   token: string;
+  autoApprove?: boolean;
   school: {
     id: string;
     name: string;
@@ -49,5 +51,5 @@ export interface InvitationRepository {
   marquerUtilisee(token: string): Promise<void>;
   marquerExpiree(token: string): Promise<void>;
   /** Finalise l'inscription via invitation : met à jour l'école, crée l'admin et marque l'invitation USED — en une transaction atomique. */
-  completeOnboarding(command: CompleteOnboardingCommand): Promise<{ schoolId: string }>;
+  completeOnboarding(command: CompleteOnboardingCommand): Promise<{ schoolId: string; status?: string }>;
 }

@@ -173,7 +173,7 @@ export default function SectionAPEEStaff({ onToast }: Props) {
       )}
 
       {solde && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, marginBottom: 14 }}>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 mb-3.5">
           {[
             { label: t('apee.totalCollectes'), value: fmtCFA(solde.totalCollectes), color: 'var(--green)' },
             { label: t('apee.totalDepenses'), value: fmtCFA(solde.totalDepenses), color: 'var(--red)' },
@@ -188,7 +188,7 @@ export default function SectionAPEEStaff({ onToast }: Props) {
         </div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: '270px 1fr', gap: 12 }}>
+      <div className="grid grid-cols-1 lg:grid-cols-[270px_1fr] gap-3">
         <form onSubmit={submitTransaction} style={{ background: 'var(--surface)', borderRadius: 10, border: '1px solid var(--border)', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 9, height: 'fit-content' }}>
           <div style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 6 }}>
             <HandCoins size={15} /> {t('apee.newTransaction')}

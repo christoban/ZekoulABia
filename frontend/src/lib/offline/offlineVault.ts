@@ -13,7 +13,14 @@
  */
 
 const VAULT_STORAGE_KEY = 'zekoulabia_offline_vault'
+const GROUP_VAULT_STORAGE_KEY = 'zekoulabia_offline_group_vault'
 const PBKDF2_ITERATIONS = 100_000
+
+export type OfflineVaultScope = 'user' | 'group'
+
+function vaultKey(scope: OfflineVaultScope): string {
+  return scope === 'group' ? GROUP_VAULT_STORAGE_KEY : VAULT_STORAGE_KEY
+}
 
 export interface OfflineVaultEntry {
   version: 1
@@ -93,10 +100,10 @@ async function hashNormalizedEmail(email: string, salt: string): Promise<string>
   return bytesToBase64(new Uint8Array(digest))
 }
 
-function readRawVault(): OfflineVaultEntry | null {
+function readRawVault(scope: OfflineVaultScope = 'user'): OfflineVaultEntry | null {
   if (typeof window === 'undefined') return null
   try {
-    const raw = localStorage.getItem(VAULT_STORAGE_KEY)
+    const raw = localStorage.getItem(vaultKey(scope))
     if (!raw) return null
     const parsed = JSON.parse(raw) as Partial<OfflineVaultEntry>
     if (
@@ -117,8 +124,8 @@ function readRawVault(): OfflineVaultEntry | null {
   }
 }
 
-export function getOfflineVaultMeta(): OfflineVaultMeta | null {
-  const entry = readRawVault()
+export function getOfflineVaultMeta(scope: OfflineVaultScope = 'user'): OfflineVaultMeta | null {
+  const entry = readRawVault(scope)
   if (!entry) return null
   return {
     userId: entry.userId,
@@ -130,14 +137,17 @@ export function getOfflineVaultMeta(): OfflineVaultMeta | null {
   }
 }
 
-export async function registerOfflineCredentials(params: {
-  userId: string
-  email: string
-  password: string
-  role: string
-  nomComplet: string
-  dest: string
-}): Promise<void> {
+export async function registerOfflineCredentials(
+  params: {
+    userId: string
+    email: string
+    password: string
+    role: string
+    nomComplet: string
+    dest: string
+  },
+  scope: OfflineVaultScope = 'user',
+): Promise<void> {
   if (typeof window === 'undefined' || !crypto?.subtle) return
   if (!params.email.trim() || !params.password) return
 
@@ -165,7 +175,7 @@ export async function registerOfflineCredentials(params: {
   }
 
   try {
-    localStorage.setItem(VAULT_STORAGE_KEY, JSON.stringify(entry))
+    localStorage.setItem(vaultKey(scope), JSON.stringify(entry))
   } catch {
     // Quota ou stockage privé : non bloquant
   }
@@ -174,11 +184,12 @@ export async function registerOfflineCredentials(params: {
 export async function verifyOfflineUnlock(
   password: string,
   email?: string,
+  scope: OfflineVaultScope = 'user',
 ): Promise<{ ok: true; entry: OfflineVaultMeta } | { ok: false; reason: 'NO_VAULT' | 'INVALID_CREDENTIALS' }> {
   if (typeof window === 'undefined' || !crypto?.subtle) {
     return { ok: false, reason: 'NO_VAULT' }
   }
-  const entry = readRawVault()
+  const entry = readRawVault(scope)
   if (!entry) {
     return { ok: false, reason: 'NO_VAULT' }
   }
@@ -212,12 +223,12 @@ export async function verifyOfflineUnlock(
   }
 }
 
-export function setOfflineVaultLocked(locked: boolean): void {
-  const entry = readRawVault()
+export function setOfflineVaultLocked(locked: boolean, scope: OfflineVaultScope = 'user'): void {
+  const entry = readRawVault(scope)
   if (!entry) return
   try {
     localStorage.setItem(
-      VAULT_STORAGE_KEY,
+      vaultKey(scope),
       JSON.stringify({ ...entry, locked, updatedAt: Date.now() }),
     )
   } catch {
@@ -225,10 +236,10 @@ export function setOfflineVaultLocked(locked: boolean): void {
   }
 }
 
-export function clearOfflineVault(): void {
+export function clearOfflineVault(scope: OfflineVaultScope = 'user'): void {
   if (typeof window === 'undefined') return
   try {
-    localStorage.removeItem(VAULT_STORAGE_KEY)
+    localStorage.removeItem(vaultKey(scope))
   } catch {
     // ignore
   }

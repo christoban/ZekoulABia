@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import type { GroupAuthController } from '../controllers/GroupAuthController';
 import { protectGroupOwner } from '../middlewares/authMultiTenant.ts';
+import { requireAuth, requireRole } from '../middlewares/auth.ts';
 import { groupAuthLimiter, groupEmailOtpLimiter, groupMfaLimiter } from '../middlewares/rateLimit.ts';
 
 export function creerGroupAuthRoutes(controller: GroupAuthController): Router {
@@ -11,6 +12,9 @@ export function creerGroupAuthRoutes(controller: GroupAuthController): Router {
   router.post('/verify-mfa', groupMfaLimiter,        controller.verifyMfa);
   router.post('/resend-otp', groupEmailOtpLimiter,   controller.resendOtp);
   router.get('/me',                  protectGroupOwner, controller.me);
+  router.post('/switch-to-school',   protectGroupOwner, controller.switchToSchool);
+  router.get('/switcher-context',    requireAuth, requireRole('ADMIN'), controller.switcherContext);
+  router.post('/switch-to-group',    requireAuth, requireRole('ADMIN'), controller.switchToGroup);
   router.get('/mfa-status',          protectGroupOwner, controller.mfaStatus);
   router.post('/mfa/setup',          protectGroupOwner, controller.mfaSetup);
   router.post('/mfa/enable',         protectGroupOwner, controller.mfaEnable);
