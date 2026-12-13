@@ -27,25 +27,62 @@ function resolvePreviewKind(spec: BulletinTemplateSpec): PreviewFamilyKind {
   return 'GENERAL';
 }
 
-function buildPreviewInputsForFamily(spec: BulletinTemplateSpec, passThresholdOn20: number) {
+export interface AtelierPreviewScenario {
+  previewLanguage?: 'fr' | 'en';
+  periodKind?: 'SEQUENCE' | 'TRIMESTER' | 'ANNUAL' | 'MONTHLY';
+  studentProfile?: 'standard' | 'struggling';
+}
+
+function buildPreviewInputsForFamily(
+  spec: BulletinTemplateSpec,
+  passThresholdOn20: number,
+  scenario?: AtelierPreviewScenario,
+) {
   const kind = resolvePreviewKind(spec);
-  const isEn = spec.language === 'en';
+  const effectiveLang: 'fr' | 'en' = scenario?.previewLanguage ?? (spec.language === 'en' ? 'en' : 'fr');
+  const isEn = effectiveLang === 'en';
   const res = buildFictitiousPreviewClass({ spec, kind, passThresholdOn20 });
   const labels: Record<PreviewFamilyKind, { className: string; periodName: string }> = {
     PRIMARY: { className: isEn ? 'Class V (Sample)' : 'CM2 (Spécimen)', periodName: isEn ? 'Month 2 — Term 1' : 'Mois 2 — Trimestre 1' },
-    ANNUAL: { className: '1ère A4 (Spécimen)', periodName: 'Annuel' },
-    TECH: { className: '2nde F3 (Spécimen)', periodName: 'Trimestre 1' },
-    APC: { className: '2nde C (Spécimen)', periodName: 'Trimestre 2' },
+    ANNUAL: { className: '1ère A4 (Spécimen)', periodName: isEn ? 'Annual' : 'Annuel' },
+    TECH: { className: '2nde F3 (Spécimen)', periodName: isEn ? 'Term 1' : 'Trimestre 1' },
+    APC: { className: '2nde C (Spécimen)', periodName: isEn ? 'Term 2' : 'Trimestre 2' },
     EN: { className: 'Form 4 Science (Sample)', periodName: 'Term 1' },
-    GENERAL: { className: '3ème (Spécimen)', periodName: 'Trimestre 1' },
+    GENERAL: { className: '3ème (Spécimen)', periodName: isEn ? 'Term 1' : 'Trimestre 1' },
   };
-  const snapshot = res.snapshotsByStudentId.get(PREVIEW_FOCUS_STUDENT_ID)!;
+  const periodNameByKind: Record<NonNullable<AtelierPreviewScenario['periodKind']>, string> = {
+    SEQUENCE: isEn ? 'Sequence 1' : 'Séquence 1',
+    TRIMESTER: isEn ? 'Term 1' : 'Trimestre 1',
+    ANNUAL: isEn ? 'Annual' : 'Annuel',
+    MONTHLY: isEn ? 'Month 2 — Term 1' : 'Mois 2 — Trimestre 1',
+  };
+  let snapshot = res.snapshotsByStudentId.get(PREVIEW_FOCUS_STUDENT_ID)!;
+  if (scenario?.studentProfile === 'struggling') {
+    const adjustedLines = snapshot.subjectLines.map((line) => {
+      const reduced = Math.max(4, Number((line.subjectAverage * 0.56).toFixed(2)));
+      return {
+        ...line,
+        subjectAverage: reduced,
+        weightedScore: Number((reduced * line.coefficient).toFixed(2)),
+      };
+    });
+    const totalW = adjustedLines.reduce((s, l) => s + l.weightedScore, 0);
+    const totalC = adjustedLines.reduce((s, l) => s + l.coefficient, 0) || 1;
+    const lowAvg = Number((totalW / totalC).toFixed(2));
+    snapshot = {
+      ...snapshot,
+      subjectLines: adjustedLines,
+      generalAverage: lowAvg,
+      totalWeightedScore: Number(totalW.toFixed(2)),
+      rank: Math.max(snapshot.totalStudents - 2, 1),
+    };
+  }
   return {
     snapshot,
     className: labels[kind].className,
-    periodName: labels[kind].periodName,
+    periodName: scenario?.periodKind ? periodNameByKind[scenario.periodKind] : labels[kind].periodName,
     yearName: '2026-2027',
-    mention: calculerMentionBulletin(snapshot.generalAverage, spec.targetTemplate ?? 'FR_SECONDARY', isEn ? 'en' : 'fr'),
+    mention: calculerMentionBulletin(snapshot.generalAverage, spec.targetTemplate ?? 'FR_SECONDARY', effectiveLang),
   };
 }
 
@@ -82,16 +119,24 @@ export function computeFictitiousBirthDateForClass(className: string, yearName: 
   return `${startYear - age}-${month}-${day}T00:00:00.000Z`;
 }
 
-export function buildFictitiousPreviewSnapshot(spec: BulletinTemplateSpec, passThresholdOn20 = 10): {
+export function buildFictitiousPreviewSnapshot(
+  spec: BulletinTemplateSpec,
+  passThresholdOn20 = 10,
+  scenario?: AtelierPreviewScenario,
+): {
   snapshot: StudentBulletinSnapshot;
   className: string;
   periodName: string;
   yearName: string;
   mention: string;
 } {
-  const base = buildPreviewInputsForFamily(spec, passThresholdOn20);
+  const base = buildPreviewInputsForFamily(spec, passThresholdOn20, scenario);
+  const effectiveLang: 'fr' | 'en' = scenario?.previewLanguage ?? (spec.language === 'en' ? 'en' : 'fr');
   const councilBlock = spec.blocks.find((b): b is CouncilDecisionBlockSpec => b.type === 'councilDecision');
-  const isAnnual = spec.layoutVariant === 'ANNUAL_BILINGUAL' || spec.familyKey === 'D';
+  const isAnnual =
+    scenario?.periodKind === 'ANNUAL' ||
+    spec.layoutVariant === 'ANNUAL_BILINGUAL' ||
+    spec.familyKey === 'D';
   const councilDecision = councilBlock
     ? resolveCouncilDistinctions({
         generalAverage: base.snapshot.generalAverage,
@@ -102,34 +147,35 @@ export function buildFictitiousPreviewSnapshot(spec: BulletinTemplateSpec, passT
         isAnnual,
         promotedToClass: isAnnual ? 'Terminale A4' : null,
         repeatClass: isAnnual ? '1ère A4' : null,
-        observations: spec.language === 'en' ? 'Commendable specimen term.' : 'Aperçu spécimen du modèle configuré.',
+        observations: effectiveLang === 'en' ? 'Commendable specimen term.' : 'Aperçu spécimen du modèle configuré.',
       })
     : undefined;
 
+  const isStruggling = scenario?.studentProfile === 'struggling';
   const enriched: StudentBulletinSnapshot = {
     ...base.snapshot,
-    mainTeacherName: spec.language === 'en' ? 'Mr CHE Emmanuel (Sample)' : 'Mme ESSOMBA Claire (Fictif)',
+    mainTeacherName: effectiveLang === 'en' ? 'Mr CHE Emmanuel (Sample)' : 'Mme ESSOMBA Claire (Fictif)',
     studentIdentity: {
       studentId: PREVIEW_FOCUS_STUDENT_ID,
-      fullName: spec.language === 'en' ? 'NDAMUKONG Grace (Sample)' : 'KAMGA Élodie (Élève Fictif)',
-      firstName: spec.language === 'en' ? 'Grace' : 'Élodie',
-      lastName: spec.language === 'en' ? 'NDAMUKONG' : 'KAMGA',
+      fullName: effectiveLang === 'en' ? 'NDAMUKONG Grace (Sample)' : 'KAMGA Élodie (Élève Fictif)',
+      firstName: effectiveLang === 'en' ? 'Grace' : 'Élodie',
+      lastName: effectiveLang === 'en' ? 'NDAMUKONG' : 'KAMGA',
       matricule: '26-PREVIEW-001',
       dateOfBirth: computeFictitiousBirthDateForClass(base.className, base.yearName),
       placeOfBirth: 'Garoua',
       gender: 'F',
-      isRepeater: false,
+      isRepeater: isStruggling,
       photoUrl: null,
     },
     conduct: {
       justifiedAbsenceHours: 2,
-      unjustifiedAbsenceHours: 0,
-      totalAbsenceHours: 2,
-      trimesterAbsences: { t1: { j: 2, nj: 0 }, t2: { j: 0, nj: 0 }, t3: { j: 0, nj: 0 } },
+      unjustifiedAbsenceHours: isStruggling ? 14 : 0,
+      totalAbsenceHours: isStruggling ? 16 : 2,
+      trimesterAbsences: { t1: { j: 2, nj: isStruggling ? 6 : 0 }, t2: { j: 0, nj: isStruggling ? 4 : 0 }, t3: { j: 0, nj: isStruggling ? 4 : 0 } },
       workDayPenaltyDays: 0,
-      totalAbsenceDays: 0,
-      lateCount: 0,
-      warningsCount: 0,
+      totalAbsenceDays: isStruggling ? 2 : 0,
+      lateCount: isStruggling ? 4 : 0,
+      warningsCount: isStruggling ? 1 : 0,
       blamesCount: 0,
       exclusionsCount: 0,
       consignesCount: 0,
@@ -153,9 +199,14 @@ export async function renderAtelierPreviewPdf(params: {
   fileStorage?: FileStoragePort;
   passThresholdOn20?: number | null;
   issuedAt?: Date;
+  scenario?: AtelierPreviewScenario;
+  gradingPolicy?: {
+    mode: 'single' | 'triple' | 'weighted';
+    passThresholdOn20?: number;
+  };
 }): Promise<Buffer> {
-  const language: 'fr' | 'en' = params.spec.language === 'en' ? 'en' : 'fr';
-  const preview = buildFictitiousPreviewSnapshot(params.spec, params.passThresholdOn20 ?? 10);
+  const language: 'fr' | 'en' = params.scenario?.previewLanguage ?? (params.spec.language === 'en' ? 'en' : 'fr');
+  const preview = buildFictitiousPreviewSnapshot(params.spec, params.passThresholdOn20 ?? 10, params.scenario);
   const schoolIdentity = await createBatchSchoolIdentityContextCache({
     schoolId: params.schoolId,
     schoolName: params.schoolName,
@@ -172,7 +223,10 @@ export async function renderAtelierPreviewPdf(params: {
     className: preview.className,
     periodName: preview.periodName,
     yearName: preview.yearName,
-    isAnnual: params.spec.layoutVariant === 'ANNUAL_BILINGUAL' || params.spec.targetTemplate === 'ANNUAL',
+    isAnnual:
+      params.scenario?.periodKind === 'ANNUAL' ||
+      params.spec.layoutVariant === 'ANNUAL_BILINGUAL' ||
+      params.spec.targetTemplate === 'ANNUAL',
     mention: preview.mention,
     language,
     isOfficial: true,
@@ -183,6 +237,7 @@ export async function renderAtelierPreviewPdf(params: {
     verifyBaseUrl,
     school: schoolIdentity,
     issuedAt: params.issuedAt,
+    gradingPolicy: params.gradingPolicy,
   });
 }
 

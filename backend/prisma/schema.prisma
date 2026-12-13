@@ -1794,6 +1794,8 @@ model SchoolIdentityKit {
   stampAssetKey              String?
   principalSignatureAssetKey String?
   censorSignatureAssetKey    String?
+  referenceSpecimenAssetKey  String?
+  referenceSpecimenMimeType  String?
   useCoatOfArms              Boolean  @default(false)
   updatedById                String?
   createdAt                  DateTime @default(now())
@@ -1827,6 +1829,7 @@ model BulletinTemplateSpecRecord {
   id          String   @id @default(cuid())
   specId      String
   version     Int
+  schoolId    String?
   status      String   @default("PUBLISHED")
   familyKey   String
   name        String
@@ -1837,6 +1840,7 @@ model BulletinTemplateSpecRecord {
 
   @@unique([specId, version])
   @@index([specId, status])
+  @@index([schoolId])
 }
 
 model Exam {

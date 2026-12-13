@@ -280,6 +280,7 @@ function drawGroupSubtotalRow(
   isEn: boolean,
   layoutVariant?: BulletinLayoutVariant,
   inkSaverMode = false,
+  showGroupRankInSubtotal?: boolean,
 ): void {
   if (layoutVariant === 'BILINGUAL_APC' || layoutVariant === 'ANNUAL_BILINGUAL') {
     drawAlignedGroupSubtotalRow(doc, fonts, grp, snapshot, cols, colWidths, left, totalW, isEn, inkSaverMode);
@@ -288,12 +289,18 @@ function drawGroupSubtotalRow(
   const num = (v: number | undefined) => formatLocalizedNumber(v, isEn, 2);
   const bd = snapshot.groupBreakdowns?.[grp.groupKey];
   const pureGroupLabel = grp.groupLabel.trim();
+  const showRank = showGroupRankInSubtotal ?? (layoutVariant === 'TECHNICAL_GROUPED');
+  const rankSegment = showRank
+    ? (isEn
+        ? `  |  Rank: ${formatRankLabel(grp.groupRank, true)}/${grp.groupTotalStudents}`
+        : `  |  Rang : ${formatRankLabel(grp.groupRank, false)}/${grp.groupTotalStudents}`)
+    : '';
   const text =
     layoutVariant === 'TECHNICAL_GROUPED'
-      ? `RÉCAP. ${pureGroupLabel.toUpperCase()} — Moy. : ${num(grp.groupAverage)}/20  |  Coef : ${grp.totalCoefficient}  |  N × C : ${num(grp.totalWeightedScore)}  |  Rang : ${formatRankLabel(grp.groupRank, isEn)}/${grp.groupTotalStudents}  |  ${bd?.groupCompetenceLabel ?? '—'}`
+      ? `RÉCAP. ${pureGroupLabel.toUpperCase()} — Moy. : ${num(grp.groupAverage)}/20  |  Coef : ${grp.totalCoefficient}  |  N × C : ${num(grp.totalWeightedScore)}${rankSegment}  |  ${bd?.groupCompetenceLabel ?? '—'}`
       : isEn
-        ? `Subtotal ${pureGroupLabel} — Coef: ${grp.totalCoefficient}  |  Total: ${num(grp.totalWeightedScore)}  |  Group Avg: ${num(grp.groupAverage)}/20`
-        : `Sous-total ${pureGroupLabel} — Coef : ${grp.totalCoefficient}  |  Total : ${num(grp.totalWeightedScore)}  |  Moyenne du groupe : ${num(grp.groupAverage)}/20`;
+        ? `Subtotal ${pureGroupLabel} — Coef: ${grp.totalCoefficient}  |  Total: ${num(grp.totalWeightedScore)}  |  Group Avg: ${num(grp.groupAverage)}/20${rankSegment}`
+        : `Sous-total ${pureGroupLabel} — Coef : ${grp.totalCoefficient}  |  Total : ${num(grp.totalWeightedScore)}  |  Moyenne du groupe : ${num(grp.groupAverage)}/20${rankSegment}`;
 
   const subFontSize = 7;
   doc.font(fonts.bold).fontSize(subFontSize);
@@ -449,7 +456,20 @@ export function drawMeasuredSubjectTable(
 
     if (spec.grouping === 'byGroup' && spec.showGroupSubtotals && grp.summary) {
       ensureSpace(14);
-      drawGroupSubtotalRow(doc, fonts, grp.summary, snapshot, spec.columns, colWidths, left, totalW, isEn, layoutVariant, inkSaverMode);
+      drawGroupSubtotalRow(
+        doc,
+        fonts,
+        grp.summary,
+        snapshot,
+        spec.columns,
+        colWidths,
+        left,
+        totalW,
+        isEn,
+        layoutVariant,
+        inkSaverMode,
+        templateSpec?.showGroupRankInSubtotal,
+      );
     }
   }
 

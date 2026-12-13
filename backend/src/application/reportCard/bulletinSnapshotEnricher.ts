@@ -149,6 +149,7 @@ export async function construireEtEnrichirSnapshotsClasse(params: {
   passThresholdOn20?: number;
   calculationMode?: BulletinCalculationMode;
   sequenceCalculationMode?: 'single' | 'triple' | 'weighted';
+  councilDistinctionThresholds?: Partial<import('@domain/types/bulletinTemplateSpec').CouncilDistinctionThresholds>;
 }): Promise<ClassSnapshotsBundle> {
   const matieres = await params.matiereRepository.findBySchool(params.school.id);
   const overrideMap = new Map<string, ClassSubjectOverrideRecord>();
@@ -302,6 +303,7 @@ export async function construireEtEnrichirSnapshotsClasse(params: {
       conduct,
       councilDecision: buildCouncilDecisionSnapshot(councilByStudent.get(eleve.id), baseSnapshot.generalAverage, conduct.exclusionsCount, {
         isAnnual: params.template === 'ANNUAL',
+        thresholds: params.councilDistinctionThresholds,
       }),
       classProfile,
     };

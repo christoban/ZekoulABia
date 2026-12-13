@@ -35,6 +35,7 @@ interface Props {
   draftScale: string
   draftGroupRank: boolean
   draftInkSaver: boolean
+  draftShowCensorSignature: boolean
   draftCouncilItems: string[]
   useMeasured: boolean
   assignments: AtelierAssignmentDto[]
@@ -49,10 +50,11 @@ interface Props {
     scale?: string
     groupRank?: boolean
     inkSaverMode?: boolean
+    showCensorSignature?: boolean
     councilItems?: string[]
   }) => void
   onSaveMeasuredConfig: () => Promise<void>
-  onCreateSpecVersion: (publish: boolean, customName: string) => Promise<void>
+  onCreateSpecVersion: (publish: boolean, customName: string, scope: 'school' | 'global') => Promise<void>
   onCreateAssignment: (input: {
     classLevel: string | null
     classId: string | null
@@ -64,6 +66,7 @@ interface Props {
 
 export default function AtelierSpecAndAssignmentsPanel(props: Props) {
   const [versionName, setVersionName] = useState('')
+  const [saveAsGlobal, setSaveAsGlobal] = useState(false)
   const [periodKind, setPeriodKind] = useState<'SEQUENCE' | 'TRIMESTER' | 'ANNUAL' | 'MONTHLY'>('TRIMESTER')
   const [assignLevel, setAssignLevel] = useState('')
   const [assignClassId, setAssignClassId] = useState('')
@@ -72,6 +75,11 @@ export default function AtelierSpecAndAssignmentsPanel(props: Props) {
   const selectedSpec = props.catalogSpecs.find(
     (s) => s.id === props.selectedSpecId && s.version === props.selectedSpecVersion,
   )
+
+  const handleVersionSubmit = async (publish: boolean) => {
+    await props.onCreateSpecVersion(publish, versionName.trim(), saveAsGlobal ? 'global' : 'school')
+    setVersionName('')
+  }
 
   if (props.tab === 'spec') {
     return (
@@ -86,11 +94,20 @@ export default function AtelierSpecAndAssignmentsPanel(props: Props) {
             }}
             style={inputStyle}
           >
-            {props.catalogSpecs.map((s) => (
-              <option key={`${s.id}-${s.version}`} value={`${s.id}::${s.version}`}>
-                [Famille {s.familyKey}] {s.name} — v{s.version} ({s.status === 'DRAFT' ? 'Brouillon' : s.validationStatus === 'TO_VALIDATE' ? 'À valider — aperçu seul' : 'Validé'})
-              </option>
-            ))}
+            {props.catalogSpecs.map((s) => {
+              const scopeTag = s.schoolId ? 'École' : 'Master'
+              const statusTag =
+                s.status === 'DRAFT'
+                  ? 'Brouillon'
+                  : s.validationStatus === 'TO_VALIDATE'
+                    ? 'À valider — aperçu seul'
+                    : 'Validé'
+              return (
+                <option key={`${s.id}-${s.version}`} value={`${s.id}::${s.version}`}>
+                  [{scopeTag} · Famille {s.familyKey}] {s.name} — v{s.version} ({statusTag})
+                </option>
+              )
+            })}
           </select>
           {selectedSpec?.validationNotice && (
             <div style={{ fontSize: 11, color: '#b45309', background: '#fef3c7', padding: '5px 8px', borderRadius: 6, fontWeight: 700 }}>
@@ -115,7 +132,7 @@ export default function AtelierSpecAndAssignmentsPanel(props: Props) {
         </div>
 
         <div style={cardStyle}>
-          <div style={sectionTitle}>Calibrage & Versionnage (Brouillon / Publié)</div>
+          <div style={sectionTitle}>Calibrage &amp; Versionnage (Brouillon / Publié)</div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
             <div>
               <span style={labelStyle}>Langue spec</span>
@@ -183,7 +200,7 @@ export default function AtelierSpecAndAssignmentsPanel(props: Props) {
               disabled={!props.canEdit}
               onChange={(e) => props.onChangeSpecField({ groupRank: e.target.checked })}
             />
-            Afficher le rang du groupe dans les sous-totaux (Famille B Technique)
+            Afficher le rang du groupe dans les sous-totaux (toutes familles groupées)
           </label>
 
           <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11.5, color: 'var(--text2)', cursor: 'pointer' }}>
@@ -194,6 +211,16 @@ export default function AtelierSpecAndAssignmentsPanel(props: Props) {
               onChange={(e) => props.onChangeSpecField({ inkSaverMode: e.target.checked })}
             />
             Mode économique d&apos;impression (fond clair sans aplats sombres)
+          </label>
+
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11.5, color: 'var(--text2)', cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={props.draftShowCensorSignature}
+              disabled={!props.canEdit}
+              onChange={(e) => props.onChangeSpecField({ showCensorSignature: e.target.checked })}
+            />
+            Inclure le cadre Signature du Censeur (en plus du Chef d&apos;établissement)
           </label>
 
           <div>
@@ -229,12 +256,23 @@ export default function AtelierSpecAndAssignmentsPanel(props: Props) {
             onChange={(e) => setVersionName(e.target.value)}
             style={inputStyle}
           />
+
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11, color: 'var(--text3)', cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={saveAsGlobal}
+              disabled={!props.canEdit}
+              onChange={(e) => setSaveAsGlobal(e.target.checked)}
+            />
+            Partager cette nouvelle version dans le catalogue global Master (sinon isolée à cette école)
+          </label>
+
           {props.canEdit && (
             <div style={{ display: 'flex', gap: 8 }}>
               <button
                 type="button"
                 disabled={props.busy}
-                onClick={() => props.onCreateSpecVersion(false, versionName)}
+                onClick={() => void handleVersionSubmit(false)}
                 style={{ ...secBtnStyle, flex: 1 }}
               >
                 Enregistrer Brouillon (v+1)
@@ -242,7 +280,7 @@ export default function AtelierSpecAndAssignmentsPanel(props: Props) {
               <button
                 type="button"
                 disabled={props.busy}
-                onClick={() => props.onCreateSpecVersion(true, versionName)}
+                onClick={() => void handleVersionSubmit(true)}
                 style={{ ...primBtnStyle, flex: 1 }}
               >
                 <CheckCircle2 size={13} /> Publier Version (v+1)
@@ -325,29 +363,34 @@ export default function AtelierSpecAndAssignmentsPanel(props: Props) {
           <div style={{ fontSize: 12, color: 'var(--text3)' }}>Aucune affectation enregistrée (repli sur SchoolConfig).</div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {props.assignments.map((a) => (
-              <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 10px', borderRadius: 8, background: 'var(--bg)', border: '1px solid var(--border)', fontSize: 11.5 }}>
-                <div>
-                  <div style={{ fontWeight: 700, color: 'var(--text)' }}>
-                    {a.periodKind} · {a.templateSpecId} v{a.templateVersion}
+            {props.assignments.map((a) => {
+              const resolvedClass = a.classId
+                ? props.classes.find((c) => c.id === a.classId)?.name ?? a.classId
+                : 'Toutes'
+              return (
+                <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 10px', borderRadius: 8, background: 'var(--bg)', border: '1px solid var(--border)', fontSize: 11.5 }}>
+                  <div>
+                    <div style={{ fontWeight: 700, color: 'var(--text)' }}>
+                      {a.periodKind} · {a.templateSpecId} v{a.templateVersion}
+                    </div>
+                    <div style={{ color: 'var(--text3)', fontSize: 11 }}>
+                      Niveau : {a.classLevel ?? 'Tous'} · Classe : {resolvedClass} · Regroupement : {a.groupingScheme ?? 'Spec'}
+                    </div>
                   </div>
-                  <div style={{ color: 'var(--text3)', fontSize: 11 }}>
-                    Niveau : {a.classLevel ?? 'Tous'} · Classe : {a.classId ?? 'Toutes'} · Regroupement : {a.groupingScheme ?? 'Spec'}
-                  </div>
+                  {props.canEdit && (
+                    <button
+                      type="button"
+                      disabled={props.busy}
+                      onClick={() => props.onDeleteAssignment(a.id)}
+                      style={{ background: 'transparent', border: 'none', color: '#dc2626', cursor: 'pointer', padding: 4 }}
+                      title="Supprimer l'affectation"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  )}
                 </div>
-                {props.canEdit && (
-                  <button
-                    type="button"
-                    disabled={props.busy}
-                    onClick={() => props.onDeleteAssignment(a.id)}
-                    style={{ background: 'transparent', border: 'none', color: '#dc2626', cursor: 'pointer', padding: 4 }}
-                    title="Supprimer l'affectation"
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                )}
-              </div>
-            ))}
+              )
+            })}
           </div>
         )}
       </div>
@@ -361,4 +404,3 @@ const labelStyle: React.CSSProperties = { fontSize: 11, fontWeight: 700, color: 
 const inputStyle: React.CSSProperties = { width: '100%', padding: '6px 9px', borderRadius: 7, border: '1px solid var(--border2)', background: 'var(--bg)', color: 'var(--text)', fontSize: 12, fontFamily: 'inherit', boxSizing: 'border-box' }
 const primBtnStyle: React.CSSProperties = { padding: '7px 12px', borderRadius: 8, border: 'none', background: 'var(--primary)', color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }
 const secBtnStyle: React.CSSProperties = { padding: '7px 12px', borderRadius: 8, border: '1px solid var(--border2)', background: 'var(--surface)', color: 'var(--text)', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }
-

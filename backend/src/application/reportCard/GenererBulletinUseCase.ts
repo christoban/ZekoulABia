@@ -165,6 +165,10 @@ export class GenererBulletinUseCase {
     const langue = resolveLanguage(school.subsystem, sectionCode);
     const hasCoefficientBySubject = resolveHasCoefficientForClass(school, classe.level ?? null, sectionCode);
 
+    const councilSpec = plan.spec?.blocks.find((b) => b.type === 'councilDecision');
+    const councilDistinctionThresholds =
+      councilSpec?.type === 'councilDecision' ? councilSpec.distinctionThresholds : undefined;
+
     const bundle = await construireEtEnrichirSnapshotsClasse({
       school,
       classe,
@@ -189,6 +193,7 @@ export class GenererBulletinUseCase {
       passThresholdOn20: plan.passThresholdOn20,
       calculationMode: plan.spec?.calculationMode,
       sequenceCalculationMode: normalizeSequenceCalculationMode(plan.gradingPolicy.mode),
+      councilDistinctionThresholds,
     });
 
     const verifyBase = resoudreVerifyBaseUrl();

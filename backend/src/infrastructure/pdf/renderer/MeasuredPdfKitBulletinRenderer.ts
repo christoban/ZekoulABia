@@ -9,6 +9,7 @@ import QRCode from 'qrcode';
 import type { StudentBulletinSnapshot } from '@domain/types/bulletinSnapshot';
 import type {
   BulletinTemplateSpec,
+  CouncilDecisionBlockSpec,
   SignaturesBlockSpec,
   VerifyQrBlockSpec,
 } from '@domain/types/bulletinTemplateSpec';
@@ -124,14 +125,15 @@ function drawBulletinPageOnDoc(
     }
   }
 
+  const councilBlock = templateSpec.blocks.find((b): b is CouncilDecisionBlockSpec => b.type === 'councilDecision');
   if (variant === 'ANNUAL_BILINGUAL') {
-    drawAnnualBilingualSummary(doc, fonts, snapshot, options);
+    drawAnnualBilingualSummary(doc, fonts, snapshot, options, inkSaver, councilBlock?.items);
   } else if (variant === 'TECHNICAL_GROUPED') {
-    drawTechnicalGroupedSummary(doc, fonts, snapshot, options);
+    drawTechnicalGroupedSummary(doc, fonts, snapshot, options, inkSaver, councilBlock?.items);
   } else if (variant === 'BILINGUAL_APC') {
-    drawBilingualApcSummary(doc, fonts, snapshot, options);
+    drawBilingualApcSummary(doc, fonts, snapshot, options, inkSaver, councilBlock?.items);
   } else if (variant === 'PRIMARY_POINTS_RATIO') {
-    drawPrimaryPointsRatioSummary(doc, fonts, snapshot, options, specScaleConfig);
+    drawPrimaryPointsRatioSummary(doc, fonts, snapshot, options, specScaleConfig, inkSaver);
   } else if (sigBlock) {
     drawSignaturesAndQrBlock(doc, fonts, sigBlock, options, inkSaver);
   }

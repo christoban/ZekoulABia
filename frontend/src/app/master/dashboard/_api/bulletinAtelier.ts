@@ -38,11 +38,14 @@ export interface AtelierIdentityKitDto {
   principalSignatureAssetKey: string | null
   censorSignatureAssetKey: string | null
   useCoatOfArms: boolean
+  referenceSpecimenAssetKey?: string | null
+  referenceSpecimenMimeType?: string | null
 }
 
 export interface AtelierCatalogSpecDto {
   id: string
   familyKey: 'A' | 'B' | 'C' | 'D' | 'E' | 'F'
+  schoolId?: string | null
   targetTemplate?: string
   layoutVariant?: string
   calculationMode?: string
@@ -69,6 +72,12 @@ export interface AtelierAssignmentDto {
   templateVersion: number
   groupingScheme: string | null
   isActive: boolean
+}
+
+export interface AtelierPreviewScenarioDto {
+  previewLanguage?: 'fr' | 'en'
+  periodKind?: 'SEQUENCE' | 'TRIMESTER' | 'ANNUAL' | 'MONTHLY'
+  studentProfile?: 'standard' | 'struggling'
 }
 
 export interface AtelierStateDto {
@@ -122,7 +131,9 @@ export async function createAtelierSpecVersion(
     appreciationScale?: string
     showGroupRankInSubtotal?: boolean
     inkSaverMode?: boolean
+    showCensorSignature?: boolean
     councilItems?: string[]
+    scope?: 'school' | 'global'
     publish: boolean
   },
 ): Promise<{ spec: AtelierCatalogSpecDto; catalogSpecs: AtelierCatalogSpecDto[] }> {
@@ -165,13 +176,16 @@ export async function fetchAtelierPreviewPdfBlob(
     templateVersion: number
     draftOverrides?: Record<string, unknown>
     kitOverrides?: Record<string, unknown>
+    scenario?: AtelierPreviewScenarioDto
   },
+  signal?: AbortSignal,
 ): Promise<Blob> {
   const res = await fetch(`/api/v2/master/bulletin-atelier/schools/${schoolId}/preview-pdf`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
+    signal,
   })
   if (!res.ok) {
     const err = await res.json().catch(() => ({ message: 'Erreur aperçu PDF' }))
@@ -179,4 +193,3 @@ export async function fetchAtelierPreviewPdfBlob(
   }
   return res.blob()
 }
-

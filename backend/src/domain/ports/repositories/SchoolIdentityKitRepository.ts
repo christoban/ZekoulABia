@@ -22,6 +22,8 @@ export interface SchoolIdentityKitRecord {
   stampAssetKey: string | null;
   principalSignatureAssetKey: string | null;
   censorSignatureAssetKey: string | null;
+  referenceSpecimenAssetKey?: string | null;
+  referenceSpecimenMimeType?: string | null;
   useCoatOfArms: boolean;
   updatedById: string | null;
   createdAt: Date;
@@ -47,6 +49,8 @@ export interface UpsertSchoolIdentityKitInput {
   stampAssetKey?: string | null;
   principalSignatureAssetKey?: string | null;
   censorSignatureAssetKey?: string | null;
+  referenceSpecimenAssetKey?: string | null;
+  referenceSpecimenMimeType?: string | null;
   useCoatOfArms?: boolean;
   updatedById?: string | null;
 }

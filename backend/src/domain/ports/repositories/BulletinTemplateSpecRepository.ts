@@ -9,6 +9,10 @@ import type { BulletinTemplateSpec } from '@domain/types/bulletinTemplateSpec';
 export interface BulletinTemplateSpecRepository {
   findAll(): Promise<BulletinTemplateSpec[]>;
   findBySpecAndVersion(specId: string, version: number): Promise<BulletinTemplateSpec | null>;
-  saveVersion(spec: BulletinTemplateSpec, createdById?: string | null): Promise<BulletinTemplateSpec>;
+  saveVersion(
+    spec: BulletinTemplateSpec,
+    createdById?: string | null,
+    schoolId?: string | null,
+  ): Promise<BulletinTemplateSpec>;
 }
 

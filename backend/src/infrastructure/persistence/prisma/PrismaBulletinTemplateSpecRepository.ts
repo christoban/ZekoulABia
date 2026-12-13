@@ -10,7 +10,11 @@ export class PrismaBulletinTemplateSpecRepository implements BulletinTemplateSpe
     const rows = await this.prisma.bulletinTemplateSpecRecord.findMany({
       orderBy: [{ specId: 'asc' }, { version: 'asc' }],
     });
-    return rows.map((row) => structuredClone(row.specJson as unknown as BulletinTemplateSpec));
+    return rows.map((row) => {
+      const parsed = structuredClone(row.specJson as unknown as BulletinTemplateSpec);
+      if (row.schoolId !== undefined) parsed.schoolId = row.schoolId;
+      return parsed;
+    });
   }
 
   async findBySpecAndVersion(specId: string, version: number): Promise<BulletinTemplateSpec | null> {
@@ -18,10 +22,16 @@ export class PrismaBulletinTemplateSpecRepository implements BulletinTemplateSpe
       where: { specId_version: { specId, version } },
     });
     if (!row) return null;
-    return structuredClone(row.specJson as unknown as BulletinTemplateSpec);
+    const parsed = structuredClone(row.specJson as unknown as BulletinTemplateSpec);
+    if (row.schoolId !== undefined) parsed.schoolId = row.schoolId;
+    return parsed;
   }
 
-  async saveVersion(spec: BulletinTemplateSpec, createdById?: string | null): Promise<BulletinTemplateSpec> {
+  async saveVersion(
+    spec: BulletinTemplateSpec,
+    createdById?: string | null,
+    schoolId?: string | null,
+  ): Promise<BulletinTemplateSpec> {
     const existing = await this.prisma.bulletinTemplateSpecRecord.findUnique({
       where: { specId_version: { specId: spec.id, version: spec.version } },
     });
@@ -29,19 +39,26 @@ export class PrismaBulletinTemplateSpecRepository implements BulletinTemplateSpe
       throw new Error(`La spec "${spec.id}" v${spec.version} existe déjà en base et est immuable.`);
     }
 
+    const effectiveSchoolId = schoolId !== undefined ? schoolId : (spec.schoolId ?? null);
+    const specToStore: BulletinTemplateSpec = {
+      ...structuredClone(spec),
+      schoolId: effectiveSchoolId,
+    };
     const record = await this.prisma.bulletinTemplateSpecRecord.create({
       data: {
-        specId: spec.id,
-        version: spec.version,
-        status: spec.status ?? 'PUBLISHED',
-        familyKey: spec.familyKey,
-        name: spec.name,
-        language: spec.language,
-        specJson: structuredClone(spec) as unknown as Prisma.InputJsonValue,
+        specId: specToStore.id,
+        version: specToStore.version,
+        schoolId: effectiveSchoolId,
+        status: specToStore.status ?? 'PUBLISHED',
+        familyKey: specToStore.familyKey,
+        name: specToStore.name,
+        language: specToStore.language,
+        specJson: specToStore as unknown as Prisma.InputJsonValue,
         createdById: createdById ?? null,
       },
     });
     const hydrated = structuredClone(record.specJson as unknown as BulletinTemplateSpec);
+    hydrated.schoolId = record.schoolId;
     hydrateTemplateSpecsFromStore([hydrated]);
     return hydrated;
   }

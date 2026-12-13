@@ -1,6 +1,12 @@
 import type { Request, Response, NextFunction } from 'express';
 import { peutVoirEcoleMaster, verifierAccesGestionEcoleMaster, type MasterOperatorContext } from '@application/masterAdmin/masterSchoolAccess';
 import { renderAtelierPreviewPdf } from '@application/reportCard/bulletinAtelierPreview';
+import {
+  applyAtelierSpecOverrides,
+  cleanOptionalStr as cleanStr,
+  mergePreviewIdentityKit,
+  parsePreviewScenario,
+} from '@application/reportCard/bulletinAtelierSpecOverrides';
 import { validateAndStoreSchoolAsset } from '@application/reportCard/bulletinStorageHelpers';
 import { SchoolAssetValidationError } from '@domain/errors/SchoolAssetValidationError';
 import { KNOWN_CLASS_LEVELS, assertValidClassLevel } from '@domain/policies/BulletinTemplatePolicy';
@@ -23,14 +29,6 @@ import {
   listAllTemplateSpecs,
   registerTemplateSpecVersion,
 } from '@domain/templates/bulletinCatalog';
-import {
-  deepFreezeSpec,
-  type BulletinTemplateBlock,
-  type BulletinTemplateSpec,
-  type CouncilDecisionSpecItem,
-  type PeriodLabelMode,
-  type SubjectTableBlockSpec,
-} from '@domain/types/bulletinTemplateSpec';
 import type { BulletinGroupingScheme, BulletinPeriodKind, BulletinTemplate } from '@domain/types/enums';
 
 const ASSET_FIELD_BY_KIND: Record<SchoolAssetKind, keyof Pick<SchoolIdentityKitRecord, 'logoAssetKey' | 'coatOfArmsAssetKey' | 'stampAssetKey' | 'principalSignatureAssetKey' | 'censorSignatureAssetKey'>> = {
@@ -45,48 +43,6 @@ function toMasterContext(req: Request): MasterOperatorContext | null {
   const m = req.masterUser;
   if (!m) return null;
   return { id: m.id, role: m.role, isOwner: m.isOwner, assignedSchoolIds: m.assignedSchoolIds };
-}
-
-function cleanStr(val: unknown): string | null | undefined {
-  if (val === undefined) return undefined;
-  if (val === null) return null;
-  if (typeof val !== 'string') return undefined;
-  const trimmed = val.trim();
-  return trimmed.length > 0 ? trimmed : null;
-}
-
-function applySpecOverrides(
-  base: Readonly<BulletinTemplateSpec>,
-  overrides?: Record<string, unknown>,
-): Readonly<BulletinTemplateSpec> {
-  if (!overrides) return base;
-  const clone = structuredClone(base) as BulletinTemplateSpec;
-  if (overrides.language === 'fr' || overrides.language === 'en' || overrides.language === 'bilingual') {
-    clone.language = overrides.language;
-  }
-  if (typeof overrides.defaultGroupingScheme === 'string') {
-    clone.defaultGroupingScheme = overrides.defaultGroupingScheme as BulletinGroupingScheme;
-  }
-  if (typeof overrides.showGroupRankInSubtotal === 'boolean') {
-    clone.showGroupRankInSubtotal = overrides.showGroupRankInSubtotal;
-  }
-  if (typeof overrides.inkSaverMode === 'boolean') {
-    clone.inkSaverMode = overrides.inkSaverMode;
-  }
-  const blocks: BulletinTemplateBlock[] = clone.blocks.map((block) => {
-    if (block.type === 'officialHeader' && typeof overrides.periodLabelMode === 'string') {
-      return { ...block, periodLabelMode: overrides.periodLabelMode as PeriodLabelMode };
-    }
-    if (block.type === 'subjectTable' && typeof overrides.appreciationScale === 'string') {
-      return { ...block, appreciationScale: overrides.appreciationScale as SubjectTableBlockSpec['appreciationScale'] };
-    }
-    if (block.type === 'councilDecision' && Array.isArray(overrides.councilItems)) {
-      return { ...block, items: overrides.councilItems as CouncilDecisionSpecItem[] };
-    }
-    return block;
-  });
-  clone.blocks = blocks;
-  return deepFreezeSpec(clone);
 }
 
 export class MasterBulletinAtelierController {
@@ -172,7 +128,7 @@ export class MasterBulletinAtelierController {
           },
           identityKit,
           assignments,
-          catalogSpecs: listAllTemplateSpecs({ includeDrafts: true }),
+          catalogSpecs: listAllTemplateSpecs({ includeDrafts: true, schoolId }),
           classes: classes.map((c) => {
             const co = c.toObject();
             return { id: co.id, name: co.name, level: co.level ?? null };
@@ -284,8 +240,11 @@ export class MasterBulletinAtelierController {
         return;
       }
 
-      const overridden = applySpecOverrides(baseSpec, b);
+      const overridden = applyAtelierSpecOverrides(baseSpec, b);
+      const isGlobal = b.scope === 'global' && req.masterUser?.role === 'super_admin';
+      const targetSchoolId = isGlobal ? null : schoolId;
       const nextSpec = createNewTemplateSpecVersion(overridden, {
+        schoolId: targetSchoolId,
         name: typeof b.name === 'string' && b.name.trim() ? b.name.trim() : baseSpec.name,
         language: overridden.language,
         defaultGroupingScheme: overridden.defaultGroupingScheme,
@@ -295,12 +254,15 @@ export class MasterBulletinAtelierController {
         publish: b.publish !== false,
       });
       if (this.templateSpecRepository) {
-        await this.templateSpecRepository.saveVersion(nextSpec, req.masterUser?.id ?? null);
+        await this.templateSpecRepository.saveVersion(nextSpec, req.masterUser?.id ?? null, targetSchoolId);
       } else {
         registerTemplateSpecVersion(nextSpec);
       }
 
-      res.status(201).json({ success: true, data: { spec: nextSpec, catalogSpecs: listAllTemplateSpecs({ includeDrafts: true }) } });
+      res.status(201).json({
+        success: true,
+        data: { spec: nextSpec, catalogSpecs: listAllTemplateSpecs({ includeDrafts: true, schoolId }) },
+      });
     } catch (error) { next(error); }
   };
 
@@ -385,41 +347,18 @@ export class MasterBulletinAtelierController {
       const specId = typeof b.templateSpecId === 'string' ? b.templateSpecId : GENERAL_GROUPED_V1.id;
       const specVer = typeof b.templateVersion === 'number' ? b.templateVersion : undefined;
       const baseSpec = getTemplateSpecAnyStatus(specId, specVer) ?? GENERAL_GROUPED_V1;
-      const effectiveSpec = applySpecOverrides(
+      const effectiveSpec = applyAtelierSpecOverrides(
         baseSpec,
         (b.draftOverrides && typeof b.draftOverrides === 'object' ? b.draftOverrides : undefined) as Record<string, unknown> | undefined,
       );
 
       const kitKo = (b.kitOverrides && typeof b.kitOverrides === 'object' ? b.kitOverrides : null) as Record<string, unknown> | null;
-      const mergedKit: SchoolIdentityKitRecord | null = kitKo
-        ? {
-            id: storedKit?.id ?? 'preview-kit',
-            schoolId,
-            regionalDelegationFr: cleanStr(kitKo.regionalDelegationFr) ?? storedKit?.regionalDelegationFr ?? null,
-            regionalDelegationEn: cleanStr(kitKo.regionalDelegationEn) ?? storedKit?.regionalDelegationEn ?? null,
-            departmentalDelegationFr: cleanStr(kitKo.departmentalDelegationFr) ?? storedKit?.departmentalDelegationFr ?? null,
-            departmentalDelegationEn: cleanStr(kitKo.departmentalDelegationEn) ?? storedKit?.departmentalDelegationEn ?? null,
-            mottoFr: cleanStr(kitKo.mottoFr) ?? storedKit?.mottoFr ?? null,
-            mottoEn: cleanStr(kitKo.mottoEn) ?? storedKit?.mottoEn ?? null,
-            poBox: cleanStr(kitKo.poBox) ?? storedKit?.poBox ?? null,
-            city: cleanStr(kitKo.city) ?? storedKit?.city ?? null,
-            phone: cleanStr(kitKo.phone) ?? storedKit?.phone ?? null,
-            foundingYear: typeof kitKo.foundingYear === 'number' ? kitKo.foundingYear : storedKit?.foundingYear ?? null,
-            authorizationNumber: cleanStr(kitKo.authorizationNumber) ?? storedKit?.authorizationNumber ?? null,
-            accentColor: cleanStr(kitKo.accentColor) ?? storedKit?.accentColor ?? null,
-            useCoatOfArms: typeof kitKo.useCoatOfArms === 'boolean' ? kitKo.useCoatOfArms : storedKit?.useCoatOfArms ?? false,
-            logoAssetKey: storedKit?.logoAssetKey ?? null,
-            coatOfArmsAssetKey: storedKit?.coatOfArmsAssetKey ?? null,
-            stampAssetKey: storedKit?.stampAssetKey ?? null,
-            principalSignatureAssetKey: storedKit?.principalSignatureAssetKey ?? null,
-            censorSignatureAssetKey: storedKit?.censorSignatureAssetKey ?? null,
-            updatedById: storedKit?.updatedById ?? null,
-            createdAt: storedKit?.createdAt ?? new Date(),
-            updatedAt: new Date(),
-          }
-        : storedKit;
+      const mergedKit = mergePreviewIdentityKit(schoolId, storedKit, kitKo);
+      const scenario = parsePreviewScenario(b.scenario);
 
       const sObj = school.toObject();
+      const rawSeqMode = (schoolConfig as { sequenceCalculationMode?: string } | null)?.sequenceCalculationMode;
+      const gradingMode = rawSeqMode === 'triple' || rawSeqMode === 'weighted' ? rawSeqMode : 'single';
       const pdfBuffer = await renderAtelierPreviewPdf({
         schoolId,
         schoolName: sObj.name,
@@ -431,6 +370,8 @@ export class MasterBulletinAtelierController {
         renderer: this.bulletinRenderer,
         fileStorage: this.fileStorage,
         passThresholdOn20: schoolConfig?.passMark,
+        scenario,
+        gradingPolicy: { mode: gradingMode, passThresholdOn20: schoolConfig?.passMark ?? 10 },
       });
 
       res.setHeader('Content-Type', 'application/pdf');

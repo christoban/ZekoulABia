@@ -199,6 +199,8 @@ export type BulletinSpecValidationStatus = 'VALIDATED' | 'TO_VALIDATE';
 
 export interface BulletinTemplateSpec {
   id: string;
+  /** Identifiant d'établissement pour une spec sur mesure (null/undefined = Bibliothèque Master globale) */
+  schoolId?: string | null;
   familyKey: BulletinFamilyKey;
   targetTemplate?: BulletinTemplate;
   layoutVariant?: BulletinLayoutVariant;

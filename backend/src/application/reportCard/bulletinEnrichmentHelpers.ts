@@ -15,6 +15,7 @@ import type { LigneMatiereProps } from '@domain/entities/Bulletin';
 import type { SequenceAbsenceSummaryRecord } from '@domain/ports/repositories/SequenceAbsenceSummaryRepository';
 import { MatiereSansGroupeError, type MissingSubjectGroupItem } from '@domain/errors/MatiereSansGroupeError';
 import type { BulletinTemplate, CouncilDecision } from '@domain/types/enums';
+import type { CouncilDistinctionThresholds } from '@domain/types/bulletinTemplateSpec';
 import type {
   BulletinConductSnapshot,
   BulletinCouncilDecisionSnapshot,
@@ -186,20 +187,33 @@ export function buildCouncilDecisionSnapshot(
   dec: { decision: CouncilDecision; observations: string | null } | undefined,
   generalAverage: number,
   exclusionsCount: number,
-  options?: { isAnnual?: boolean },
+  options?: {
+    isAnnual?: boolean;
+    thresholds?: Partial<CouncilDistinctionThresholds>;
+  },
 ): BulletinCouncilDecisionSnapshot | undefined {
   if (!dec) return undefined;
   const obsLower = (dec.observations ?? '').toLowerCase();
   const autoPeriodFlags = !options?.isAnnual;
+  const th = options?.thresholds;
+  const honorRollMin = th?.honorRollMinAverage ?? 12;
+  const encouragementsMin = th?.encouragementsMinAverage ?? 14;
+  const congratulationsMin = th?.congratulationsMinAverage ?? 16;
   return {
     decision: dec.decision,
     observations: dec.observations,
-    honorRoll: obsLower.includes('tableau') || (autoPeriodFlags && generalAverage >= 12 && exclusionsCount === 0),
-    encouragements: obsLower.includes('encouragement') || (autoPeriodFlags && generalAverage >= 14 && exclusionsCount === 0),
+    honorRoll: obsLower.includes('tableau') || (autoPeriodFlags && generalAverage >= honorRollMin && exclusionsCount === 0),
+    encouragements: obsLower.includes('encouragement') || (autoPeriodFlags && generalAverage >= encouragementsMin && exclusionsCount === 0),
     congratulations:
       obsLower.includes('félicitation') ||
       obsLower.includes('felicitation') ||
-      (autoPeriodFlags && generalAverage >= 16 && exclusionsCount === 0),
+      (autoPeriodFlags && generalAverage >= congratulationsMin && exclusionsCount === 0),
+    ...(th?.workWarningMaxAverage !== undefined
+      ? { workWarning: autoPeriodFlags && generalAverage < th.workWarningMaxAverage }
+      : {}),
+    ...(th?.workBlameMaxAverage !== undefined
+      ? { workBlame: autoPeriodFlags && generalAverage < th.workBlameMaxAverage }
+      : {}),
   };
 }
 

@@ -1,5 +1,8 @@
 import type { StudentBulletinSnapshot } from '@domain/types/bulletinSnapshot';
-import type { BulletinAppreciationScaleConfig } from '@domain/types/bulletinTemplateSpec';
+import type {
+  BulletinAppreciationScaleConfig,
+  CouncilDecisionSpecItem,
+} from '@domain/types/bulletinTemplateSpec';
 import type { BulletinRenderOptions } from '@domain/ports/services/BulletinRendererPort';
 import {
   buildCoteLegendLines,
@@ -32,6 +35,10 @@ function formatPlaceDateLine(options: BulletinRenderOptions, isEn: boolean): str
     : (isEn ? `On ${dStr}` : `Le ${dStr}`);
 }
 
+function hasCouncilItem(items: readonly CouncilDecisionSpecItem[] | undefined, key: CouncilDecisionSpecItem): boolean {
+  return !items || items.includes(key);
+}
+
 function drawBoxTitle(
   doc: MeasuredPdfDoc,
   fonts: FontSet,
@@ -39,8 +46,9 @@ function drawBoxTitle(
   y: number,
   w: number,
   title: string,
+  inkSaver = false,
 ): void {
-  doc.rect(x, y, w, 13).fillAndStroke('#e2e8f0', '#334155');
+  doc.rect(x, y, w, 13).fillAndStroke(inkSaver ? '#f8fafc' : '#e2e8f0', '#334155');
   doc.font(fonts.bold).fontSize(7).fillColor('#0f172a').text(title, x + 3, y + 3, { width: w - 6, align: 'center' });
 }
 
@@ -49,6 +57,8 @@ export function drawAnnualBilingualSummary(
   fonts: FontSet,
   snapshot: StudentBulletinSnapshot,
   options: BulletinRenderOptions,
+  inkSaver = false,
+  councilItems?: readonly CouncilDecisionSpecItem[],
 ): void {
   const left = doc.page.margins.left;
   const usableW = doc.page.width - left - doc.page.margins.right;
@@ -67,7 +77,7 @@ export function drawAnnualBilingualSummary(
   const botH = 98;
   ensureFooterSpace(doc, tableTotalH + 5 + botH);
   const gy = doc.y;
-  drawBoxTitle(doc, fonts, left, gy, usableW, 'RÉCAPITULATIF ANNUEL & PROFIL DE LA CLASSE');
+  drawBoxTitle(doc, fonts, left, gy, usableW, 'RÉCAPITULATIF ANNUEL & PROFIL DE LA CLASSE', inkSaver);
 
   const lblColW = 48;
   const profColW = 120;
@@ -102,9 +112,9 @@ export function drawAnnualBilingualSummary(
       cx += w;
     });
   };
-  drawRecapGridRow(gy + 13, tableHeaderH, recapHeaders, '#f1f5f9', true);
+  drawRecapGridRow(gy + 13, tableHeaderH, recapHeaders, inkSaver ? '#ffffff' : '#f1f5f9', true);
   drawRecapGridRow(gy + 13 + tableHeaderH, tableRowH, recapMeans, '#ffffff', false);
-  drawRecapGridRow(gy + 13 + tableHeaderH + tableRowH, tableRowH, recapRanks, '#f8fafc', false);
+  drawRecapGridRow(gy + 13 + tableHeaderH + tableRowH, tableRowH, recapRanks, inkSaver ? '#ffffff' : '#f8fafc', false);
 
   // Bas 2 colonnes : SANCTIONS (gauche) + OBSERVATIONS DU CHEF D'ETABLISSEMENT & QR (droite)
   const botY = gy + tableTotalH + 4;
@@ -112,16 +122,21 @@ export function drawAnnualBilingualSummary(
   const rightW = usableW - colW - 6;
 
   doc.rect(left, botY, colW, botH).strokeColor('#334155').lineWidth(0.7).stroke();
-  drawBoxTitle(doc, fonts, left, botY, colW, 'SANCTIONS (DÉCISION DU CONSEIL DE CLASSE)');
+  drawBoxTitle(doc, fonts, left, botY, colW, 'SANCTIONS (DÉCISION DU CONSEIL DE CLASSE)', inkSaver);
   const c = snapshot.conduct;
   const tr = c?.trimesterAbsences;
   const dec = snapshot.councilDecision;
   const exc = dec?.exclusionReasons;
 
+  const workBadges = [
+    hasCouncilItem(councilItems, 'honorRoll') ? `${mark(dec?.honorRoll)} T.H.` : null,
+    hasCouncilItem(councilItems, 'encouragements') ? `${mark(dec?.encouragements)} Encourag.` : null,
+    hasCouncilItem(councilItems, 'congratulations') ? `${mark(dec?.congratulations)} Félicitations` : null,
+  ].filter(Boolean);
   const discLines = [
     `Absences (h) J/NJ : T1 ${formatAbsenceHoursDisplay(tr?.t1?.j, 'fr')}/${formatAbsenceHoursDisplay(tr?.t1?.nj, 'fr')} | T2 ${formatAbsenceHoursDisplay(tr?.t2?.j, 'fr')}/${formatAbsenceHoursDisplay(tr?.t2?.nj, 'fr')} | T3 ${formatAbsenceHoursDisplay(tr?.t3?.j, 'fr')}/${formatAbsenceHoursDisplay(tr?.t3?.nj, 'fr')}`,
     `Annuel J/NJ : ${formatAbsenceHoursDisplay(c?.justifiedAbsenceHours, 'fr')} / ${formatAbsenceHoursDisplay(c?.unjustifiedAbsenceHours, 'fr')}  |  Exclusions : ${c?.exclusionsCount ?? 0} j`,
-    `TRAVAIL : ${mark(dec?.honorRoll)} T.H.  ${mark(dec?.encouragements)} Encourag.  ${mark(dec?.congratulations)} Félicitations`,
+    ...(workBadges.length > 0 ? [`TRAVAIL : ${workBadges.join('  ')}`] : []),
     `DÉCISION : ${mark(dec?.decision === 'PASS')} PROMU(E) EN : ${dec?.promotedToClass ?? '—'}  ${mark(dec?.decision === 'REPEAT')} REDOUBLE : ${dec?.repeatClass ?? '—'}`,
     `${mark(dec?.excluded)} EXCLU(E) POUR : ${mark(exc?.insufficientAverage)} Moy.  ${mark(exc?.alreadyRepeated)} Redoubl.  ${mark(exc?.deplorableConduct)} Cond.  ${mark(exc?.tooManyAbsences)} Abs.  ${mark(exc?.tooOld)} Âge`,
   ];
@@ -134,7 +149,7 @@ export function drawAnnualBilingualSummary(
 
   const rx = left + colW + 6;
   doc.rect(rx, botY, rightW, botH).strokeColor('#334155').lineWidth(0.7).stroke();
-  drawBoxTitle(doc, fonts, rx, botY, rightW, "OBSERVATIONS DU CHEF D'ÉTABLISSEMENT");
+  drawBoxTitle(doc, fonts, rx, botY, rightW, "OBSERVATIONS DU CHEF D'ÉTABLISSEMENT", inkSaver);
   const textAreaW = rightW - 8;
   const obsLines = [
     `Appréciation : ${options.mention !== '—' ? options.mention : '—'}`,
@@ -157,6 +172,8 @@ export function drawTechnicalGroupedSummary(
   fonts: FontSet,
   snapshot: StudentBulletinSnapshot,
   options: BulletinRenderOptions,
+  inkSaver = false,
+  councilItems?: readonly CouncilDecisionSpecItem[],
 ): void {
   const left = doc.page.margins.left;
   const usableW = doc.page.width - left - doc.page.margins.right;
@@ -174,7 +191,7 @@ export function drawTechnicalGroupedSummary(
 
   // Colonne 1 : Conduite & Visa PP
   doc.rect(left, y, w1, h).strokeColor('#334155').lineWidth(0.7).stroke();
-  drawBoxTitle(doc, fonts, left, y, w1, 'ASSIDUITÉ & CONDUITE');
+  drawBoxTitle(doc, fonts, left, y, w1, 'ASSIDUITÉ & CONDUITE', inkSaver);
   const visaPp = options.classMasterComment?.trim();
   const cLines = [
     `Abs. Justifiées : ${formatAbsenceHoursDisplay(c?.justifiedAbsenceHours, 'fr')}`,
@@ -191,13 +208,21 @@ export function drawTechnicalGroupedSummary(
   // Colonne 2 : Moyenne/Rang + Décisions Conseil + Visa Parent
   const x2 = left + w1 + gap;
   doc.rect(x2, y, w2, h).strokeColor('#334155').lineWidth(0.7).stroke();
-  drawBoxTitle(doc, fonts, x2, y, w2, 'RÉSULTATS & DÉCISIONS DU CONSEIL');
+  drawBoxTitle(doc, fonts, x2, y, w2, 'RÉSULTATS & DÉCISIONS DU CONSEIL', inkSaver);
+  const rowThCong = [
+    hasCouncilItem(councilItems, 'honorRoll') ? `${mark(dec?.honorRoll)} T.H.` : null,
+    hasCouncilItem(councilItems, 'congratulations') ? `${mark(dec?.congratulations)} Félicitations` : null,
+  ].filter(Boolean).join('   ');
+  const rowWarnBlame = [
+    hasCouncilItem(councilItems, 'workWarning') ? `${mark(dec?.workWarning)} Avert. Travail` : null,
+    hasCouncilItem(councilItems, 'blame') ? `${mark(dec?.workBlame)} Blâme` : null,
+  ].filter(Boolean).join('   ');
   const mLines = [
     `MOYENNE TRIM. : ${num(snapshot.generalAverage)} / 20`,
     `RANG TRIMESTRE : ${formatRankLabel(snapshot.rank, false)} / ${snapshot.totalStudents}`,
-    `${mark(dec?.honorRoll)} T.H.   ${mark(dec?.congratulations)} Félicitations`,
-    `${mark(dec?.encouragements)} Encouragements`,
-    `${mark(dec?.workWarning)} Avert. Travail   ${mark(dec?.workBlame)} Blâme`,
+    ...(rowThCong ? [rowThCong] : []),
+    ...(hasCouncilItem(councilItems, 'encouragements') ? [`${mark(dec?.encouragements)} Encouragements`] : []),
+    ...(rowWarnBlame ? [rowWarnBlame] : []),
     '',
     'VISA DU PARENT OU TUTEUR :',
   ];
@@ -206,7 +231,7 @@ export function drawTechnicalGroupedSummary(
   // Colonne 3 : Stats Classe + Appréciations + Proviseur (libre pour texte manuscrit, cachet et signature)
   const x3 = x2 + w2 + gap;
   doc.rect(x3, y, w3, h).strokeColor('#334155').lineWidth(0.7).stroke();
-  drawBoxTitle(doc, fonts, x3, y, w3, 'CLASSE & PROVISEUR');
+  drawBoxTitle(doc, fonts, x3, y, w3, 'CLASSE & PROVISEUR', inkSaver);
   const rLines = [
     `Moy. classe : ${cp ? num(cp.classAverage) : '—'} / 20`,
     `% Réussite : ${cp ? formatLocalizedPercent(cp.passRate, false, 2) : '—'}`,
@@ -229,6 +254,8 @@ export function drawBilingualApcSummary(
   fonts: FontSet,
   snapshot: StudentBulletinSnapshot,
   options: BulletinRenderOptions,
+  inkSaver = false,
+  councilItems?: readonly CouncilDecisionSpecItem[],
 ): void {
   const left = doc.page.margins.left;
   const usableW = doc.page.width - left - doc.page.margins.right;
@@ -238,13 +265,13 @@ export function drawBilingualApcSummary(
   ensureFooterSpace(doc, 150);
   const gy = doc.y;
 
-  drawBoxTitle(doc, fonts, left, gy, usableW, 'RÉCAPITULATIF & PROFIL DE LA CLASSE');
+  drawBoxTitle(doc, fonts, left, gy, usableW, 'RÉCAPITULATIF & PROFIL DE LA CLASSE', inkSaver);
   const s0 = seqs[0];
   const s1 = seqs[1];
   const [eval1Label, eval2Label] = resolvePeriodEvaluationLabels(snapshot, options, false);
   const recap = `MOY TRIM : ${num(snapshot.generalAverage)}/20  |  RANG : ${formatRankLabel(snapshot.rank, false)}/${snapshot.totalStudents}  |  MOY ${eval1Label} : ${num(s0?.average)} (${s0?.rank ? `${s0.rank}/${snapshot.totalStudents}` : '—'})  |  MOY ${eval2Label} : ${num(s1?.average)} (${s1?.rank ? `${s1.rank}/${snapshot.totalStudents}` : '—'})`;
   const profile = `APPRÉCIATION DU TRAVAIL : ${options.mention}  |  PREMIER : ${cp ? num(cp.topAverage) : '—'}  |  DERNIER : ${cp ? num(cp.lowAverage) : '—'}  |  MOY. CLASSE : ${cp ? num(cp.classAverage) : '—'}/20`;
-  doc.rect(left, gy + 13, usableW, 27).fillAndStroke('#f8fafc', '#334155');
+  doc.rect(left, gy + 13, usableW, 27).fillAndStroke(inkSaver ? '#ffffff' : '#f8fafc', '#334155');
   doc.font(fonts.bold).fontSize(7).fillColor('#0f172a').text(recap, left + 4, gy + 15.5, { width: usableW - 8 });
   doc.font(fonts.regular).fontSize(7).fillColor('#0f172a').text(profile, left + 4, gy + 26.5, { width: usableW - 8 });
 
@@ -259,11 +286,20 @@ export function drawBilingualApcSummary(
   const apc = dec?.apcObservations;
 
   doc.rect(left, botY, w1, h).strokeColor('#334155').lineWidth(0.7).stroke();
-  drawBoxTitle(doc, fonts, left, botY, w1, 'SANCTIONS (DÉCISION DU CONSEIL DE CLASSE)');
+  drawBoxTitle(doc, fonts, left, botY, w1, 'SANCTIONS (DÉCISION DU CONSEIL DE CLASSE)', inkSaver);
+  const workRow = [
+    hasCouncilItem(councilItems, 'honorRoll') ? `${mark(dec?.honorRoll)} T.H.` : null,
+    hasCouncilItem(councilItems, 'encouragements') ? `${mark(dec?.encouragements)} Encourag.` : null,
+    hasCouncilItem(councilItems, 'congratulations') ? `${mark(dec?.congratulations)} Félicitations` : null,
+  ].filter(Boolean).join('  ');
+  const warnRow = [
+    hasCouncilItem(councilItems, 'workWarning') ? `${mark(dec?.workWarning)} Aver. travail` : null,
+    hasCouncilItem(councilItems, 'blame') ? `${mark(dec?.workBlame)} Blâme travail` : null,
+  ].filter(Boolean).join('   ');
   const sLines = [
     `DISCIPLINE : Abs. J ${formatAbsenceHoursDisplay(c?.justifiedAbsenceHours, 'fr')} | NJ ${formatAbsenceHoursDisplay(c?.unjustifiedAbsenceHours, 'fr')} | Aver. ${c?.warningsCount ?? 0} | Blâme ${c?.blamesCount ?? 0} | Excl. ${c?.exclusionsCount ?? 0} j`,
-    `TRAVAIL : ${mark(dec?.honorRoll)} T.H.  ${mark(dec?.encouragements)} Encourag.  ${mark(dec?.congratulations)} Félicitations`,
-    `${mark(dec?.workWarning)} Aver. travail   ${mark(dec?.workBlame)} Blâme travail`,
+    ...(workRow ? [`TRAVAIL : ${workRow}`] : []),
+    ...(warnRow ? [warnRow] : []),
     `APPRÉCIATIONS : ${mark(apc?.makingProgress)} En progrès  ${mark(apc?.declining)} En baisse  ${mark(apc?.conductWarning)} Conduite`,
     `${mark(apc?.tooManyAbsences)} Trop d'absences  ${mark(apc?.riskOfExpulsion)} Risque excl.  Effort : ${apc?.effortRequiredIn ?? '—'}`,
   ];
@@ -271,12 +307,12 @@ export function drawBilingualApcSummary(
 
   const x2 = left + w1 + gap;
   doc.rect(x2, botY, w2, h).strokeColor('#334155').lineWidth(0.7).stroke();
-  drawBoxTitle(doc, fonts, x2, botY, w2, 'OBSERVATION & VISA DES PARENTS');
+  drawBoxTitle(doc, fonts, x2, botY, w2, 'OBSERVATION & VISA DES PARENTS', inkSaver);
   // Cadre volontairement laissé vide pour la mention manuscrite et la signature des parents
 
   const x3 = x2 + w2 + gap;
   doc.rect(x3, botY, w3, h).strokeColor('#334155').lineWidth(0.7).stroke();
-  drawBoxTitle(doc, fonts, x3, botY, w3, "OBSERVATIONS DU CHEF D'ÉTABLISSEMENT");
+  drawBoxTitle(doc, fonts, x3, botY, w3, "OBSERVATIONS DU CHEF D'ÉTABLISSEMENT", inkSaver);
   const principalObsLines: string[] = [];
   if (dec?.observations && dec.observations.trim().length > 0) {
     principalObsLines.push(dec.observations.trim());
@@ -299,6 +335,7 @@ export function drawPrimaryPointsRatioSummary(
   snapshot: StudentBulletinSnapshot,
   options: BulletinRenderOptions,
   specScaleConfig?: BulletinAppreciationScaleConfig,
+  inkSaver = false,
 ): void {
   const isEn = options.language === 'en';
   const left = doc.page.margins.left;
@@ -315,14 +352,14 @@ export function drawPrimaryPointsRatioSummary(
 
   // Boîte 1 : Legend (générée dynamiquement depuis les seuils configurés)
   doc.rect(left, y, wBox, boxH).strokeColor('#334155').lineWidth(0.7).stroke();
-  drawBoxTitle(doc, fonts, left, y, wBox, isEn ? 'LEGEND' : 'LÉGENDE DES COTES');
+  drawBoxTitle(doc, fonts, left, y, wBox, isEn ? 'LEGEND' : 'LÉGENDE DES COTES', inkSaver);
   const legend = buildCoteLegendLines(isEn, coteScale);
   doc.font(fonts.regular).fontSize(7).fillColor('#0f172a').text(legend, left + 4, y + 15.5, { width: wBox - 8, lineGap: 1.3 });
 
   // Boîte 2 : Monthly Result
   const x2 = left + wBox + gap;
   doc.rect(x2, y, wBox, boxH).strokeColor('#334155').lineWidth(0.7).stroke();
-  drawBoxTitle(doc, fonts, x2, y, wBox, isEn ? 'MONTHLY RESULT' : 'RÉSULTAT MENSUEL');
+  drawBoxTitle(doc, fonts, x2, y, wBox, isEn ? 'MONTHLY RESULT' : 'RÉSULTAT MENSUEL', inkSaver);
   const cote = resolveApcCote(snapshot.generalAverage, coteScale);
   const mRes = isEn
     ? `Total Marks : ${num(snapshot.totalRawMarks)}  |  On : ${formatLocalizedNumber(snapshot.totalMaxMarks, true, 0)}\nAverage : ${num(snapshot.generalAverage)} / 20\nPosition : ${formatRankLabel(snapshot.rank, true)} / ${snapshot.totalStudents}\nRemarks : ${options.mention} // ${cote}`
@@ -332,7 +369,7 @@ export function drawPrimaryPointsRatioSummary(
   // Boîte 3 : Class performance
   const x3 = x2 + wBox + gap;
   doc.rect(x3, y, wBox, boxH).strokeColor('#334155').lineWidth(0.7).stroke();
-  drawBoxTitle(doc, fonts, x3, y, wBox, isEn ? 'CLASS PERFORMANCE' : 'PROFIL DE LA CLASSE');
+  drawBoxTitle(doc, fonts, x3, y, wBox, isEn ? 'CLASS PERFORMANCE' : 'PROFIL DE LA CLASSE', inkSaver);
   const cPerf = isEn
     ? `Highest Av. : ${cp ? num(cp.topAverage) : '—'}\nLowest Av. : ${cp ? num(cp.lowAverage) : '—'}\nNb passed : ${cp ? `${cp.passCount}/${cp.classSize}` : '—'}\nRate : ${cp ? formatLocalizedPercent(cp.passRate, true, 2) : '—'} | Class : ${cp ? num(cp.classAverage) : '—'}`
     : `Moy. Premier : ${cp ? num(cp.topAverage) : '—'}\nMoy. Dernier : ${cp ? num(cp.lowAverage) : '—'}\nAdmis : ${cp ? `${cp.passCount}/${cp.classSize}` : '—'}\nTaux : ${cp ? formatLocalizedPercent(cp.passRate, false, 2) : '—'} | Moy. : ${cp ? num(cp.classAverage) : '—'}`;
@@ -347,7 +384,15 @@ export function drawPrimaryPointsRatioSummary(
   titles.forEach((t, idx) => {
     const sx = left + idx * (sW + gap);
     doc.rect(sx, sy, sW, sigH).strokeColor('#334155').lineWidth(0.7).stroke();
-    drawBoxTitle(doc, fonts, sx, sy, sW, t);
+    drawBoxTitle(doc, fonts, sx, sy, sW, t, inkSaver);
+    if (idx === 2) {
+      if (options.school.stampBuffer) {
+        try { doc.image(options.school.stampBuffer, sx + 6, sy + 15, { fit: [sW * 0.44, sigH - 18] }); } catch { /* ignore */ }
+      }
+      if (options.school.principalSignatureBuffer) {
+        try { doc.image(options.school.principalSignatureBuffer, sx + sW * 0.48, sy + 15, { fit: [sW * 0.46, sigH - 18] }); } catch { /* ignore */ }
+      }
+    }
   });
 
   const footY = sy + sigH + 3;

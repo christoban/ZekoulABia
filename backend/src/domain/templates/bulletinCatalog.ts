@@ -183,10 +183,16 @@ export function registerTemplateSpecVersion(spec: BulletinTemplateSpec): Readonl
   return frozen;
 }
 
-export function listAllTemplateSpecs(options?: { includeDrafts?: boolean }): readonly Readonly<BulletinTemplateSpec>[] {
+export function listAllTemplateSpecs(options?: {
+  includeDrafts?: boolean;
+  schoolId?: string;
+}): readonly Readonly<BulletinTemplateSpec>[] {
   const all = [...PUBLISHED_CATALOG, ...customSpecsRegistry];
-  if (options?.includeDrafts) return all;
-  return all.filter((s) => s.status !== 'DRAFT');
+  const scoped = options?.schoolId
+    ? all.filter((s) => !s.schoolId || s.schoolId === options.schoolId)
+    : all;
+  if (options?.includeDrafts) return scoped;
+  return scoped.filter((s) => s.status !== 'DRAFT');
 }
 
 export function listPublishedTemplateSpecs(): readonly Readonly<BulletinTemplateSpec>[] {
@@ -239,6 +245,7 @@ export function hasPublishedTemplateSpecForTemplate(template: BulletinTemplate):
 
 export interface TemplateSpecUpdateDraft {
   name?: string;
+  schoolId?: string | null;
   language?: 'fr' | 'en' | 'bilingual';
   grayscaleFirst?: boolean;
   inkSaverMode?: boolean;
@@ -268,6 +275,7 @@ export function createNewTemplateSpecVersion(
   const nextVersion = Math.max(base.version, ...existingVersions, 0) + 1;
   const nextSpec: BulletinTemplateSpec = {
     ...base,
+    schoolId: changes.schoolId !== undefined ? changes.schoolId : base.schoolId,
     name: changes.name ?? base.name,
     language: changes.language ?? base.language,
     grayscaleFirst: changes.grayscaleFirst ?? base.grayscaleFirst,
