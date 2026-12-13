@@ -3,14 +3,16 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* ── FONTS ── */
+/* ── FONTS (auto-hébergées via @fontsource — zéro dépendance Google Fonts au build) ── */
 @theme {
-  --font-nunito: var(--font-nunito);
-  --font-spectral: var(--font-spectral);
+  --font-nunito: 'Nunito Variable', 'Nunito', sans-serif;
+  --font-spectral: 'Spectral', serif;
 }
 
 /* ── DESIGN TOKENS ZEKOULABIA (PALETTE OFFICIELLE FORÊT & ÉMERAUDE) ── */
 :root {
+  --font-nunito: 'Nunito Variable', 'Nunito', sans-serif;
+  --font-spectral: 'Spectral', serif;
   /* ==========================================================================
      PALETTE DU THÈME CLAIR (Actif par défaut — harmonisée avec le logo officiel)
      Vert Forêt (#1A2D1F) · Émeraude (#059669) · Crème Ivoire (#F6F3EC) · Or (#E5A93C)

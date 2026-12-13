@@ -1,27 +1,18 @@
 import type { Metadata, Viewport } from 'next'
-import { Nunito, Spectral } from 'next/font/google'
+import '@fontsource-variable/nunito/wght.css'
+import '@fontsource-variable/nunito/wght-italic.css'
+import '@fontsource/spectral/400.css'
+import '@fontsource/spectral/400-italic.css'
+import '@fontsource/spectral/600.css'
+import '@fontsource/spectral/600-italic.css'
+import '@fontsource/spectral/700.css'
+import '@fontsource/spectral/700-italic.css'
 import './globals.css'
 import { SmoothScrollProvider } from '@/components/SmoothScrollProvider'
 import { LanguageProvider } from '@/lib/i18n'
 import { NotificationProvider } from '@/hooks/NotificationContext'
 import { Providers } from './providers'
 import ServiceWorkerRegistration from '@/components/ServiceWorkerRegistration'
-
-const nunito = Nunito({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800', '900'],
-  style: ['normal', 'italic'],
-  variable: '--font-nunito',
-  display: 'swap',
-})
-
-const spectral = Spectral({
-  subsets: ['latin'],
-  weight: ['400', '600', '700'],
-  style: ['normal', 'italic'],
-  variable: '--font-spectral',
-  display: 'swap',
-})
 
 export const metadata: Metadata = {
   title: 'ZekoulABia',
@@ -55,7 +46,7 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="fr" className={`${nunito.variable} ${spectral.variable}`} suppressHydrationWarning>
+    <html lang="fr" suppressHydrationWarning>
       <body className="font-nunito antialiased" suppressHydrationWarning>
         <Providers><LanguageProvider><NotificationProvider><SmoothScrollProvider>{children}</SmoothScrollProvider></NotificationProvider></LanguageProvider></Providers>
         <ServiceWorkerRegistration />
