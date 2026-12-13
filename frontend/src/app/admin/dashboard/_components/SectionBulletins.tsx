@@ -5,7 +5,6 @@ import { useT } from '@/lib/i18n'
 import { fetchApi } from '@/lib/fetchApi'
 import { getCachedData, putCachedData } from '@/lib/offline/db'
 import AnimatedBackground from '@/components/AnimatedBackground'
-import DelegationSupervisionBanner from './DelegationSupervisionBanner'
 import ExamensOfficielsPanel from '@/features/examens/ExamensOfficielsPanel'
 import BulletinAiCommentBtn from './BulletinAiCommentBtn'
 import { SchoolOfficialTemplateBanner, ReprintDuplicateModal, downloadClassMergedPdf, downloadClassZipArchive, type ReprintTarget } from './bulletins/BulletinSchoolPreviewAndReprintModal'
@@ -292,23 +291,7 @@ export default function SectionBulletins({ onToast, onNav }: Props) {
       </div>
       {subTab === 'examens' ? <ExamensOfficielsPanel onToast={onToast} /> : (<>
 
-      <DelegationSupervisionBanner actorTitle="Saisie : Titulaire de classe | Validation : Censeur & Direction" domainLabel="Bulletins & Évaluations" onNav={onNav} />
-
       <SchoolOfficialTemplateBanner onToast={onToast} />
-
-      {/* RACI 2-Step Validation Banner */}
-      <div className="mb-3.5 p-2.5 rounded-lg border border-purple-500/20 bg-purple-500/5 text-xs text-[var(--text)] flex items-center justify-between gap-2.5 shadow-xs">
-        <div className="flex items-center gap-2.5">
-           <div className="p-1.5 rounded-md bg-purple-500/15 text-purple-600 dark:text-purple-300 flex-shrink-0">
-
-            <FileText size={14} />
-          </div>
-          <div>
-            <p className="font-bold text-[11.5px]">Circuit de Validation & Signature des Bulletins</p>
-            <p className="text-[10.5px] text-[var(--text2)]">1. Les appréciations générales sont renseignées par les Titulaires. 2. Le Censeur et le Directeur vérifient la conformité, verrouillent et signent la publication officielle.</p>
-          </div>
-        </div>
-      </div>
 
       {/* Sélecteur de classe */}
       <div className="rounded-[10px] md:rounded-[12px] px-[10px] py-[8px] md:px-[14px] md:py-[10px] mb-[12px] md:mb-[14px] shadow-[0_1px_2px_rgba(20,20,15,0.05),0_1px_6px_rgba(20,20,15,0.06)] md:shadow-none border-0 md:border md:border-[1.5px] md:border-[var(--border)]" style={{ background: 'var(--surface)', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>

@@ -40,21 +40,6 @@ export default function SectionSettings({ onToast, schoolInfo, onLogoUpdate }: S
         </div>
       </div>
 
-      {/* RACI Settings Governance Banner */}
-      <div className="mb-3.5 p-2.5 md:p-3 rounded-lg border border-blue-500/20 bg-blue-500/5 text-xs text-[var(--text)] flex items-center justify-between gap-2.5 shadow-xs">
-        <div className="flex items-center gap-2.5">
-          <div className="p-1.5 rounded-md bg-blue-500/15 text-blue-600 dark:text-blue-300 flex-shrink-0">
-            <School size={15} />
-          </div>
-          <div>
-            <p className="font-bold text-[11.5px] md:text-xs">Paramètres d&apos;Établissement &amp; Rentrée (Admin Exclusif)</p>
-            <p className="text-[10.5px] md:text-[11px] text-[var(--text2)]">
-              Espace de configuration globale (identité, sous-domaine, règles de sécurité, journaux d&apos;audit et restauration). Accessible ponctuellement depuis le pied de navigation.
-            </p>
-          </div>
-        </div>
-      </div>
-
       {/* Tabs — mobile */}
       <div className="relative md:hidden mb-[12px] -mr-4">
         <div className="flex gap-[5px] overflow-x-auto" style={{ scrollbarWidth: 'none', padding: '2px 32px 4px 0' }}>

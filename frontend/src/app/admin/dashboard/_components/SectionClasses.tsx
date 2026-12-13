@@ -4,7 +4,6 @@ import { AlertTriangle, School } from 'lucide-react'
 import { fetchApi } from '@/lib/fetchApi'
 import { getCachedData, putCachedData } from '@/lib/offline/db'
 import { useT } from '@/lib/i18n'
-import DelegationSupervisionBanner from './DelegationSupervisionBanner'
 import { extractAssignedTeachers } from '@/features/classes/classesShared'
 export { extractAssignedTeachers }
 
@@ -115,8 +114,6 @@ export default function SectionClasses({ onToast, onNav }: Props) {
           {t('classes.btn_create')}
         </button>
       </div>
-
-      <DelegationSupervisionBanner actorTitle="Censeur / Directrice des Études" domainLabel="Classes & Structuration Pédagogique" onNav={onNav} />
 
       {loading && (
         <div style={{ display: 'flex', justifyContent: 'center', padding: 80 }}>

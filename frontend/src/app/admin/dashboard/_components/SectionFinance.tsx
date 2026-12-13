@@ -4,8 +4,6 @@ import type React from 'react'
 import { useState } from 'react'
 import { AlertTriangle, Wallet } from 'lucide-react'
 import { useT } from '@/lib/i18n'
-import DelegationSupervisionBanner from './DelegationSupervisionBanner'
-import FinanceDelegationBanner from '@/components/finance/FinanceDelegationBanner'
 import type { AdminSection } from '../_types'
 import InvoiceDetailsModal from '@/features/finance/InvoiceDetailsModal'
 import FinanceCashOpsPanel from '@/features/finance/FinanceCashOpsPanel'
@@ -36,23 +34,6 @@ export default function SectionFinance({ onToast, onNav }: Props) {
           {t('title')} — Pilotage &amp; Supervision Financière
         </div>
         <div className="text-[11px] md:text-[12px]" style={sSub}>{t('subtitle')}</div>
-      </div>
-
-      <DelegationSupervisionBanner actorTitle="Intendant / Économe" domainLabel="Finance & Tarifs" onNav={onNav} />
-      <FinanceDelegationBanner onNav={onNav} />
-
-      <div className="mb-3 p-2.5 md:p-3 rounded-lg md:rounded-xl border border-success/20 bg-success/5 text-xs text-[var(--text)] flex items-center justify-between gap-2.5 shadow-xs">
-        <div className="flex items-center gap-2.5">
-          <div className="p-1.5 rounded-md bg-success/15 text-success flex-shrink-0">
-            <Wallet size={14} />
-          </div>
-          <div>
-            <p className="font-bold text-[11.5px] md:text-[12px]">Supervision Directoriale (Lecture Seule)</p>
-            <p className="text-[10.5px] md:text-[11px] text-[var(--text2)]">
-              La tenue de caisse, l&apos;émission des factures et l&apos;encaissement quotidien sont opérés par l&apos;Intendant. En tant que Directeur, vous suivez le taux de recouvrement, le volume des impayés et l&apos;historique des écritures.
-            </p>
-          </div>
-        </div>
       </div>
 
       <div className="gap-1 mb-3 md:mb-4 max-w-full overflow-x-auto no-scrollbar" style={{ display: 'flex', background: 'var(--bg2)', padding: 3, borderRadius: 10, width: 'fit-content' }}>

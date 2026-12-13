@@ -52,19 +52,6 @@ export default function SectionRH({ onToast }: { onToast: OnToast }) {
         </div>
       </div>
 
-      {/* Bannière de cadrage du rôle Direction */}
-      <div className="p-3 md:p-3.5 rounded-xl border border-[var(--border)] bg-[var(--surface)]">
-        <div className="flex items-start gap-2.5">
-          <div className="p-1.5 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-300 mt-0.5">
-            <Users size={14} />
-          </div>
-          <div>
-            <p className="font-bold text-[11.5px] md:text-xs">Supervision RH & Validation des Congés/Pointages</p>
-            <p className="text-[10.5px] md:text-[11px] text-[var(--text2)]">La gestion courante du pointage est portée par la Vie Scolaire / RH. L'Administrateur valide les congés, supervise les fiches de carrière et arbitre la paie.</p>
-          </div>
-        </div>
-      </div>
-
       {/* Onglets — mobile : puces défilables avec indicateur glissant */}
       <div className="relative md:hidden mb-[12px] -mr-4">
         <div className="flex gap-[5px] overflow-x-auto pr-8 py-[2px]" style={{ scrollbarWidth: 'none' }}>

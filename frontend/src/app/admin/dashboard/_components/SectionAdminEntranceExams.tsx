@@ -109,19 +109,6 @@ export default function SectionAdminEntranceExams({ onToast }: Props) {
       {/* Vue 1 : Liste des sessions */}
       {!selectedSessionId && (
         <>
-          <div className="mb-4 p-3.5 rounded-xl border border-blue-500/20 bg-blue-500/5 text-xs text-[var(--text)] flex items-center gap-3">
-             <div className="p-2 rounded-lg bg-blue-500/15 text-blue-600 dark:text-blue-300 flex-shrink-0">
-
-              <ClipboardList size={18} />
-            </div>
-            <div>
-              <p className="font-bold text-xs">Sessions de Concours d'Entrée</p>
-              <p className="text-[11px] text-[var(--text2)]">
-                Les concours sont planifiés et lancés via les <strong>Événements académiques</strong>. Chaque session active permet la gestion des candidatures, des convocations et salles, des notes et des délibérations.
-              </p>
-            </div>
-          </div>
-
           {loading ? (
             <p style={{ color: 'var(--text2)' }}>{t('common.loading')}</p>
           ) : sessions.length === 0 ? (

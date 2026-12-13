@@ -7,7 +7,6 @@ import {
 import { useT } from '@/lib/i18n'
 import { fetchApi } from '@/lib/fetchApi'
 import { getCachedData, putCachedData } from '@/lib/offline/db'
-import DelegationSupervisionBanner from './DelegationSupervisionBanner'
 import { DEC_COLOR, type CouncilSession, type CouncilSessionDetail } from '@/features/council/councilShared'
 
 import type { AdminSection } from '../_types'
@@ -143,21 +142,6 @@ export default function SectionAdminCouncil({ onToast, onNav }: Props) {
             {periods.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         )}
-      </div>
-
-      <DelegationSupervisionBanner actorTitle="Censeur / Principal / Directeur" domainLabel="Conseils de Classe & Délibérations" onNav={onNav} />
-
-      {/* RACI Solemn Presidency Governance Notice */}
-      <div className="mb-3 p-2.5 rounded-lg border border-amber-500/20 bg-amber-500/5 text-xs text-[var(--text)] flex items-center justify-between gap-2.5 shadow-xs">
-        <div className="flex items-center gap-2.5">
-          <div className="p-1.5 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-300 flex-shrink-0">
-            <GraduationCap size={14} />
-          </div>
-          <div>
-            <p className="font-bold text-[11.5px]">Instance Solennelle de Délibération Direction / Censeur</p>
-            <p className="text-[10.5px] text-[var(--text2)]">Le Conseil de classe est présidé par le Censeur ou le Directeur. La clôture officielle actée ici enregistre les délibérations (admissions, redoublements, exclusions) et débloque l'impression des bulletins.</p>
-          </div>
-        </div>
       </div>
 
       {/* KPI cards */}

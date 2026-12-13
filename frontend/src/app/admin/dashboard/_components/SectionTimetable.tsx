@@ -5,7 +5,6 @@ import { getCachedData, putCachedData } from '@/lib/offline/db'
 import { useT } from '@/lib/i18n'
 import { groupTimetableSlotsForDisplay } from '@/lib/timetableSlotGrouping'
 import { AlertTriangle, CalendarDays, Calendar, Bot } from 'lucide-react'
-import DelegationSupervisionBanner from './DelegationSupervisionBanner'
 import { confirmAction } from '@/components/shell/ConfirmDialog'
 import {
   DAY_MAP,
@@ -253,22 +252,6 @@ export default function SectionTimetable({ onToast, onNav }: Props) {
                 {reopening ? <><span style={spinInline} />{t('timetable.reopening')}</> : t('timetable.reopenBtn')}
               </button>
             )}
-          </div>
-        </div>
-      </div>
-
-      {/* Supervision Banner */}
-      <DelegationSupervisionBanner actorTitle="Censeur / Chef des Travaux" domainLabel="Emplois du Temps & Plannings" onNav={onNav} />
-
-      {/* RACI Governance Notice */}
-      <div className="mb-4 p-3.5 rounded-xl border border-sky-500/20 bg-sky-500/5 text-xs text-[var(--text)] flex items-center justify-between gap-3 shadow-xs">
-        <div className="flex items-center gap-3">
-          <div className="p-1.5 rounded-lg bg-sky-500/15 text-sky-600 flex-shrink-0">
-            <CalendarDays size={16} />
-          </div>
-          <div>
-            <p className="font-bold text-xs md:text-sm">Validation & Publication des Emplois du Temps</p>
-            <p className="text-xs text-[var(--text2)]">L'élaboration technique des créneaux et plannings est assurée par le Censeur. L'Administrateur supervise la résolution des conflits et effectue la publication officielle.</p>
           </div>
         </div>
       </div>

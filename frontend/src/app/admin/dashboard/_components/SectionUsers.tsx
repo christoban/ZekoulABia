@@ -117,42 +117,6 @@ export default function SectionUsers({ onToast }: SectionUsersProps) {
         </div>
       </div>
 
-      {/* RACI Governance Banner */}
-      <div
-        className="mb-4 p-3 rounded-xl border text-xs flex items-center justify-between gap-3 shadow-xs"
-        style={{
-          background: isStudentOrParentTab
-            ? 'linear-gradient(135deg, rgba(59,130,246,0.08), rgba(30,58,138,0.04))'
-            : 'linear-gradient(135deg, rgba(16,185,129,0.08), rgba(47,143,91,0.04))',
-          borderColor: isStudentOrParentTab ? 'rgba(59,130,246,0.25)' : 'rgba(16,185,129,0.25)',
-          color: 'var(--text)',
-        }}
-      >
-        <div className="flex items-center gap-3">
-          <div
-            className="p-2 rounded-lg flex-shrink-0"
-            style={{
-              background: isStudentOrParentTab ? 'rgba(59,130,246,0.15)' : 'rgba(16,185,129,0.15)',
-              color: isStudentOrParentTab ? 'var(--blue)' : 'var(--primary)',
-            }}
-          >
-            {isStudentOrParentTab ? <Eye size={16} /> : <UserCheck size={16} />}
-          </div>
-          <div>
-            <p className="font-bold text-xs" style={{ color: 'var(--text)' }}>
-              {isStudentOrParentTab
-                ? 'Annuaire Général Élèves & Parents — Mode Consultation & Modification de secours'
-                : 'Gestion Directe du Personnel & Comptes Staff — Action Administrateur'}
-            </p>
-            <p className="text-[11.5px]" style={{ color: 'var(--text2)' }}>
-              {isStudentOrParentTab
-                ? 'La saisie quotidienne des inscriptions est déléguée au Secrétariat (Module Onboarding Élèves). En tant qu’Admin, vous accédez à l’annuaire complet et aux modifications exceptionnelles.'
-                : 'Seul l’Administrateur peut créer des comptes pour les Enseignants et le Staff, attribuer les rôles et réinitialiser les accès.'}
-            </p>
-          </div>
-        </div>
-      </div>
-
       {/* Tabs — mobile */}
       <div className="relative md:hidden mb-[14px] -mr-4">
         <div className="flex gap-[6px] overflow-x-auto pr-8 py-[2px]" style={{ scrollbarWidth: 'none' }}>

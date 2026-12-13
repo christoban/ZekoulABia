@@ -205,21 +205,6 @@ export default function SectionAdminAcademicEvents({ onToast }: Props) {
         </div>
       )}
 
-      {/* Explicative Banner */}
-      <div className="mb-3.5 p-2.5 md:p-3 rounded-lg border border-purple-500/20 bg-purple-500/5 text-xs text-[var(--text)] flex items-center justify-between gap-2.5 shadow-xs">
-        <div className="flex items-center gap-2.5">
-          <div className="p-1.5 rounded-md bg-purple-500/15 text-purple-600 dark:text-purple-300 flex-shrink-0">
-            <CalendarClock size={15} />
-          </div>
-          <div>
-            <p className="font-bold text-[11.5px] md:text-xs">Gestion des Campagnes Événementielles</p>
-            <p className="text-[10.5px] md:text-[11px] text-[var(--text2)]">
-              L'Administrateur déclenche et planifie les fenêtres d'événements (Concours d'entrée en 6e, Choix LV2, PEBS). Les sous-menus associés apparaissent dans la navigation du secrétariat uniquement lors des périodes actives.
-            </p>
-          </div>
-        </div>
-      </div>
-
       {/* KPI Counters */}
       {!loading && !error && events.length > 0 && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-[8px] md:gap-[10px] mb-[12px] md:mb-[16px]">

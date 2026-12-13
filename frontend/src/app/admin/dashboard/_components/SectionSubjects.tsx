@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { BookOpen, Loader2, RefreshCw } from 'lucide-react'
 import { useT } from '@/lib/i18n'
-import DelegationSupervisionBanner from './DelegationSupervisionBanner'
 import type { Department, SectionSubjectsProps, SubjectItem, SubjectsView } from './subjects/types'
 import { btnPrim } from './subjects/subjectsUi'
 import { useSubjectsData } from './subjects/useSubjectsData'
@@ -114,22 +113,6 @@ export default function SectionSubjects({ onToast, onNav }: SectionSubjectsProps
           </button>
           {view === 'catalogue' && <button style={btnPrim} onClick={() => setCreateOpen(true)}>{t('subjects.btn_create')}</button>}
           {view === 'departements' && <button style={btnPrim} onClick={() => setDeptCreateOpen(true)}>{t('subjects.btn_create_dept')}</button>}
-        </div>
-      </div>
-
-      <DelegationSupervisionBanner actorTitle="Animateur Pédagogique" domainLabel="Matières & Coefficients" onNav={onNav} />
-
-      <div className="mb-4 p-4 rounded-xl border border-indigo-500/20 bg-indigo-500/5 text-sm text-[var(--text)] flex items-center justify-between gap-3 shadow-xs">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-lg bg-indigo-500/15 text-indigo-600 flex-shrink-0">
-            <BookOpen size={18} />
-          </div>
-          <div>
-            <p className="font-bold text-sm">Matrice de Conformité Ministérielle & Coefficients</p>
-            <p className="text-xs text-[var(--text2)]">
-              Le découpage disciplinaire est préparé par les Animateurs Pédagogiques (AP). L&apos;Administrateur supervise la conformité des volumes horaires et l&apos;équilibre des coefficients entre séries.
-            </p>
-          </div>
         </div>
       </div>
 
