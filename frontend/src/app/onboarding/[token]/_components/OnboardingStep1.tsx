@@ -37,6 +37,7 @@ interface Props {
   currentLang: string
   handleLogoUpload: (e: React.ChangeEvent<HTMLInputElement>) => void
   onNext: () => void
+  onChooseMultiCompartmentGroup?: () => void
 }
 
 export default function OnboardingStep1({
@@ -65,6 +66,7 @@ export default function OnboardingStep1({
   currentLang,
   handleLogoUpload,
   onNext,
+  onChooseMultiCompartmentGroup,
 }: Props) {
   const t = useT('onboarding')
 
@@ -159,6 +161,39 @@ export default function OnboardingStep1({
           <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 5, fontWeight: 600 }}>
             {structure === 'COMPLEX' ? t('phase1.step1.structure.options.COMPLEX.desc') : structure === 'MONO' ? t('phase1.step1.structure.options.MONO.desc') : ''}
           </div>
+          {structure === 'COMPLEX' && onChooseMultiCompartmentGroup && (
+            <div
+              className="mt-3 p-3.5 rounded-xl flex flex-wrap items-center justify-between gap-2.5"
+              style={{ background: 'var(--primary-subtle)', border: '1.5px solid var(--primary)' }}
+            >
+              <div style={{ flex: '1 1 220px' }}>
+                <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--text)' }}>
+                  Besoin de compartiments séparés et étanches (Groupe Scolaire) ?
+                </div>
+                <div style={{ fontSize: 11.5, color: 'var(--text2)', marginTop: 2 }}>
+                  Primaire, Collège, Lycée ou Technique totalement isolés avec Espace Fondateur + Option A (vous administrez) ou Option B (déléguer à un Directeur).
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onChooseMultiCompartmentGroup}
+                style={{
+                  padding: '8px 14px',
+                  borderRadius: 9,
+                  border: 'none',
+                  background: 'var(--primary)',
+                  color: '#fff',
+                  fontSize: 12,
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  fontFamily: 'inherit',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                Configurer en Groupe étanche →
+              </button>
+            </div>
+          )}
         </Field>
       )}
 

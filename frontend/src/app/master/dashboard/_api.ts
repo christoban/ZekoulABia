@@ -90,6 +90,7 @@ export {
 export interface PlatformSettingsDto {
   outboundMessagingEnabled: boolean
   disabledSchoolIds?: string[]
+  disabledMasterUserIds?: string[]
 }
 
 export interface SuppressedOutboundMessageDto {
@@ -110,10 +111,14 @@ export async function fetchPlatformSettings(): Promise<PlatformSettingsDto> {
 export async function updatePlatformSettings(
   outboundMessagingEnabled: boolean,
   schoolId?: string | null,
+  scope?: 'platform' | 'my_schools' | 'school',
 ): Promise<PlatformSettingsDto> {
+  const payload: Record<string, unknown> = { outboundMessagingEnabled }
+  if (scope) payload.scope = scope
+  if (schoolId) payload.schoolId = schoolId
   const res = await apiFetch<PlatformSettingsDto>('/api/v2/master/platform-settings', {
     method: 'PATCH',
-    body: JSON.stringify(schoolId ? { outboundMessagingEnabled, schoolId } : { outboundMessagingEnabled }),
+    body: JSON.stringify(payload),
   })
   if (!res.data) throw new Error('Erreur lors de la mise à jour du mode test')
   return res.data

@@ -11,6 +11,7 @@ import {
 } from '../_api'
 import type { MasterUserDto, SchoolDto } from '../_types'
 import ModeTestGlobalCard from './modeTest/ModeTestGlobalCard'
+import ModeTestMySchoolsCard from './modeTest/ModeTestMySchoolsCard'
 import ModeTestSchoolsCard from './modeTest/ModeTestSchoolsCard'
 import SuppressedMessagesCard from './modeTest/SuppressedMessagesCard'
 
@@ -24,6 +25,7 @@ export default function SectionModeTest({ user, schools = [], onToast }: Props) 
   const t = useT('master')
 
   const isSuperAdmin = user?.role === 'super_admin'
+  const isPrincipalOwner = Boolean(isSuperAdmin && user?.isOwner)
   const hasGlobalSchoolView = isSuperAdmin || user?.role === 'platform_admin'
   const canManageSchools =
     hasGlobalSchoolView || user?.role === 'school_manager'
@@ -36,9 +38,17 @@ export default function SectionModeTest({ user, schools = [], onToast }: Props) 
     [schools],
   )
 
+  const mySchoolsCount = useMemo(() => {
+    if (!user?.id) return 0
+    const assigned = new Set(user.assignedSchoolIds ?? [])
+    return realSchools.filter((s) => s.createdByMasterId === user.id || assigned.has(s.id)).length
+  }, [realSchools, user?.id, user?.assignedSchoolIds])
+
   const [modeTest, setModeTest] = useState<boolean | null>(null)
   const [disabledSchoolIds, setDisabledSchoolIds] = useState<string[]>([])
+  const [disabledMasterUserIds, setDisabledMasterUserIds] = useState<string[]>([])
   const [modeTestBusy, setModeTestBusy] = useState(false)
+  const [mySchoolsBusy, setMySchoolsBusy] = useState(false)
   const [schoolBusyId, setSchoolBusyId] = useState<string | null>(null)
   const [confirmDesactivation, setConfirmDesactivation] = useState(false)
   const [schoolSearch, setSchoolSearch] = useState('')
@@ -72,6 +82,7 @@ export default function SectionModeTest({ user, schools = [], onToast }: Props) 
       const settings = await fetchPlatformSettings()
       setModeTest(settings.outboundMessagingEnabled)
       setDisabledSchoolIds(settings.disabledSchoolIds ?? [])
+      setDisabledMasterUserIds(settings.disabledMasterUserIds ?? [])
       await chargerMessagesSupprimes(filtreEcoleMessages)
     } catch {
       setModeTest(null)
@@ -89,12 +100,13 @@ export default function SectionModeTest({ user, schools = [], onToast }: Props) 
   }, [chargerModeTest])
 
   const basculerModeTestGlobal = async (prochainEtat: boolean) => {
-    if (!isSuperAdmin) return
+    if (!isPrincipalOwner) return
     setModeTestBusy(true)
     try {
-      const updated = await updatePlatformSettings(prochainEtat)
+      const updated = await updatePlatformSettings(prochainEtat, null, 'platform')
       setModeTest(updated.outboundMessagingEnabled)
       setDisabledSchoolIds(updated.disabledSchoolIds ?? disabledSchoolIds)
+      setDisabledMasterUserIds(updated.disabledMasterUserIds ?? disabledMasterUserIds)
       setConfirmDesactivation(false)
       window.dispatchEvent(
         new CustomEvent('zekoulabia:mode-test-changed', {
@@ -115,13 +127,37 @@ export default function SectionModeTest({ user, schools = [], onToast }: Props) 
     }
   }
 
+  const basculerModeTestMesEcoles = async (prochainEtatEnvoiActif: boolean) => {
+    if (!canManageSchools) return
+    setMySchoolsBusy(true)
+    try {
+      const updated = await updatePlatformSettings(prochainEtatEnvoiActif, null, 'my_schools')
+      setModeTest(updated.outboundMessagingEnabled)
+      setDisabledSchoolIds(updated.disabledSchoolIds ?? disabledSchoolIds)
+      setDisabledMasterUserIds(updated.disabledMasterUserIds ?? [])
+      window.dispatchEvent(new CustomEvent('zekoulabia:mode-test-changed'))
+      onToast(
+        prochainEtatEnvoiActif
+          ? 'Envois réels réactivés sur toutes vos écoles.'
+          : 'Mode test activé sur toutes vos écoles et futures invitations (les autres administrateurs ne sont pas affectés).',
+        prochainEtatEnvoiActif ? 'success' : 'warning',
+      )
+      await chargerMessagesSupprimes(filtreEcoleMessages)
+    } catch (e) {
+      onToast(e instanceof Error ? e.message : 'Erreur lors du changement de mode test', 'error')
+    } finally {
+      setMySchoolsBusy(false)
+    }
+  }
+
   const basculerModeTestEcole = async (schoolId: string, schoolName: string, prochainEtatEnvoiActif: boolean) => {
     if (!canManageSchools) return
     setSchoolBusyId(schoolId)
     try {
-      const updated = await updatePlatformSettings(prochainEtatEnvoiActif, schoolId)
+      const updated = await updatePlatformSettings(prochainEtatEnvoiActif, schoolId, 'school')
       setModeTest(updated.outboundMessagingEnabled)
       setDisabledSchoolIds(updated.disabledSchoolIds ?? [])
+      setDisabledMasterUserIds(updated.disabledMasterUserIds ?? disabledMasterUserIds)
       window.dispatchEvent(new CustomEvent('zekoulabia:mode-test-changed'))
       onToast(
         prochainEtatEnvoiActif
@@ -246,11 +282,21 @@ export default function SectionModeTest({ user, schools = [], onToast }: Props) 
           </button>
         </div>
 
-        {/* 1. Carte Interrupteur Global Plateforme */}
+        {/* 1. Carte Mode Test Global — Mes écoles uniquement (pour TOUT opérateur Master, y compris le Super Admin Principal) */}
+        {modeTest !== null && (
+          <ModeTestMySchoolsCard
+            mySchoolsModeTestActive={Boolean(user?.id && disabledMasterUserIds.includes(user.id))}
+            mySchoolsCount={mySchoolsCount}
+            busy={mySchoolsBusy}
+            onToggle={(nextEnabled) => void basculerModeTestMesEcoles(nextEnabled)}
+          />
+        )}
+
+        {/* 2. Carte Interrupteur Global Plateforme (réservé au Super Admin Principal isOwner) */}
         {modeTest !== null && (
           <ModeTestGlobalCard
             modeTest={modeTest}
-            isSuperAdmin={isSuperAdmin}
+            isSuperAdmin={isPrincipalOwner}
             modeTestBusy={modeTestBusy}
             confirmDesactivation={confirmDesactivation}
             reservedFounderLabel={t('mode_test.reserved_founder')}
@@ -260,11 +306,14 @@ export default function SectionModeTest({ user, schools = [], onToast }: Props) 
           />
         )}
 
-        {/* 2. Mode Test par Établissement */}
+        {/* 3. Mode Test par Établissement */}
         <ModeTestSchoolsCard
           schools={filteredSchools}
           modeTest={modeTest}
           disabledSchoolIds={disabledSchoolIds}
+          disabledMasterUserIds={disabledMasterUserIds}
+          currentMasterId={user?.id}
+          assignedSchoolIds={user?.assignedSchoolIds}
           schoolSearch={schoolSearch}
           schoolBusyId={schoolBusyId}
           onSearchChange={setSchoolSearch}

@@ -69,10 +69,10 @@ describe('Platform settings use cases', () => {
     const cache = new FakeCache();
     const useCase = new GetPlatformSettingsUseCase(repository, cache);
 
-    expect(await useCase.execute()).toEqual({ outboundMessagingEnabled: true, disabledSchoolIds: [] });
+    expect(await useCase.execute()).toEqual({ outboundMessagingEnabled: true, disabledSchoolIds: [], disabledMasterUserIds: [] });
 
     repository.settings = { ...repository.settings, outboundMessagingEnabled: false };
-    expect(await useCase.execute()).toEqual({ outboundMessagingEnabled: true, disabledSchoolIds: [] });
+    expect(await useCase.execute()).toEqual({ outboundMessagingEnabled: true, disabledSchoolIds: [], disabledMasterUserIds: [] });
   });
 
   it('met à jour le réglage global puis attend la journalisation du changement', async () => {
@@ -87,7 +87,7 @@ describe('Platform settings use cases', () => {
       ipAddress: '127.0.0.1',
     });
 
-    expect(result).toEqual({ outboundMessagingEnabled: false, disabledSchoolIds: [] });
+    expect(result).toEqual({ outboundMessagingEnabled: false, disabledSchoolIds: [], disabledMasterUserIds: [] });
     expect(audit.calls).toEqual([{ masterUserId: 'master-1', avant: true, apres: false }]);
     expect(await cache.get()).toMatchObject({ outboundMessagingEnabled: false, disabledSchoolIds: [] });
   });
@@ -107,6 +107,7 @@ describe('Platform settings use cases', () => {
     expect(disabledResult).toEqual({
       outboundMessagingEnabled: true,
       disabledSchoolIds: ['school-demo-1'],
+      disabledMasterUserIds: [],
     });
     expect(audit.calls).toEqual([
       { masterUserId: 'super-admin-1', avant: true, apres: false, schoolId: 'school-demo-1' },
@@ -121,6 +122,7 @@ describe('Platform settings use cases', () => {
     expect(reenabledResult).toEqual({
       outboundMessagingEnabled: true,
       disabledSchoolIds: [],
+      disabledMasterUserIds: [],
     });
     expect(audit.calls).toHaveLength(2);
     expect(audit.calls[1]).toEqual({

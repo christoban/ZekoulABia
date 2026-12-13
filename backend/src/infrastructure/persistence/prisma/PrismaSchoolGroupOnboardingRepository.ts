@@ -84,6 +84,76 @@ export class PrismaSchoolGroupOnboardingRepository implements SchoolGroupOnboard
     return Boolean(found);
   }
 
+  private async creerCompartimentsTx(
+    tx: Parameters<Parameters<PrismaClient['$transaction']>[0]>[0],
+    opts: {
+      groupId: string;
+      ownerId: string;
+      ownerEmail: string;
+      firstName: string;
+      lastName: string;
+      passwordHash: string;
+      invitedByMasterId: string | null;
+      placeholderSchoolId?: string;
+      compartments: CompartmentInput[];
+    },
+  ): Promise<void> {
+    const expiresAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
+    for (let i = 0; i < opts.compartments.length; i++) {
+      const comp = opts.compartments[i];
+      const schoolData = {
+        name: comp.name,
+        subdomain: buildUniqueSubdomain(comp.name, i),
+        type: comp.schoolType as SchoolType,
+        plan: 'ETABLISSEMENT_PLUS' as PlanType,
+        status: 'PENDING' as const,
+        subsystem: comp.subsystem as SchoolSubsystem,
+        educationType: comp.educationType as EducationType,
+        city: comp.city ?? null,
+        region: comp.region ?? null,
+        groupId: opts.groupId,
+        createdByMasterId: opts.invitedByMasterId,
+      };
+
+      const school = i === 0 && opts.placeholderSchoolId
+        ? await tx.school.update({ where: { id: opts.placeholderSchoolId }, data: schoolData })
+        : await tx.school.create({ data: schoolData });
+
+      if (comp.governanceMode === 'SELF_ADMIN') {
+        await tx.user.create({
+          data: {
+            schoolId: school.id,
+            role: 'ADMIN',
+            email: opts.ownerEmail,
+            firstName: opts.firstName,
+            lastName: opts.lastName,
+            passwordHash: opts.passwordHash,
+            linkedGroupOwnerId: opts.ownerId,
+            isActive: true,
+          },
+        });
+      } else {
+        await tx.schoolInvite.create({
+          data: {
+            email: comp.delegatedAdminEmail!,
+            schoolName: comp.name,
+            token: crypto.randomUUID(),
+            plan: 'ETABLISSEMENT_PLUS' as PlanType,
+            status: 'PENDING',
+            expiresAt,
+            schoolId: school.id,
+            invitedByMasterId: opts.invitedByMasterId,
+            autoApproveOnComplete: true,
+            notes: JSON.stringify({
+              delegatedByGroup: true,
+              directorName: comp.delegatedAdminName ?? 'Directeur',
+            }),
+          },
+        });
+      }
+    }
+  }
+
   async completerOnboardingGroupe(cmd: {
     token: string;
     groupName: string;
@@ -98,14 +168,8 @@ export class PrismaSchoolGroupOnboardingRepository implements SchoolGroupOnboard
 
     return this.prisma.$transaction(async (tx) => {
       const owner = await tx.schoolGroupOwner.create({
-        data: {
-          email: cmd.ownerEmail,
-          name: cmd.ownerName,
-          passwordHash: cmd.passwordHash,
-          isActive: true,
-        },
+        data: { email: cmd.ownerEmail, name: cmd.ownerName, passwordHash: cmd.passwordHash, isActive: true },
       });
-
       const group = await tx.schoolGroup.create({
         data: {
           name: cmd.groupName,
@@ -115,65 +179,59 @@ export class PrismaSchoolGroupOnboardingRepository implements SchoolGroupOnboard
           createdByMasterId: cmd.invitedByMasterId,
         },
       });
-
-      await tx.schoolGroupInvite.update({
-        where: { token: cmd.token },
-        data: { status: 'USED', groupId: group.id },
+      await tx.schoolGroupInvite.update({ where: { token: cmd.token }, data: { status: 'USED', groupId: group.id } });
+      await this.creerCompartimentsTx(tx, {
+        groupId: group.id,
+        ownerId: owner.id,
+        ownerEmail: cmd.ownerEmail,
+        firstName,
+        lastName,
+        passwordHash: cmd.passwordHash,
+        invitedByMasterId: cmd.invitedByMasterId,
+        compartments: cmd.compartments,
       });
+      return { groupId: group.id, ownerId: owner.id, createdCompartmentsCount: cmd.compartments.length };
+    });
+  }
 
-      const expiresAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
-      for (let i = 0; i < cmd.compartments.length; i++) {
-        const comp = cmd.compartments[i];
-        const school = await tx.school.create({
-          data: {
-            name: comp.name,
-            subdomain: buildUniqueSubdomain(comp.name, i),
-            type: comp.schoolType as SchoolType,
-            plan: 'ETABLISSEMENT_PLUS' as PlanType,
-            status: 'PENDING',
-            subsystem: comp.subsystem as SchoolSubsystem,
-            educationType: comp.educationType as EducationType,
-            city: comp.city ?? null,
-            region: comp.region ?? null,
-            groupId: group.id,
-            createdByMasterId: cmd.invitedByMasterId,
-          },
-        });
+  async completerOnboardingGroupeDepuisSchoolInvite(cmd: {
+    token: string;
+    placeholderSchoolId: string;
+    groupName: string;
+    ownerName: string;
+    ownerEmail: string;
+    passwordHash: string;
+    planTier: string;
+    invitedByMasterId: string | null;
+    compartments: CompartmentInput[];
+  }): Promise<{ groupId: string; ownerId: string; createdCompartmentsCount: number }> {
+    const { firstName, lastName } = splitFullName(cmd.ownerName);
 
-        if (comp.governanceMode === 'SELF_ADMIN') {
-          await tx.user.create({
-            data: {
-              schoolId: school.id,
-              role: 'ADMIN',
-              email: cmd.ownerEmail,
-              firstName,
-              lastName,
-              passwordHash: cmd.passwordHash,
-              linkedGroupOwnerId: owner.id,
-              isActive: true,
-            },
-          });
-        } else {
-          await tx.schoolInvite.create({
-            data: {
-              email: comp.delegatedAdminEmail!,
-              schoolName: comp.name,
-              token: crypto.randomUUID(),
-              plan: 'ETABLISSEMENT_PLUS' as PlanType,
-              status: 'PENDING',
-              expiresAt,
-              schoolId: school.id,
-              invitedByMasterId: cmd.invitedByMasterId,
-              autoApproveOnComplete: true,
-              notes: JSON.stringify({
-                delegatedByGroup: true,
-                directorName: comp.delegatedAdminName ?? 'Directeur',
-              }),
-            },
-          });
-        }
-      }
-
+    return this.prisma.$transaction(async (tx) => {
+      const owner = await tx.schoolGroupOwner.create({
+        data: { email: cmd.ownerEmail, name: cmd.ownerName, passwordHash: cmd.passwordHash, isActive: true },
+      });
+      const group = await tx.schoolGroup.create({
+        data: {
+          name: cmd.groupName,
+          ownerId: owner.id,
+          planTier: cmd.planTier,
+          status: 'PENDING_APPROVAL',
+          createdByMasterId: cmd.invitedByMasterId,
+        },
+      });
+      await tx.schoolInvite.update({ where: { token: cmd.token }, data: { status: 'USED' } });
+      await this.creerCompartimentsTx(tx, {
+        groupId: group.id,
+        ownerId: owner.id,
+        ownerEmail: cmd.ownerEmail,
+        firstName,
+        lastName,
+        passwordHash: cmd.passwordHash,
+        invitedByMasterId: cmd.invitedByMasterId,
+        placeholderSchoolId: cmd.placeholderSchoolId,
+        compartments: cmd.compartments,
+      });
       return { groupId: group.id, ownerId: owner.id, createdCompartmentsCount: cmd.compartments.length };
     });
   }

@@ -5,9 +5,12 @@ import type { ListerMessagesSupprimesUseCase } from '@application/masterAdmin/Li
 import {
   aVueGlobaleEcolesMaster,
   estSuperAdminMaster,
+  estSuperAdminPrincipalMaster,
   verifierAccesGestionEcoleMaster,
 } from '@application/masterAdmin/masterSchoolAccess';
+import type { ModeTestScope } from '@application/masterAdmin/UpdatePlatformSettingsUseCase';
 import type { MasterAdminQueryRepository } from '@domain/ports/repositories/MasterAdminQueryRepository';
+import { estEnvoiSortantActif } from '@infrastructure/services/outbound/OutboundMessagingPolicy';
 
 export class PlatformSettingsController {
   constructor(
@@ -35,13 +38,14 @@ export class PlatformSettingsController {
         : null;
 
       const outboundMessagingEnabled = schoolId
-        ? data.outboundMessagingEnabled && !disabledSchoolIds.includes(schoolId)
+        ? await estEnvoiSortantActif({ schoolId })
         : data.outboundMessagingEnabled;
 
       res.json({
         outboundMessagingEnabled,
         globalOutboundMessagingEnabled: data.outboundMessagingEnabled,
         disabledSchoolCount: disabledSchoolIds.length,
+        disabledMasterCount: (data.disabledMasterUserIds ?? []).length,
       });
     } catch (error) {
       next(error);
@@ -59,20 +63,38 @@ export class PlatformSettingsController {
       const schoolId = typeof req.body?.schoolId === 'string' && req.body.schoolId.trim().length > 0
         ? req.body.schoolId.trim()
         : null;
+      const rawScope = req.body?.scope;
+      const scope: ModeTestScope = rawScope === 'my_schools'
+        ? 'my_schools'
+        : schoolId
+          ? 'school'
+          : 'platform';
 
       const master = req.masterUser;
 
-      // 1. Le Mode Test Global Plateforme est la prérogative exclusive du super_admin (Fondateur)
-      if (!schoolId && !estSuperAdminMaster(master)) {
+      // 1. Le Mode Test Global Plateforme est réservé exclusivement au Super Administrateur principal (isOwner)
+      if (scope === 'platform' && !estSuperAdminPrincipalMaster(master)) {
         res.status(403).json({
           success: false,
-          message: 'Seul le super administrateur fondateur peut modifier le mode test global de la plateforme',
+          message: 'Seul le super administrateur principal peut modifier le mode test global de toute la plateforme. Utilisez le mode test « Mes écoles uniquement ».',
         });
         return;
       }
 
-      // 2. Le Mode Test par établissement est autorisé aux autres rôles Master UNIQUEMENT sur leurs propres écoles
-      if (schoolId && !estSuperAdminMaster(master)) {
+      // 2. Le Mode Test Global "Mes écoles uniquement" est autorisé à tout opérateur Master gérant des écoles
+      if (scope === 'my_schools') {
+        const role = (master?.role ?? '').toLowerCase();
+        if (!['super_admin', 'platform_admin', 'school_manager'].includes(role)) {
+          res.status(403).json({
+            success: false,
+            message: 'Votre rôle ne permet pas de modifier le mode test.',
+          });
+          return;
+        }
+      }
+
+      // 3. Le Mode Test par établissement est autorisé aux autres rôles Master UNIQUEMENT sur leurs propres écoles
+      if (scope === 'school' && schoolId && !estSuperAdminMaster(master)) {
         if (!this.queryRepo) {
           res.status(403).json({ success: false, message: 'Vérification de propriété établissement indisponible' });
           return;
@@ -93,7 +115,8 @@ export class PlatformSettingsController {
 
       const data = await this.mettreAJour.execute({
         outboundMessagingEnabled: value,
-        schoolId,
+        schoolId: scope === 'school' ? schoolId : null,
+        scope,
         masterUserId: master!.id,
         ipAddress: req.ip,
       });

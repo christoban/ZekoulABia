@@ -69,7 +69,7 @@ export class ApprouverGroupeScolaireUseCase {
     }
 
     const envoiSortantActif = this.politiqueEnvoiSortant
-      ? await this.politiqueEnvoiSortant.estActive()
+      ? await this.politiqueEnvoiSortant.estActive({ masterUserId: masterAdminId })
       : true;
 
     return {

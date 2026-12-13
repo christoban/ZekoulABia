@@ -123,7 +123,11 @@ export class InviterEcoleUseCase {
     }).catch(err => console.error('[Email] Échec envoi invitation:', (err as Error)?.message));
 
     const envoiSortantActif = this.politiqueEnvoiSortant
-      ? await this.politiqueEnvoiSortant.estActive({ recipientEmail: commande.email, schoolId })
+      ? await this.politiqueEnvoiSortant.estActive({
+          recipientEmail: commande.email,
+          schoolId,
+          masterUserId: commande.masterAdminId,
+        })
       : true;
 
     return {

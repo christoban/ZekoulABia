@@ -268,6 +268,7 @@ export function useOnboardingWizard() {
   }
 
   return {
+    token,
     currentLang,
     changeLanguage,
     loadState,

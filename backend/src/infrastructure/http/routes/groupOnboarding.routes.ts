@@ -10,3 +10,9 @@ export function creerGroupOnboardingRoutes(controller: GroupOnboardingController
   return router;
 }
 
+export function creerUnifiedSchoolGroupOnboardingRoutes(controller: GroupOnboardingController): Router {
+  const router = Router();
+  router.post('/invite/:token/complete-group', controller.completerDepuisSchoolInvite);
+  return router;
+}
+

@@ -18,6 +18,7 @@ export class PrismaPlatformSettingsRepository implements PlatformSettingsReposit
     return {
       ...settings,
       disabledSchoolIds: settings.disabledSchoolIds ?? [],
+      disabledMasterUserIds: settings.disabledMasterUserIds ?? [],
     };
   }
 
@@ -30,6 +31,7 @@ export class PrismaPlatformSettingsRepository implements PlatformSettingsReposit
     return {
       ...settings,
       disabledSchoolIds: settings.disabledSchoolIds ?? [],
+      disabledMasterUserIds: settings.disabledMasterUserIds ?? [],
     };
   }
 
@@ -43,6 +45,21 @@ export class PrismaPlatformSettingsRepository implements PlatformSettingsReposit
     return {
       ...settings,
       disabledSchoolIds: settings.disabledSchoolIds ?? [],
+      disabledMasterUserIds: settings.disabledMasterUserIds ?? [],
+    };
+  }
+
+  async updateDisabledMasterUsers(disabledMasterUserIds: string[]): Promise<PlatformSettings> {
+    const uniques = Array.from(new Set(disabledMasterUserIds.filter((id) => typeof id === 'string' && id.trim().length > 0)));
+    const settings = await this.prisma.platformSettings.upsert({
+      where: { id: SINGLETON_ID },
+      create: { id: SINGLETON_ID, disabledMasterUserIds: uniques },
+      update: { disabledMasterUserIds: uniques },
+    });
+    return {
+      ...settings,
+      disabledSchoolIds: settings.disabledSchoolIds ?? [],
+      disabledMasterUserIds: settings.disabledMasterUserIds ?? [],
     };
   }
 }

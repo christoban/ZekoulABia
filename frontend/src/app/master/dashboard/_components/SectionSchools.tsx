@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Search, Check, X } from 'lucide-react'
 import Badge from './Badge'
 import type { SchoolTab, SchoolRow, ConfirmActionTarget } from '../_types'
@@ -7,6 +7,7 @@ import { useT } from '@/lib/i18n'
 import { STATUS_LABELS, PLAN_LABELS, btnPrimary, tdStyle } from './schools/schoolConstants'
 import SchoolActionsDropdown from './schools/SchoolActionsDropdown'
 import SchoolMobileList from './schools/SchoolMobileList'
+import SchoolGroupsTabPanel from './schools/SchoolGroupsTabPanel'
 
 interface Props {
   schools: SchoolRow[]
@@ -29,6 +30,18 @@ interface Props {
 export default function SectionSchools({ schools, loading, activeTab, onTabChange, searchTerm, onSearchChange, onInvite, onApprove, onReject, onSuspend, onDelete, onViewDetails, onToast, onRefresh, onConfirmAction }: Props) {
   const t = useT('master')
   const [openDropdown, setOpenDropdown] = useState<string | null>(null)
+  const [groupsCount, setGroupsCount] = useState(0)
+
+  useEffect(() => {
+    fetch('/api/v2/master/school-groups', { credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.success && Array.isArray(d.data?.groups)) {
+          setGroupsCount(d.data.groups.length)
+        }
+      })
+      .catch(() => {})
+  }, [schools.length])
 
   const toggleDropdown = (id: string) => {
     setOpenDropdown(prev => (prev === id ? null : id))
@@ -37,6 +50,7 @@ export default function SectionSchools({ schools, loading, activeTab, onTabChang
   const TABS: { id: SchoolTab; label: string; urgent?: boolean }[] = [
     { id: 'all',       label: t('schools.tab_all') },
     { id: 'pending',   label: t('schools.tab_pending'), urgent: true },
+    { id: 'groups',    label: t('nav.groups_short') },
     { id: 'approved',  label: t('schools.tab_approved') },
     { id: 'active',    label: t('schools.tab_active') },
     { id: 'suspended', label: t('schools.tab_suspended') },
@@ -47,6 +61,7 @@ export default function SectionSchools({ schools, loading, activeTab, onTabChang
   const countsByTab: Record<SchoolTab, number> = {
     all:       schools.length,
     pending:   schools.filter(s => s.status === 'pending').length,
+    groups:    groupsCount,
     approved:  schools.filter(s => s.status === 'approved').length,
     active:    schools.filter(s => s.status === 'active').length,
     suspended: schools.filter(s => s.status === 'suspended').length,
@@ -54,7 +69,7 @@ export default function SectionSchools({ schools, loading, activeTab, onTabChang
     rejected:  schools.filter(s => s.status === 'rejected').length,
   }
 
-  const filtered = activeTab === 'all' ? schools : schools.filter(s => s.status === activeTab)
+  const filtered = activeTab === 'all' || activeTab === 'groups' ? schools : schools.filter(s => s.status === activeTab)
 
   return (
     <div
@@ -106,9 +121,18 @@ export default function SectionSchools({ schools, loading, activeTab, onTabChang
           </div>
         </div>
 
-        {/* Content list: Mobile cards (< md) and Desktop table (>= md) */}
+        {/* Content list: Groupes sub-tab OR Mobile cards (< md) and Desktop table (>= md) */}
         <div style={{ overflow: 'auto', flex: 1, minHeight: 0, WebkitOverflowScrolling: 'touch' }}>
-          <SchoolMobileList
+          {activeTab === 'groups' ? (
+            <SchoolGroupsTabPanel
+              searchTerm={searchTerm}
+              onToast={onToast}
+              onRefreshSchools={onRefresh}
+              onCountChange={setGroupsCount}
+            />
+          ) : (
+            <>
+              <SchoolMobileList
             schools={filtered}
             loading={loading}
             openDropdown={openDropdown}
@@ -199,6 +223,8 @@ export default function SectionSchools({ schools, loading, activeTab, onTabChang
               </tbody>
             </table>
           </div>
+            </>
+          )}
         </div>
       </div>
     </div>

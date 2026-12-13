@@ -4,6 +4,7 @@ import type { PlatformSettingsCache } from '@domain/ports/cache/PlatformSettings
 export interface PlatformSettingsView {
   outboundMessagingEnabled: boolean;
   disabledSchoolIds: string[];
+  disabledMasterUserIds: string[];
 }
 
 export class GetPlatformSettingsUseCase {
@@ -18,6 +19,7 @@ export class GetPlatformSettingsUseCase {
       return {
         outboundMessagingEnabled: cached.outboundMessagingEnabled,
         disabledSchoolIds: cached.disabledSchoolIds ?? [],
+        disabledMasterUserIds: cached.disabledMasterUserIds ?? [],
       };
     }
 
@@ -25,11 +27,13 @@ export class GetPlatformSettingsUseCase {
     const normalized = {
       ...settings,
       disabledSchoolIds: settings.disabledSchoolIds ?? [],
+      disabledMasterUserIds: settings.disabledMasterUserIds ?? [],
     };
     await this.cache.set(normalized);
     return {
       outboundMessagingEnabled: normalized.outboundMessagingEnabled,
       disabledSchoolIds: normalized.disabledSchoolIds,
+      disabledMasterUserIds: normalized.disabledMasterUserIds,
     };
   }
 }

@@ -124,6 +124,22 @@ export interface SchoolGroupOnboardingRepository {
     createdCompartmentsCount: number;
   }>;
 
+  completerOnboardingGroupeDepuisSchoolInvite(cmd: {
+    token: string;
+    placeholderSchoolId: string;
+    groupName: string;
+    ownerName: string;
+    ownerEmail: string;
+    passwordHash: string;
+    planTier: string;
+    invitedByMasterId: string | null;
+    compartments: CompartmentInput[];
+  }): Promise<{
+    groupId: string;
+    ownerId: string;
+    createdCompartmentsCount: number;
+  }>;
+
   listerGroupesPourMaster(): Promise<{
     groups: MasterSchoolGroupSummary[];
     pendingInvites: GroupInviteRecord[];

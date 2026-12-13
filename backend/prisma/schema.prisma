@@ -44,6 +44,7 @@ model PlatformSettings {
   id                       String   @id
   outboundMessagingEnabled Boolean  @default(true)
   disabledSchoolIds        String[] @default([])
+  disabledMasterUserIds    String[] @default([])
   updatedAt                DateTime @updatedAt
 }
 

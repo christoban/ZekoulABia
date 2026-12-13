@@ -46,7 +46,11 @@ import { BasculerPortailGroupeUseCase } from '@application/schoolGroup/BasculerP
 import { MasterSchoolGroupController } from '@infrastructure/http/controllers/MasterSchoolGroupController';
 import { creerMasterSchoolGroupsRoutes } from '@infrastructure/http/routes/masterSchoolGroups.routes';
 import { GroupOnboardingController } from '@infrastructure/http/controllers/GroupOnboardingController';
-import { creerGroupOnboardingRoutes } from '@infrastructure/http/routes/groupOnboarding.routes';
+import {
+  creerGroupOnboardingRoutes,
+  creerUnifiedSchoolGroupOnboardingRoutes,
+} from '@infrastructure/http/routes/groupOnboarding.routes';
+import { PrismaInvitationRepository } from '@infrastructure/persistence/prisma/PrismaInvitationRepository';
 import type { EmailService } from '@domain/ports/services/EmailService';
 import { PrismaStaffProfileRepository } from '@infrastructure/persistence/prisma/PrismaStaffProfileRepository';
 import { politiqueEnvoiSortantPlateforme } from '@infrastructure/services/outbound/OutboundMessagingPolicy';
@@ -335,6 +339,7 @@ export function registerUserRoutes(app: Application, prismaParam: typeof prisma 
     schoolGroupOnboardingRepository,
     (plain: string) => bcrypt.hash(plain, 10),
     groupEmailService,
+    new PrismaInvitationRepository(p),
   );
   const ajouterCompartimentUseCase = new AjouterCompartimentGroupeUseCase(
     schoolGroupOnboardingRepository,
@@ -351,6 +356,7 @@ export function registerUserRoutes(app: Application, prismaParam: typeof prisma 
 
   const groupOnboardingController = new GroupOnboardingController(completerOnboardingGroupeUseCase);
   app.use('/api/v2/group/onboarding', creerGroupOnboardingRoutes(groupOnboardingController));
+  app.use('/api/v2/onboarding', creerUnifiedSchoolGroupOnboardingRoutes(groupOnboardingController));
 
   const loginGroupOwnerUseCase = new LoginGroupOwnerUseCase(
     schoolGroupOwnerAuthRepository,

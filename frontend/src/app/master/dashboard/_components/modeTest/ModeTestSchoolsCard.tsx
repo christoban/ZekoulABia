@@ -8,6 +8,9 @@ interface Props {
   schools: SchoolDto[]
   modeTest: boolean | null
   disabledSchoolIds: string[]
+  disabledMasterUserIds?: string[]
+  currentMasterId?: string
+  assignedSchoolIds?: string[]
   schoolSearch: string
   schoolBusyId: string | null
   onSearchChange: (q: string) => void
@@ -18,6 +21,9 @@ export default function ModeTestSchoolsCard({
   schools,
   modeTest,
   disabledSchoolIds,
+  disabledMasterUserIds = [],
+  currentMasterId,
+  assignedSchoolIds = [],
   schoolSearch,
   schoolBusyId,
   onSearchChange,
@@ -86,7 +92,10 @@ export default function ModeTestSchoolsCard({
         <div style={{ maxHeight: 320, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
           {schools.map((school) => {
             const ecoleEnModeTest = disabledSchoolIds.includes(school.id)
-            const effectifEnModeTest = modeTest === false || ecoleEnModeTest
+            const viaMasterScoped =
+              (school.createdByMasterId ? disabledMasterUserIds.includes(school.createdByMasterId) : false) ||
+              Boolean(currentMasterId && disabledMasterUserIds.includes(currentMasterId) && assignedSchoolIds.includes(school.id))
+            const effectifEnModeTest = modeTest === false || ecoleEnModeTest || viaMasterScoped
             const busy = schoolBusyId === school.id
 
             return (
@@ -121,7 +130,11 @@ export default function ModeTestSchoolsCard({
                           color: 'var(--red)',
                         }}
                       >
-                        {modeTest === false ? t('mode_test.via_global') : t('mode_test.active_badge')}
+                        {modeTest === false
+                          ? t('mode_test.via_global')
+                          : viaMasterScoped && !ecoleEnModeTest
+                            ? 'Mode test (Mes écoles)'
+                            : t('mode_test.active_badge')}
                       </span>
                     )}
                   </div>

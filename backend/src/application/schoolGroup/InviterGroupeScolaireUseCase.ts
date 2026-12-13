@@ -89,7 +89,7 @@ export class InviterGroupeScolaireUseCase {
     });
 
     const envoiSortantActif = this.politiqueEnvoiSortant
-      ? await this.politiqueEnvoiSortant.estActive()
+      ? await this.politiqueEnvoiSortant.estActive({ recipientEmail: email, masterUserId: cmd.masterAdminId })
       : true;
 
     return {

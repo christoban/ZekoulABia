@@ -5,7 +5,6 @@ import {
   ChevronDown,
   LayoutDashboard,
   Building2,
-  Layers,
   BookOpen,
   Shield,
   FlaskConical,
@@ -40,7 +39,6 @@ interface Props {
 const NAV: MasterNavItem[] = [
   { id: 'overview',          labelKey: 'nav.overview',          icon: LayoutDashboard },
   { id: 'schools',           labelKey: 'nav.schools',           icon: Building2 },
-  { id: 'groups',            labelKey: 'nav.groups',            icon: Layers },
   { id: 'referentiels',      labelKey: 'nav.referentiels',      icon: BookOpen },
   { id: 'atelier-bulletins', labelKey: 'nav.atelier_bulletins', icon: FileText },
   { id: 'logs',              labelKey: 'nav.logs',              icon: Shield },
@@ -50,7 +48,6 @@ const NAV: MasterNavItem[] = [
 
 function isNavVisible(id: Section, role?: string): boolean {
   if (id === 'team') return role === 'super_admin'
-  if (id === 'groups') return role === 'super_admin' || role === 'platform_admin' || role === 'school_manager'
   if (id === 'mode-test') return role === 'super_admin' || role === 'platform_admin' || role === 'school_manager'
   if (id === 'referentiels') return role === 'super_admin' || role === 'platform_admin'
   return true

@@ -5,7 +5,6 @@ import MasterTopbar from './_components/MasterTopbar'
 import MasterBottomNav from './_components/MasterBottomNav'
 import SectionOverview from './_components/SectionOverview'
 import SectionSchools from './_components/SectionSchools'
-import SectionSchoolGroups from './_components/SectionSchoolGroups'
 import SectionReferentielsHub from './_components/SectionReferentielsHub'
 import SectionBulletinAtelier from './_components/SectionBulletinAtelier'
 import SectionLogs from './_components/SectionLogs'
@@ -35,6 +34,7 @@ const TAB_STATUS_MAP: Record<SchoolTab, string | undefined> = {
   suspended: undefined,
   draft:     undefined,
   rejected:  undefined,
+  groups:    undefined,
 }
 
 function computeKpi(schools: SchoolRow[]): KpiData {
@@ -352,12 +352,6 @@ export default function SuperAdminDashboard() {
                 setModal('confirmAction')
               }}
             />
-          </div>
-        )}
-
-        {visitedSections.has('groups') && (
-          <div style={{ display: section === 'groups' ? 'block' : 'none', height: '100%' }}>
-            <SectionSchoolGroups onToast={showToast} />
           </div>
         )}
 

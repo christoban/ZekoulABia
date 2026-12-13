@@ -1,5 +1,6 @@
 export interface OutboundMessagingContext {
   schoolId?: string | null;
+  masterUserId?: string | null;
   recipientEmail?: string | null;
   recipientPhone?: string | null;
 }

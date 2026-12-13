@@ -11,6 +11,14 @@ export function estSuperAdminMaster(operateur?: MasterOperatorContext | null): b
   return operateur?.role === 'super_admin' || operateur?.role === 'SUPER_ADMIN';
 }
 
+/**
+ * Super Administrateur principal (Fondateur / contrôle absolu de la plateforme).
+ * Distinct des autres comptes super_admin/platform_admin/school_manager créés dans l'équipe.
+ */
+export function estSuperAdminPrincipalMaster(operateur?: MasterOperatorContext | null): boolean {
+  return estSuperAdminMaster(operateur) && Boolean(operateur?.isOwner);
+}
+
 export function aVueGlobaleEcolesMaster(operateur?: MasterOperatorContext | null): boolean {
   if (!operateur) return false;
   return (
