@@ -232,6 +232,77 @@ export async function deleteAtelierAssignment(schoolId: string, assignmentId: st
   })
 }
 
+export interface AtelierAiProposalDto {
+  baseSpecId: string
+  suggestedName: string
+  language: 'fr' | 'en' | 'bilingual'
+  defaultGroupingScheme: string
+  periodLabelMode?: string
+  appreciationScale?: string
+  showGroupRankInSubtotal?: boolean
+  inkSaverMode?: boolean
+  showCensorSignature?: boolean
+  councilItems?: string[]
+  theme?: AtelierThemeDto
+  headerStyle?: 'classic' | 'modern-band' | 'framed'
+  logoPosition?: 'center' | 'left' | 'sides'
+  studentCardColumns?: 1 | 2
+  studentPhotoPosition?: 'left' | 'right'
+  autoFitOnePage?: boolean
+  columns?: AtelierColumnDto[]
+  signatureLabels?: AtelierSignatureLabelsDto
+  footerGridColumns?: AtelierFooterColumnDto[] | null
+  identityKitPatch: Partial<AtelierIdentityKitDto>
+  confidence: {
+    overall: number
+    header: number
+    table: number
+    footer: number
+    identity: number
+  }
+  source: 'VISION' | 'PDF_TEXTE' | 'OCR_TEXTE' | 'HEURISTIC'
+  warnings: string[]
+  rejectedKeys: string[]
+}
+
+export interface AtelierSpecimenExtractResultDto {
+  proposal: AtelierAiProposalDto
+  specimenAssetKey: string | null
+  specimenMimeType: 'image/png' | 'image/jpeg'
+  identityKit: AtelierIdentityKitDto | null
+}
+
+export async function extractBulletinModelFromSpecimen(
+  schoolId: string,
+  payload: {
+    imageDataUri: string
+    extractedPdfText?: string
+    dominantColorHex?: string
+    persistSpecimen?: boolean
+  },
+): Promise<AtelierSpecimenExtractResultDto> {
+  const res = await apiFetch<AtelierSpecimenExtractResultDto>(
+    `/api/v2/master/bulletin-atelier/schools/${schoolId}/specimen/extract`,
+    { method: 'POST', body: JSON.stringify(payload) },
+  )
+  return res.data!
+}
+
+export function getStoredBulletinSpecimenUrl(schoolId: string, cacheBust?: number): string {
+  const suffix = cacheBust ? `?v=${cacheBust}` : ''
+  return `/api/v2/master/bulletin-atelier/schools/${schoolId}/specimen${suffix}`
+}
+
+export async function deleteStoredBulletinSpecimen(
+  schoolId: string,
+): Promise<{ identityKit: AtelierIdentityKitDto | null }> {
+  const res = await apiFetch<{ identityKit: AtelierIdentityKitDto | null }>(
+    `/api/v2/master/bulletin-atelier/schools/${schoolId}/specimen`,
+    { method: 'DELETE' },
+  )
+  return res.data!
+}
+
 export async function fetchAtelierPreviewPdfBlob(
   schoolId: string,
   payload: {

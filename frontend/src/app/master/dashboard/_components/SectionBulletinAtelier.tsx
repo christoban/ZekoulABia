@@ -11,18 +11,20 @@ import {
   saveAtelierAssignment,
   saveAtelierIdentityKit,
   uploadAtelierAsset,
+  type AtelierAiProposalDto,
   type AtelierIdentityKitDto,
   type AtelierPreviewScenarioDto,
   type AtelierStateDto,
 } from '../_api/bulletinAtelier'
-import PdfCanvasViewer from '@/features/bulletins/PdfCanvasViewer'
 import AtelierColumnsAndFooterPanel from './atelier/AtelierColumnsAndFooterPanel'
+import AtelierComparatorViewport from './atelier/AtelierComparatorViewport'
 import AtelierDesignPanel from './atelier/AtelierDesignPanel'
 import AtelierIdentityPanel, { type AtelierAssetKind } from './atelier/AtelierIdentityPanel'
 import AtelierPreviewToolbar from './atelier/AtelierPreviewToolbar'
-import AtelierReferenceSpecimenCard from './atelier/AtelierReferenceSpecimenCard'
 import AtelierSpecAndAssignmentsPanel from './atelier/AtelierSpecAndAssignmentsPanel'
+import AtelierSpecimenImportPanel from './atelier/AtelierSpecimenImportPanel'
 import { useBulletinAtelierDraft } from './atelier/useBulletinAtelierDraft'
+import { useBulletinSpecimenAi } from './atelier/useBulletinSpecimenAi'
 
 interface Props {
   schools: SchoolRow[]
@@ -45,11 +47,18 @@ export default function SectionBulletinAtelier({ schools, initialSchoolId, onToa
   const [scenario, setScenario] = useState<AtelierPreviewScenarioDto>({ studentProfile: 'standard' })
 
   const draft = useBulletinAtelierDraft()
-  const { applySelectedSpecDefaults, currentOverrides, selectedSpecId, selectedSpecVersion } = draft
+  const { applySelectedSpecDefaults, applyAiProposalToDraft, currentOverrides, selectedSpecId, selectedSpecVersion } = draft
 
-  const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null)
-  const [photoZoom, setPhotoZoom] = useState(100)
-  const photoPreviewUrlRef = useRef<string | null>(null)
+  const specimenAi = useBulletinSpecimenAi({
+    schoolId,
+    onToast,
+    onKitUpdated: (kit) => {
+      if (kit) {
+        setState((prev) => (prev ? { ...prev, identityKit: kit } : prev))
+      }
+    },
+  })
+  const { syncStoredSpecimenForSchool } = specimenAi
 
   const [pdfBlob, setPdfBlob] = useState<Blob | null>(null)
   const [pdfDownloadUrl, setPdfDownloadUrl] = useState<string | null>(null)
@@ -72,7 +81,6 @@ export default function SectionBulletinAtelier({ schools, initialSchoolId, onToa
   useEffect(() => {
     return () => {
       if (pdfDownloadUrlRef.current) URL.revokeObjectURL(pdfDownloadUrlRef.current)
-      if (photoPreviewUrlRef.current) URL.revokeObjectURL(photoPreviewUrlRef.current)
     }
   }, [])
 
@@ -86,6 +94,7 @@ export default function SectionBulletinAtelier({ schools, initialSchoolId, onToa
       setState(data)
       setUseMeasured(Boolean(data.schoolConfig.useMeasuredBulletinRenderer))
       setKitForm(data.identityKit ?? { useCoatOfArms: false })
+      syncStoredSpecimenForSchool(sid, Boolean(data.identityKit?.referenceSpecimenAssetKey))
       const activeAssign = data.assignments.find((a) => a.isActive)
       const initialSpec =
         (activeAssign
@@ -97,7 +106,7 @@ export default function SectionBulletinAtelier({ schools, initialSchoolId, onToa
     } finally {
       setLoading(false)
     }
-  }, [applySelectedSpecDefaults, onToast])
+  }, [applySelectedSpecDefaults, onToast, syncStoredSpecimenForSchool])
 
   useEffect(() => {
     if (schoolId) void loadSchoolState(schoolId)
@@ -221,11 +230,13 @@ export default function SectionBulletinAtelier({ schools, initialSchoolId, onToa
     }
   }
 
-  const handleReferencePhotoChange = (file: File) => {
-    const nextUrl = URL.createObjectURL(file)
-    if (photoPreviewUrlRef.current) URL.revokeObjectURL(photoPreviewUrlRef.current)
-    photoPreviewUrlRef.current = nextUrl
-    setPhotoPreviewUrl(nextUrl)
+  const handleApplyAiProposal = (proposal: AtelierAiProposalDto) => {
+    if (!state) return
+    applyAiProposalToDraft(proposal, state.catalogSpecs)
+    if (proposal.identityKitPatch && Object.keys(proposal.identityKitPatch).length > 0) {
+      setKitForm((prev) => ({ ...prev, ...proposal.identityKitPatch }))
+    }
+    onToast('Proposition IA appliquée au brouillon — ajustez librement puis publiez une version.', 'success')
   }
 
   const isPreviewDirty = Boolean(lastRenderedKey) && lastRenderedKey !== previewRequestKey
@@ -238,7 +249,7 @@ export default function SectionBulletinAtelier({ schools, initialSchoolId, onToa
             <FileText size={18} /> Atelier Bulletins Officiels (Master)
           </h2>
           <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--text3)' }}>
-            Studio déclaratif v2 — chaque réglage (identité, couleurs, colonnes, pied de page) met à jour le PDF en direct.
+            Usine IA + Studio déclaratif v2 — importez une photo ou un PDF de bulletin, comparez côte-à-côte et ajustez en direct.
           </p>
         </div>
 
@@ -254,11 +265,18 @@ export default function SectionBulletinAtelier({ schools, initialSchoolId, onToa
       {!loading && state && (
         <div className="grid grid-cols-1 lg:grid-cols-12" style={{ gap: 14, flex: 1, minHeight: 0, alignItems: 'start' }}>
           <div className="lg:col-span-6" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <AtelierReferenceSpecimenCard
-              photoPreviewUrl={photoPreviewUrl}
-              photoZoom={photoZoom}
-              onZoomChange={setPhotoZoom}
-              onSelectFile={handleReferencePhotoChange}
+            <AtelierSpecimenImportPanel
+              canEdit={state.canEdit}
+              specimenPreviewUrl={specimenAi.specimenPreviewUrl}
+              preparedSpecimen={specimenAi.preparedSpecimen}
+              hasStoredSpecimen={Boolean(state.identityKit?.referenceSpecimenAssetKey)}
+              preparingFile={specimenAi.preparingFile}
+              extractingAi={specimenAi.extractingAi}
+              aiProposal={specimenAi.aiProposal}
+              onSelectSpecimenFile={(f) => void specimenAi.handleSelectSpecimenFile(f)}
+              onTriggerAiExtraction={() => void specimenAi.handleTriggerAiExtraction()}
+              onApplyAiProposal={handleApplyAiProposal}
+              onPurgeStoredSpecimen={() => void specimenAi.handlePurgeStoredSpecimen()}
             />
 
             <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
@@ -430,13 +448,12 @@ export default function SectionBulletinAtelier({ schools, initialSchoolId, onToa
               onScenarioChange={setScenario}
               onManualRefresh={() => setPreviewNonce((n) => n + 1)}
             />
-            <PdfCanvasViewer
+            <AtelierComparatorViewport
+              specimenPreviewUrl={specimenAi.specimenPreviewUrl}
               pdfBlob={pdfBlob}
               loading={previewLoading}
               zoom={pdfZoom}
-              minHeight={460}
               onPageCountChange={setPdfPageCount}
-              emptyMessage="L'aperçu PDF se génère automatiquement dès qu'une école est sélectionnée."
             />
           </div>
         </div>

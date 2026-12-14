@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState } from 'react'
 import type {
+  AtelierAiProposalDto,
   AtelierCatalogSpecDto,
   AtelierColumnDto,
   AtelierDistinctionThresholdsDto,
@@ -94,6 +95,37 @@ export function useBulletinAtelierDraft() {
     setDraftFooterGridColumns(extractFooterGridFromSpec(spec))
   }, [])
 
+  const applyAiProposalToDraft = useCallback(
+    (proposal: AtelierAiProposalDto, catalogSpecs: AtelierCatalogSpecDto[]) => {
+      const matchedSpec =
+        catalogSpecs.find((s) => s.id === proposal.baseSpecId && s.version === 1) ??
+        catalogSpecs.find((s) => s.id === proposal.baseSpecId)
+      if (matchedSpec) {
+        applySelectedSpecDefaults(matchedSpec)
+      }
+      setDraftLanguage(proposal.language)
+      if (proposal.defaultGroupingScheme) setDraftScheme(proposal.defaultGroupingScheme)
+      if (proposal.periodLabelMode) setDraftPeriodMode(proposal.periodLabelMode)
+      if (proposal.appreciationScale) setDraftScale(proposal.appreciationScale)
+      if (typeof proposal.showGroupRankInSubtotal === 'boolean') setDraftGroupRank(proposal.showGroupRankInSubtotal)
+      if (typeof proposal.inkSaverMode === 'boolean') setDraftInkSaver(proposal.inkSaverMode)
+      if (typeof proposal.showCensorSignature === 'boolean') setDraftShowCensorSignature(proposal.showCensorSignature)
+      if (proposal.councilItems && proposal.councilItems.length > 0) setDraftCouncilItems(proposal.councilItems)
+      if (proposal.theme) setDraftTheme({ ...proposal.theme })
+      if (proposal.headerStyle) setDraftHeaderStyle(proposal.headerStyle)
+      if (proposal.logoPosition) setDraftLogoPosition(proposal.logoPosition)
+      if (proposal.studentCardColumns) setDraftStudentCardColumns(proposal.studentCardColumns)
+      if (proposal.studentPhotoPosition) setDraftStudentPhotoPosition(proposal.studentPhotoPosition)
+      if (typeof proposal.autoFitOnePage === 'boolean') setDraftAutoFitOnePage(proposal.autoFitOnePage)
+      if (proposal.columns && proposal.columns.length >= 2) setDraftColumns(proposal.columns.map((c) => ({ ...c })))
+      if (proposal.signatureLabels) setDraftSignatureLabels({ ...proposal.signatureLabels })
+      if (proposal.footerGridColumns !== undefined) {
+        setDraftFooterGridColumns(proposal.footerGridColumns ? proposal.footerGridColumns.map((c) => ({ ...c })) : null)
+      }
+    },
+    [applySelectedSpecDefaults],
+  )
+
   const currentOverrides = useMemo(
     () => ({
       language: draftLanguage,
@@ -178,6 +210,7 @@ export function useBulletinAtelierDraft() {
     draftFooterGridColumns,
     setDraftFooterGridColumns,
     applySelectedSpecDefaults,
+    applyAiProposalToDraft,
     currentOverrides,
   }
 }

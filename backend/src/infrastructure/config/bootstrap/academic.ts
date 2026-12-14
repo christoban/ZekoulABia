@@ -4,6 +4,9 @@ import { creerContainer } from '@infrastructure/config/container';
 import { SchoolOnboardingController } from '@infrastructure/http/controllers/SchoolOnboardingController';
 import { ReportCardController } from '@infrastructure/http/controllers/ReportCardController';
 import { MasterBulletinAtelierController } from '@infrastructure/http/controllers/MasterBulletinAtelierController';
+import { MasterBulletinSpecimenController } from '@infrastructure/http/controllers/MasterBulletinSpecimenController';
+import { ExtraireModeleBulletinUseCase } from '@application/reportCard/ExtraireModeleBulletinUseCase';
+import { GroqVisionBulletinExtractor } from '@infrastructure/services/ai/GroqVisionBulletinExtractor';
 import { ClassCouncilController } from '@infrastructure/http/controllers/ClassCouncilController';
 import { AcademicYearController } from '@infrastructure/http/controllers/AcademicYearController';
 import { PedagogieController } from '@infrastructure/http/controllers/PedagogieController';
@@ -90,6 +93,17 @@ export function registerAcademicRoutes(app: Application, prismaParam: typeof pri
     c.reportCard.bulletinRenderer,
     c.fileStorage,
     c.reportCard.templateSpecRepository,
+  );
+
+  const extraireModeleBulletin = new ExtraireModeleBulletinUseCase(
+    new GroqVisionBulletinExtractor(),
+    c.school.schoolRepository,
+    c.reportCard.schoolIdentityKitRepository,
+    c.fileStorage,
+  );
+  const masterBulletinSpecimenController = new MasterBulletinSpecimenController(
+    c.masterAdmin.queryRepository,
+    extraireModeleBulletin,
   );
 
   const classCouncilController = new ClassCouncilController(
@@ -205,7 +219,10 @@ export function registerAcademicRoutes(app: Application, prismaParam: typeof pri
   );
 
   app.use('/api/v2/onboarding', creerOnboardingRoutes(onboardingController));
-  app.use('/api/v2/master/bulletin-atelier', creerMasterBulletinAtelierRoutes(masterBulletinAtelierController));
+  app.use(
+    '/api/v2/master/bulletin-atelier',
+    creerMasterBulletinAtelierRoutes(masterBulletinAtelierController, masterBulletinSpecimenController),
+  );
   app.use('/api/v2/report-cards', creerReportCardRoutes(reportCardController));
   app.use('/api/v2/class-councils', creerClassCouncilRoutes(classCouncilController));
   app.use('/api/v2/bulletin-validations', creerBulletinValidationRoutes(bulletinValidationController));
