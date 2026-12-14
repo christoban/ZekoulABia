@@ -1,5 +1,4 @@
 import type { Request, Response, NextFunction } from 'express';
-import * as XLSX from 'xlsx';
 import type { ImporterUtilisateursUseCase } from '@application/user/ImporterUtilisateursUseCase';
 import type { ImportUtilisateursRepository } from '@domain/ports/repositories/ImportUtilisateursRepository';
 import type {
@@ -13,6 +12,7 @@ import type {
 import { detecterColumnMapping, getTargetFieldsForType } from '@application/user/helpers/importColumnMapper';
 import { normalizeRowKeys } from '@application/user/helpers/importColumnMapper';
 import { validerLignesImport } from '@application/user/helpers/importRowValidator';
+import { readExcelSheetRows } from '../../helpers/excelDateReader';
 import { gererErreurUser } from './userAuthHelper';
 import type { ActivityLogPort } from '@domain/ports/services/ActivityLogPort';
 
@@ -51,9 +51,7 @@ export class UserImportController {
         return;
       }
 
-      const wb = XLSX.read(file.buffer, { type: 'buffer' });
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      const rowsJson = XLSX.utils.sheet_to_json<Record<string, string>>(ws, { defval: '' });
+      const rowsJson = readExcelSheetRows(file.buffer, { dateFormat: 'FR' });
 
       const rows = rowsJson.map((r) => ({
         nom: String(r.nom || '').trim(),
@@ -61,7 +59,7 @@ export class UserImportController {
         email: String(r.email || '').trim(),
         telephone: String(r.telephone || '').trim(),
         matricule: String(r.matricule || '').trim(),
-        dateNaissance: String(r.date_naissance || '').trim(),
+        dateNaissance: String(r.date_naissance || r.dateNaissance || r['Date de naissance'] || '').trim(),
         sexe: String(r.sexe ?? r.genre ?? r.sex ?? '').trim(),
         classe: String(r.classe || '').trim(),
         nomParent: String(r.nom_parent || '').trim(),
@@ -107,9 +105,7 @@ export class UserImportController {
         return;
       }
 
-      const wb = XLSX.read(file.buffer, { type: 'buffer' });
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      const rowsJson = XLSX.utils.sheet_to_json<Record<string, string>>(ws, { defval: '' });
+      const rowsJson = readExcelSheetRows(file.buffer, { dateFormat: 'FR' });
       const headers = rowsJson.length > 0 ? Object.keys(rowsJson[0]) : [];
       const totalRows = rowsJson.length;
 

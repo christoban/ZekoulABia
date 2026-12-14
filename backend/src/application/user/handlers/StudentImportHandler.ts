@@ -98,6 +98,13 @@ export async function traiterLigneStudent(
   if (existingStudent) {
     targetUserId = existingStudent.userId;
     importedProfileId = existingStudent.studentProfileId;
+    // Compléter/mettre à jour la date de naissance ou le sexe si renseignés dans l'import
+    if (dateOfBirth !== undefined || gender !== undefined) {
+      await deps.userRepository.mettreAJourAvecProfil(existingStudent.userId, {
+        ...(dateOfBirth !== undefined && { dateOfBirth }),
+        ...(gender !== undefined && { gender }),
+      });
+    }
     // Si l'élève existe déjà, garantir la liaison parent
     if (parentUserId) {
       await deps.importRepository.lierParentStudent(parentUserId, existingStudent.studentProfileId);

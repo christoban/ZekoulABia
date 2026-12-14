@@ -1,4 +1,4 @@
-import * as XLSX from 'xlsx'
+import { normaliserDateEnIso, readExcelSheetRows } from '@/lib/excel/readExcelSheet'
 import type { CepProposeItem } from './types'
 
 export function parseCepSpreadsheet(file: File): Promise<CepProposeItem[]> {
@@ -6,20 +6,28 @@ export function parseCepSpreadsheet(file: File): Promise<CepProposeItem[]> {
     const reader = new FileReader()
     reader.onload = (evt) => {
       try {
-        const bstr = evt.target?.result
-        const wb = XLSX.read(bstr, { type: 'binary' })
-        const wsname = wb.SheetNames[0]
-        const ws = wb.Sheets[wsname]
-        const rawRows: Record<string, unknown>[] = XLSX.utils.sheet_to_json(ws)
+        const result = evt.target?.result
+        if (!result) {
+          resolve([])
+          return
+        }
+        const rawRows = readExcelSheetRows(result, { dateFormat: 'ISO' })
 
         const items: CepProposeItem[] = []
         for (const row of rawRows) {
           const keys = Object.keys(row)
-          const findKey = (candidates: string[]) =>
-            keys.find((k) => candidates.some((c) => k.toLowerCase().includes(c)))
+          const normKey = (k: string) =>
+            k.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '')
+          const findKey = (candidates: string[], exclude: string[] = []) =>
+            keys.find((k) => {
+              const nk = normKey(k)
+              if (exclude.some((ex) => nk.includes(ex))) return false
+              return candidates.some((c) => nk.includes(c))
+            })
 
-          const nomKey = findKey(['nom', 'name', 'last'])
+          const nomKey = findKey(['nom', 'name', 'last'], ['prenom', 'first'])
           const prenomKey = findKey(['prenom', 'first'])
+          const dobKey = findKey(['date', 'naissance', 'birth', 'dob'])
           const numKey = findKey(['matricule', 'num', 'candidat'])
           const resKey = findKey(['result', 'decision', 'cep', 'mention'])
 
@@ -38,10 +46,13 @@ export function parseCepSpreadsheet(file: File): Promise<CepProposeItem[]> {
             resVal === '0'
 
           if (isReussi || isEchoue) {
+            const rawDob = dobKey ? String(row[dobKey] || '').trim() : ''
+            const dobIso = normaliserDateEnIso(rawDob) || rawDob || undefined
             items.push({
-              lastName: nomKey ? String(row[nomKey]) : undefined,
-              firstName: prenomKey ? String(row[prenomKey]) : undefined,
-              candidateNumber: numKey ? String(row[numKey]) : undefined,
+              lastName: nomKey ? String(row[nomKey]).trim() || undefined : undefined,
+              firstName: prenomKey ? String(row[prenomKey]).trim() || undefined : undefined,
+              dateOfBirth: dobIso,
+              candidateNumber: numKey ? String(row[numKey]).trim() || undefined : undefined,
               cepResult: isReussi ? 'REUSSI' : 'ECHOUE',
             })
           }
@@ -52,6 +63,6 @@ export function parseCepSpreadsheet(file: File): Promise<CepProposeItem[]> {
       }
     }
     reader.onerror = () => reject(new Error('File read error'))
-    reader.readAsBinaryString(file)
+    reader.readAsArrayBuffer(file)
   })
 }

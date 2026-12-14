@@ -1,5 +1,4 @@
 import type { Request, Response, NextFunction } from 'express';
-import XLSX from 'xlsx';
 import type { EntranceExamRepository } from '@domain/ports/repositories/EntranceExamRepository';
 import type { SchoolRepository } from '@domain/ports/repositories/SchoolRepository';
 import type { EntranceExamPdfPort } from '@domain/ports/services/EntranceExamPdfPort';
@@ -9,6 +8,7 @@ import type { DetecterAnomaliesConcoursUseCase } from '@application/entranceExam
 import type { InscrireCandidatConcoursUseCase } from '@application/entranceExam/InscrireCandidatConcoursUseCase';
 import { EnregistrerPresenceCandidatUseCase } from '@application/entranceExam/EnregistrerPresenceCandidatUseCase';
 import { parseDateFR } from '../../../../shared/date/parseDateFR';
+import { readExcelSheetRows } from '../../helpers/excelDateReader';
 
 export interface EntranceExamCandidateDeps {
   ajouterCandidats: AjouterCandidatsConcoursUseCase;
@@ -180,13 +180,36 @@ export async function ajouterCandidatsAction(
     const schoolId = req.user!.schoolId;
     const sessionId = String(req.params['id']);
     const { candidats } = req.body as {
-      candidats: Parameters<AjouterCandidatsConcoursUseCase['execute']>[0]['candidats'];
+      candidats: Array<{
+        firstName: string;
+        lastName: string;
+        dateOfBirth?: string | Date | null;
+        originSchool?: string;
+        examScore?: number;
+        parentPhone?: string;
+      }>;
     };
     if (!candidats || !Array.isArray(candidats)) {
       res.status(400).json({ success: false, message: 'candidats (array) requis' });
       return;
     }
-    const result = await deps.ajouterCandidats.execute({ schoolId, sessionId, candidats });
+    const candidatsNormalises = candidats.map((c) => {
+      const dob =
+        c.dateOfBirth instanceof Date
+          ? c.dateOfBirth
+          : typeof c.dateOfBirth === 'string' && c.dateOfBirth.trim()
+            ? (parseDateFR(c.dateOfBirth) ?? undefined)
+            : undefined;
+      return {
+        firstName: String(c.firstName ?? '').trim(),
+        lastName: String(c.lastName ?? '').trim(),
+        dateOfBirth: dob,
+        originSchool: c.originSchool?.trim() || undefined,
+        examScore: c.examScore,
+        parentPhone: c.parentPhone?.trim() || undefined,
+      };
+    });
+    const result = await deps.ajouterCandidats.execute({ schoolId, sessionId, candidats: candidatsNormalises });
     res.json({ success: true, data: result });
   } catch (err) {
     next(err);
@@ -208,18 +231,30 @@ export async function importCandidatsAction(
       return;
     }
 
-    const wb = XLSX.read(file.buffer, { type: 'buffer' });
-    const ws = wb.Sheets[wb.SheetNames[0]];
-    const rows = XLSX.utils.sheet_to_json<Record<string, string>>(ws, { defval: '' });
+    const rows = readExcelSheetRows(file.buffer, { dateFormat: 'FR' });
 
-    const candidats = rows.map(r => ({
-      firstName: String(r.prenom || r.firstName || '').trim(),
-      lastName: String(r.nom || r.lastName || '').trim(),
-      dateOfBirth: parseDateFR(String(r.dateNaissance || r.dateOfBirth || '')) ?? undefined,
-      originSchool: String(r.ecoleOrigine || r.originSchool || '').trim() || undefined,
-      examScore: r.note || r.examScore ? Number(String(r.note || r.examScore).replace(',', '.')) : undefined,
-      parentPhone: String(r.telephoneParent || r.parentPhone || '').trim() || undefined,
-    })).filter(c => c.firstName && c.lastName);
+    const pickField = (row: Record<string, string>, patterns: string[]): string => {
+      for (const [k, v] of Object.entries(row)) {
+        const norm = k.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+        if (patterns.some((p) => norm === p || norm.includes(p)) && v.trim()) {
+          return v.trim();
+        }
+      }
+      return '';
+    };
+
+    const candidats = rows.map((r) => {
+      const dobRaw = pickField(r, ['datenaissance', 'datedenaissance', 'dateofbirth', 'birthdate', 'dob']);
+      const noteRaw = pickField(r, ['examscore', 'note']);
+      return {
+        firstName: pickField(r, ['prenom', 'firstname']),
+        lastName: pickField(r, ['nom', 'lastname']),
+        dateOfBirth: parseDateFR(dobRaw) ?? undefined,
+        originSchool: pickField(r, ['ecoleorigine', 'originschool', 'ecole']) || undefined,
+        examScore: noteRaw ? Number(noteRaw.replace(',', '.')) : undefined,
+        parentPhone: pickField(r, ['telephoneparent', 'parentphone', 'telephone', 'tel']) || undefined,
+      };
+    }).filter((c) => c.firstName && c.lastName);
 
     const result = await deps.ajouterCandidats.execute({ schoolId, sessionId, candidats });
     res.json({ success: true, data: result });

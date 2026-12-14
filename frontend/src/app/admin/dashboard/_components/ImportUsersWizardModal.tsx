@@ -1,9 +1,9 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import * as XLSX from 'xlsx'
 import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, GraduationCap, Loader2, Presentation, School, UserRound, UsersRound, X } from 'lucide-react'
 import { fetchApi } from '@/lib/fetchApi'
+import { readExcelSheetRows } from '@/lib/excel/readExcelSheet'
 import { useT } from '@/lib/i18n'
 import ImportValidationGrid, { type ImportRow, type ValidatedRow } from './ImportValidationGrid'
 
@@ -34,12 +34,7 @@ const summaryKeys: Record<TargetType, (keyof Summary)[]> = {
 }
 
 function readRows(file: File): Promise<ImportRow[]> {
-  return file.arrayBuffer().then(buffer => {
-    const workbook = XLSX.read(buffer, { type: 'array' })
-    const sheet = workbook.Sheets[workbook.SheetNames[0]]
-    const sourceRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: '' })
-    return sourceRows.map(sourceRow => Object.entries(sourceRow).reduce<ImportRow>((row, [key, value]) => ({ ...row, [key]: String(value ?? '') }), {}))
-  })
+  return file.arrayBuffer().then(buffer => readExcelSheetRows(buffer, { dateFormat: 'FR' }))
 }
 
 export default function ImportUsersWizardModal({ onClose, onToast, onSuccess, isSecretary = false }: Props) {

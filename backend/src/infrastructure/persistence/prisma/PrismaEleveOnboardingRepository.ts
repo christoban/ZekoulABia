@@ -53,8 +53,20 @@ export class PrismaEleveOnboardingRepository implements EleveOnboardingRepositor
     return (await this.prisma.studentOnboarding.findUnique({ where: { token } })) as unknown as OnboardingRecord | null;
   }
 
-  async findOnboardingByTokenWithClasse(token: string): Promise<(OnboardingRecord & { classe?: { name: string; level: string } | null }) | null> {
-    return (await this.prisma.studentOnboarding.findUnique({ where: { token }, include: { classe: { select: { name: true, level: true } } } })) as unknown as (OnboardingRecord & { classe?: { name: string; level: string } | null }) | null;
+  async findOnboardingByTokenWithClasse(token: string): Promise<(OnboardingRecord & {
+    classe?: { name: string; level: string } | null;
+    examCandidate?: { firstName: string; lastName: string; dateOfBirth: Date | null; originSchool: string | null } | null;
+  }) | null> {
+    return (await this.prisma.studentOnboarding.findUnique({
+      where: { token },
+      include: {
+        classe: { select: { name: true, level: true } },
+        examCandidate: { select: { firstName: true, lastName: true, dateOfBirth: true, originSchool: true } },
+      },
+    })) as unknown as (OnboardingRecord & {
+      classe?: { name: string; level: string } | null;
+      examCandidate?: { firstName: string; lastName: string; dateOfBirth: Date | null; originSchool: string | null } | null;
+    }) | null;
   }
 
   async listOnboardings(schoolId: string, status?: string): Promise<OnboardingRecord[]> {

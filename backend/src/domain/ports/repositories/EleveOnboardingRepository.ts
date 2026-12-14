@@ -116,7 +116,10 @@ export interface EleveOnboardingRepository {
   upsertSettings(schoolId: string, data: Partial<OnboardingSettings>): Promise<OnboardingSettings>;
   findOnboardingById(id: string, schoolId: string): Promise<OnboardingRecord | null>;
   findOnboardingByToken(token: string): Promise<OnboardingRecord | null>;
-  findOnboardingByTokenWithClasse(token: string): Promise<(OnboardingRecord & { classe?: { name: string; level: string } | null }) | null>;
+  findOnboardingByTokenWithClasse(token: string): Promise<(OnboardingRecord & {
+    classe?: { name: string; level: string } | null;
+    examCandidate?: { firstName: string; lastName: string; dateOfBirth: Date | null; originSchool: string | null } | null;
+  }) | null>;
   listOnboardings(schoolId: string, status?: string): Promise<OnboardingRecord[]>;
   findOnboardingForPdf(id: string, schoolId: string): Promise<(OnboardingRecord & { classe?: { name: string } | null; school?: { name: string } | null }) | null>;
   findClassOnboardingInfo(classId: string): Promise<{ level: string; templateCode: string | null } | null>;

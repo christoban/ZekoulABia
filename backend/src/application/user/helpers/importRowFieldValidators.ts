@@ -1,5 +1,8 @@
 import type { RowValidationIssue } from '../dto/ImportUserDtos';
 import type { ImportContexteValidation } from '@domain/ports/repositories/ImportUtilisateursRepository';
+import { parseDateFR } from '../../../shared/date/parseDateFR';
+
+export { parseDateFR };
 
 export type ClassInfoRef = ImportContexteValidation['classes'][number];
 
@@ -11,35 +14,6 @@ const NIVEAUX_CLASSE_VALIDES = [
   'CP', 'CE1', 'CE2', 'CM1', 'CM2', 'CI', 'CP1', 'CP2',
   'Form1', 'Form2', 'Form3', 'Form4', 'Form5', 'LowerSixth', 'UpperSixth',
 ];
-
-export function parseDateFR(dateStr: string): Date | null {
-  const cleaned = dateStr.trim();
-  const parts = cleaned.split(/[\/\-\.]/);
-  if (parts.length !== 3) return null;
-
-  let day: number, month: number, year: number;
-
-  if (parts[0].length === 4) {
-    year = parseInt(parts[0], 10);
-    month = parseInt(parts[1], 10);
-    day = parseInt(parts[2], 10);
-  } else {
-    day = parseInt(parts[0], 10);
-    month = parseInt(parts[1], 10);
-    year = parseInt(parts[2], 10);
-  }
-
-  if (isNaN(day) || isNaN(month) || isNaN(year)) return null;
-  if (year < 1900 || year > new Date().getFullYear() + 1) return null;
-  if (month < 1 || month > 12) return null;
-  if (day < 1 || day > 31) return null;
-
-  const date = new Date(year, month - 1, day);
-  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
-    return null;
-  }
-  return date;
-}
 
 export function validateEmail(email: string): boolean {
   return EMAIL_REGEX.test(email.trim().toLowerCase());

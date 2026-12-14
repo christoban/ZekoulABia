@@ -8,7 +8,7 @@ import { VerifierRecuUseCase } from '@application/matricule/VerifierRecuUseCase'
 import { ConfirmerCorrespondanceFuzzyUseCase } from '@application/matricule/ConfirmerCorrespondanceFuzzyUseCase';
 import { SignalerErreurCarteScolaireUseCase } from '@application/matricule/SignalerErreurCarteScolaireUseCase';
 import { parseMatriculeExcel } from '@application/matricule/parserMatriculeExcel';
-import XLSX from 'xlsx';
+import { readExcelSheetRows } from '../helpers/excelDateReader';
 
 export class MatriculeController {
   constructor(
@@ -33,9 +33,7 @@ export class MatriculeController {
         return;
       }
 
-      const wb = XLSX.read(file.buffer, { type: 'buffer' });
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json<Record<string, string>>(ws, { defval: '' });
+      const rows = readExcelSheetRows(file.buffer, { dateFormat: 'FR' });
 
       const { format, data, errors: parseErrors } = parseMatriculeExcel(rows);
       if (data.length === 0 && parseErrors.length > 0) {

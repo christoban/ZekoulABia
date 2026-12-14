@@ -1,4 +1,4 @@
-import * as XLSX from 'xlsx';
+import { normaliserDateEnIso, readExcelSheetRows } from '@/lib/excel/readExcelSheet';
 
 export interface CandidatAEnregistrer {
   tempId: string;
@@ -47,12 +47,15 @@ export function verifierDoublons(
     const nomNorm = cand.lastName.trim().toLowerCase();
     const prenomNorm = cand.firstName.trim().toLowerCase();
 
-    const existeEnBase = existingCandidates.some(
-      (ec) =>
+    const candDobIso = normaliserDateEnIso(cand.dateOfBirth);
+    const existeEnBase = existingCandidates.some((ec) => {
+      const ecDobIso = normaliserDateEnIso(ec.dateOfBirth);
+      return (
         ec.lastName.trim().toLowerCase() === nomNorm &&
         ec.firstName.trim().toLowerCase() === prenomNorm &&
-        (!cand.dateOfBirth || !ec.dateOfBirth || ec.dateOfBirth.slice(0, 10) === cand.dateOfBirth.slice(0, 10))
-    );
+        (!candDobIso || !ecDobIso || ecDobIso === candDobIso)
+      );
+    });
 
     const doublonInterne = list.some(
       (other, otherIdx) =>
@@ -77,22 +80,27 @@ export function verifierDoublons(
 }
 
 export function parseExcelCandidates(bstr: string | ArrayBuffer | null | undefined): CandidatAEnregistrer[] {
-  const wb = XLSX.read(bstr, { type: 'binary' });
-  const wsname = wb.SheetNames[0];
-  const ws = wb.Sheets[wsname];
-  const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws);
+  if (!bstr) return [];
+  const rows = readExcelSheetRows(bstr, { dateFormat: 'ISO' });
 
   return rows
     .map((r, i) => {
       const keys = Object.keys(r);
-      const getVal = (patterns: string[]): string => {
-        const foundKey = keys.find((k) => patterns.some((p) => k.toLowerCase().includes(p)));
+      const normKey = (k: string) =>
+        k.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+      const getVal = (patterns: string[], exclude: string[] = []): string => {
+        const foundKey = keys.find((k) => {
+          const nk = normKey(k);
+          if (exclude.some((ex) => nk.includes(ex))) return false;
+          return patterns.some((p) => nk.includes(p));
+        });
         return foundKey ? String(r[foundKey] ?? '').trim() : '';
       };
 
-      const nom = getVal(['nom', 'last', 'surname']);
+      const nom = getVal(['nom', 'last', 'surname'], ['prenom']);
       const prenom = getVal(['prenom', 'first', 'given']);
-      const dateNaiss = getVal(['date', 'naissance', 'birth', 'dob']);
+      const dateNaissRaw = getVal(['date', 'naissance', 'birth', 'dob']);
+      const dateNaiss = normaliserDateEnIso(dateNaissRaw) || dateNaissRaw;
       const ecole = getVal(['ecole', 'school', 'etablissement', 'origine']);
       const phone = getVal(['tel', 'phone', 'contact', 'parent']);
 
@@ -128,14 +136,17 @@ export function parseTextCandidates(text: string): CandidatAEnregistrer[] {
 }
 
 export function mapScannedCandidates(rawList: ScannedCandidateRaw[]): CandidatAEnregistrer[] {
-  return rawList.map((c, i: number) => ({
-    tempId: `scan_${Date.now()}_${i}`,
-    lastName: String(c.nom || c.lastName || '').toUpperCase(),
-    firstName: String(c.prenom || c.firstName || ''),
-    dateOfBirth: c.dateNaissance || c.dateOfBirth,
-    originSchool: c.ecoleOrigine || c.originSchool,
-    parentPhone: c.telephoneParent || c.parentPhone,
-    fraisPayes: false,
-    piecesFournies: false,
-  }));
+  return rawList.map((c, i: number) => {
+    const rawDob = c.dateNaissance || c.dateOfBirth;
+    return {
+      tempId: `scan_${Date.now()}_${i}`,
+      lastName: String(c.nom || c.lastName || '').toUpperCase(),
+      firstName: String(c.prenom || c.firstName || ''),
+      dateOfBirth: (rawDob ? normaliserDateEnIso(rawDob) || rawDob : undefined),
+      originSchool: c.ecoleOrigine || c.originSchool,
+      parentPhone: c.telephoneParent || c.parentPhone,
+      fraisPayes: false,
+      piecesFournies: false,
+    };
+  });
 }

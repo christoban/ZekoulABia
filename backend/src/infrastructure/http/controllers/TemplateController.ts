@@ -94,7 +94,7 @@ export class TemplateController {
 
       instrLines.push(
         [''],
-        ['Format date : JJ/MM/AAAA (ex: 15/03/2010)'],
+        ['Format date : date Excel standard ou texte JJ/MM/AAAA / AAAA-MM-JJ (ex: 15/03/2010)'],
         ['Format téléphone : +237XXXXXXXXX (9 chiffres après +237)'],
         [''],
         ['Classes disponibles dans votre établissement :'],

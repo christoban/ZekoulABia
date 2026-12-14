@@ -18,6 +18,12 @@ interface DossierInfo {
   sourceType: 'IMPORT_MASSE' | 'AUTOSERVICE' | 'CONCOURS' | 'GROUPE_TRANSFERT'
   eleveADispositif: boolean | null
   parentADispositif: boolean | null
+  preRemplissage?: {
+    nom?: string
+    prenom?: string
+    dateNaissance?: string
+    originSchool?: string
+  } | null
 }
 
 export default function EleveOnboardingPage() {
@@ -47,6 +53,11 @@ export default function EleveOnboardingPage() {
         const data = await res.json()
         if (data.success) {
           setDossier(data.data)
+          const pre = data.data?.preRemplissage as DossierInfo['preRemplissage']
+          if (pre?.nom) setNom(pre.nom)
+          if (pre?.prenom) setPrenom(pre.prenom)
+          if (pre?.dateNaissance) setDateNaissance(pre.dateNaissance)
+          if (pre?.originSchool) setOriginSchool(pre.originSchool)
           setState('valid')
           return
         }

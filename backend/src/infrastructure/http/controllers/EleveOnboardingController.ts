@@ -14,6 +14,7 @@ import { notifierOnboardingLienCreeAvecEcole, notifierOnboardingValidationAvecEc
 import { generateOnboardingFormPdf } from '../../pdf/onboarding/OnboardingFormPdfRenderer';
 import { resolveFrontendUrl } from '../../config/EnvAppConfig.ts';
 import { canManageEnrollment } from '@domain/rules/EnrollmentRules';
+import { formatDateFRFromUtc } from '../../../shared/date/parseDateFR';
 
 import { InscrireEleveUseCase } from '@application/eleveOnboarding/InscrireEleveUseCase';
 import { ChangerGestionInscriptionsAdminUseCase } from '@application/eleveOnboarding/ChangerGestionInscriptionsAdminUseCase';
@@ -109,6 +110,16 @@ export class EleveOnboardingController {
         return;
       }
 
+      const cand = onboarding.examCandidate ?? null;
+      const preRemplissage = cand
+        ? {
+            nom: cand.lastName || '',
+            prenom: cand.firstName || '',
+            dateNaissance: cand.dateOfBirth ? formatDateFRFromUtc(new Date(cand.dateOfBirth)) : '',
+            originSchool: cand.originSchool || '',
+          }
+        : null;
+
       res.json({
         success: true,
         data: {
@@ -118,6 +129,7 @@ export class EleveOnboardingController {
           sourceType: onboarding.sourceType,
           eleveADispositif: onboarding.eleveADispositif,
           parentADispositif: onboarding.parentADispositif,
+          preRemplissage,
         },
       });
     } catch (err) {
