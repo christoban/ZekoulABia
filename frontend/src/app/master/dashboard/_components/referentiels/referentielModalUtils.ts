@@ -19,7 +19,7 @@ export const MODAL_LABEL_STYLE: React.CSSProperties = {
   display: 'block',
   fontSize: 12,
   fontWeight: 700,
-  color: '#374151',
+  color: 'var(--text2)',
   marginBottom: 4,
 }
 
@@ -27,13 +27,14 @@ export const MODAL_INPUT_STYLE: React.CSSProperties = {
   width: '100%',
   padding: '8px 12px',
   borderRadius: 8,
-  border: '1px solid #d1d5db',
+  background: 'var(--surface)',
+  color: 'var(--text)',
+  border: '1px solid var(--border2)',
   fontSize: 13,
 }
 
 export const MODAL_SELECT_STYLE: React.CSSProperties = {
   ...MODAL_INPUT_STYLE,
-  background: 'white',
 }
 
 export function getReferentielModalTitle(module: ReferentielModule, isEdit: boolean): string {

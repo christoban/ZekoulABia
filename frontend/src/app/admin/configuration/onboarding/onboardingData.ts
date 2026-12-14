@@ -311,7 +311,7 @@ export const ONBOARDING_STYLES = {
   }),
   primary: {
     background: 'linear-gradient(135deg,var(--primary),var(--primary-hover))',
-    color: 'var(--surface)',
+    color: '#ffffff',
     border: 'none',
     borderRadius: 11,
     padding: '13px 22px',
@@ -336,6 +336,7 @@ export const ONBOARDING_STYLES = {
     padding: '12px 14px',
     borderRadius: 10,
     fontSize: 14.5,
+    background: 'var(--surface)',
     border: '1.5px solid var(--border)',
     color: 'var(--text)',
     fontFamily: 'inherit',

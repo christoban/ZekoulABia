@@ -249,7 +249,7 @@ export default function OnboardingStep1({
                   padding: '9px 12px',
                   border: `2px solid ${secondarySpan === option.value ? 'var(--primary)' : 'var(--border2)'}`,
                   borderRadius: 10,
-                  background: secondarySpan === option.value ? 'rgba(5, 150, 105,0.07)' : 'white',
+                  background: secondarySpan === option.value ? 'var(--primary-light)' : 'var(--surface)',
                   cursor: 'pointer',
                   fontFamily: 'inherit',
                   fontSize: 13,

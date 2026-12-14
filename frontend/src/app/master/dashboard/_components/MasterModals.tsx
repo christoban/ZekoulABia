@@ -119,10 +119,10 @@ export default function MasterModals({ open, schoolId, suspendTarget, deleteTarg
                 }}
                 style={{
                   width: '100%', padding: '11px 14px', borderRadius: 10,
-                  color: '#1a1209', fontSize: 12, fontFamily: 'inherit', fontWeight: 600,
+                  color: 'var(--text)', fontSize: 12, fontFamily: 'inherit', fontWeight: 600,
                   outline: 'none', resize: 'none', minHeight: 80, maxHeight: 320, overflowY: 'auto',
-                  background: rejectFocused ? 'white' : 'var(--bg2)',
-                  border: rejectFocused ? '1.5px solid #2AA05F' : '1.5px solid #d4c8b8',
+                  background: rejectFocused ? 'var(--surface)' : 'var(--bg2)',
+                  border: rejectFocused ? '1.5px solid var(--primary)' : '1.5px solid var(--border2)',
                   boxShadow: rejectFocused ? '0 0 0 3px rgba(48,189,153,0.1)' : 'none',
                   transition: 'background 0.2s, border 0.2s, box-shadow 0.2s',
                 }} />
@@ -157,7 +157,7 @@ export default function MasterModals({ open, schoolId, suspendTarget, deleteTarg
             <Field label="Motif de la suspension" hint="Sera enregistré dans les logs d'audit">
               <textarea value={suspendReason} onChange={e => setSuspendReason(e.target.value)}
                 placeholder="Ex: Non-paiement, Violation des conditions..."
-                style={{ width: '100%', padding: '9px 12px', background: 'var(--bg2)', border: '1px solid #d4c8b8', borderRadius: 8, color: '#1a1209', fontSize: 11, fontFamily: 'inherit', fontWeight: 600, outline: 'none', resize: 'vertical', minHeight: 72 }} />
+                style={{ width: '100%', padding: '9px 12px', background: 'var(--bg2)', border: '1px solid var(--border2)', borderRadius: 8, color: 'var(--text)', fontSize: 11, fontFamily: 'inherit', fontWeight: 600, outline: 'none', resize: 'vertical', minHeight: 72 }} />
             </Field>
             <SensitiveAuthFields mfaEnabled={mfaEnabled} password={authPwd} onPassword={setAuthPwd} mfaCode={authMfa} onMfaCode={setAuthMfa} />
             <ModalFooter>
@@ -190,7 +190,7 @@ export default function MasterModals({ open, schoolId, suspendTarget, deleteTarg
               <input type="text" autoComplete="name" aria-hidden="true" tabIndex={-1} style={{ display: 'none' }} />
               <input type="text" value={deleteInput} onChange={e => setDeleteInput(e.target.value)} autoComplete="off"
                 placeholder={`Tapez exactement : ${deleteTarget.name}`}
-                style={{ width: '100%', padding: '9px 12px', background: 'var(--bg2)', border: `1px solid ${deleteInput === deleteTarget.name ? '#dc2626' : '#d4c8b8'}`, borderRadius: 8, color: '#1a1209', fontSize: 11, fontFamily: 'inherit', fontWeight: 600, outline: 'none' }} />
+                style={{ width: '100%', padding: '9px 12px', background: 'var(--bg2)', border: `1px solid ${deleteInput === deleteTarget.name ? '#dc2626' : 'var(--border2)'}`, borderRadius: 8, color: 'var(--text)', fontSize: 11, fontFamily: 'inherit', fontWeight: 600, outline: 'none' }} />
             </Field>
             <SensitiveAuthFields mfaEnabled={mfaEnabled} password={authPwd} onPassword={setAuthPwd} mfaCode={authMfa} onMfaCode={setAuthMfa} />
             <ModalFooter>

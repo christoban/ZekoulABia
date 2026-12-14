@@ -130,7 +130,7 @@ export default function OnboardingPage() {
         }
         .edu-step.s-done:not(:last-child)::after,
         .edu-step.s-active:not(:last-child)::after { background: var(--primary); }
-        .edu-field:focus { border-color: var(--primary) !important; background: #f0ece6 !important; box-shadow: 0 0 0 3px rgba(5, 150, 105,0.08); }
+        .edu-field:focus { border-color: var(--primary) !important; background: var(--surface-2) !important; color: var(--text) !important; box-shadow: 0 0 0 3px rgba(5, 150, 105,0.12); }
         @keyframes edu-spin { to { transform: rotate(360deg); } }
         @keyframes edu-fadeUp { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
         @keyframes edu-fadeDown { from { opacity:0; transform:translateY(-12px); } to { opacity:1; transform:translateY(0); } }
