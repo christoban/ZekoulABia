@@ -123,6 +123,9 @@ export async function creerMatieresEtCoefficientsSecondaire(
     const existingSubjects = await tx.findMatieres();
     const subjectByName = new Map(existingSubjects.map((s) => [s.name, s.id]));
 
+    const sixthCoeffsToCreate: Array<{ subjectId: string; classLevel: string; serieCode: string; coefficient: number }> = [];
+    const sixthCoeffKeys = new Set<string>();
+
     for (const niveau of sixthLevels) {
       const levelNorm = niveau.replace(/\s+/g, '');
       const loads = await tx.findAnglophoneSubjectLoads(templateCode, levelNorm, 'EN_GENERAL');
@@ -153,10 +156,22 @@ export async function creerMatieresEtCoefficientsSecondaire(
             subjectCount++;
           }
 
-          const existing = await tx.findCoefficient(subjectId, levelNorm, combo.filiere);
-          if (!existing) {
-            await tx.creerCoefficient({ subjectId, classLevel: levelNorm, serieCode: combo.filiere, coefficient: coeff });
+          const key = `${subjectId}|${levelNorm}|${combo.filiere}`;
+          if (!sixthCoeffKeys.has(key)) {
+            sixthCoeffKeys.add(key);
+            sixthCoeffsToCreate.push({ subjectId, classLevel: levelNorm, serieCode: combo.filiere, coefficient: coeff });
           }
+        }
+      }
+    }
+
+    if (tx.creerCoefficientsEnLot) {
+      await tx.creerCoefficientsEnLot(sixthCoeffsToCreate);
+    } else {
+      for (const item of sixthCoeffsToCreate) {
+        const existing = await tx.findCoefficient(item.subjectId, item.classLevel, item.serieCode);
+        if (!existing) {
+          await tx.creerCoefficient(item);
         }
       }
     }
@@ -207,14 +222,35 @@ export async function creerDepartementsSecondaire(
       deptGroups.set(deptName, group);
     }
 
-    let colorIdx = 0;
     const sortedDeptNames = [...deptGroups.keys()].sort((a, b) => a.localeCompare(b));
+    const deptDefs = sortedDeptNames.map((name, idx) => ({
+      name,
+      color: DEPT_COLORS[idx % DEPT_COLORS.length],
+    }));
+
+    const deptIdByName = new Map<string, string>();
+    if (tx.creerDepartementsEnLot) {
+      const created = await tx.creerDepartementsEnLot(deptDefs);
+      for (const d of created) {
+        deptIdByName.set(d.name, d.id);
+      }
+    } else {
+      for (const def of deptDefs) {
+        const department = await tx.creerDepartement(def);
+        deptIdByName.set(def.name, department.id);
+      }
+    }
+
     for (const deptName of sortedDeptNames) {
-      const color = DEPT_COLORS[colorIdx % DEPT_COLORS.length];
-      colorIdx++;
-      const department = await tx.creerDepartement({ name: deptName, color });
-      for (const subjectId of deptGroups.get(deptName)!) {
-        await tx.mettreAJourMatiere(subjectId, { departmentId: department.id });
+      const deptId = deptIdByName.get(deptName);
+      const subjectIds = deptGroups.get(deptName) ?? [];
+      if (!deptId || subjectIds.length === 0) continue;
+      if (tx.associerMatieresDepartement) {
+        await tx.associerMatieresDepartement(deptId, subjectIds);
+      } else {
+        for (const subjectId of subjectIds) {
+          await tx.mettreAJourMatiere(subjectId, { departmentId: deptId });
+        }
       }
     }
   }

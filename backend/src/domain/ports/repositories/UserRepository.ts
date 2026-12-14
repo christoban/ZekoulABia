@@ -36,6 +36,11 @@ export interface AuthUserData {
   accessMode?: UserAccessMode;
 }
 
+export interface ConflitIdentifiantUtilisateur {
+  userId: string;
+  enCorbeille: boolean;
+}
+
 export interface UserRepository {
   // Lecture
   findById(id: string): Promise<User | null>;
@@ -79,6 +84,10 @@ export interface UserRepository {
   /** Élèves (role STUDENT) inscrits dans une classe donnée, via StudentProfile.classId. */
   findByClass(schoolId: string, classId: string): Promise<User[]>;
   existsByEmail(email: string, schoolId: string): Promise<boolean>;
+  /** Vérifie l'unicité email dans l'école (actifs + corbeille confondus). */
+  trouverConflitEmail?(email: string, schoolId: string, excludeUserId?: string): Promise<ConflitIdentifiantUtilisateur | null>;
+  /** Vérifie l'unicité téléphone dans l'école (actifs + corbeille confondus). */
+  trouverConflitPhone?(phone: string, schoolId: string, excludeUserId?: string): Promise<ConflitIdentifiantUtilisateur | null>;
 
   // Écriture
   save(user: User): Promise<void>;

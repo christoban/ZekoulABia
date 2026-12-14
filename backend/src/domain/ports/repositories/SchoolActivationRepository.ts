@@ -36,6 +36,7 @@ export interface SchoolActivationTx {
   creerAnnee(data: { name: string; startDate: Date; endDate: Date }): Promise<{ id: string }>;
   creerPeriode(data: { academicYearId: string; name: string; type: string; orderIndex: number; startDate: Date; endDate: Date; isCurrent: boolean }): Promise<{ id: string }>;
   creerSequence(data: { academicPeriodId: string; name: string; type: string; orderIndex: number; isCurrent: boolean }): Promise<void>;
+  creerSequencesEnLot?(rows: Array<{ academicPeriodId: string; name: string; type: string; orderIndex: number; isCurrent: boolean }>): Promise<void>;
 
   // Références
   findBacCombos(): Promise<{ serie: string; niveau: string }[]>;
@@ -45,18 +46,22 @@ export interface SchoolActivationTx {
 
   // Classes
   creerClasse(data: { name: string; level: string; academicYearId: string; serie: string | null; filiere: string | null; pebsMixte: boolean }): Promise<void>;
+  creerClassesEnLot?(rows: Array<{ name: string; level: string; academicYearId: string; serie: string | null; filiere: string | null; pebsMixte: boolean }>): Promise<void>;
   findClasses(levels?: string[]): Promise<{ id: string; name: string; level: string; serie: string | null }[]>;
 
   // Matières
   creerMatiere(data: { name: string; code: string; coefficient: number; hoursPerWeek: number; subjectType?: string; departmentId?: string | null; isLV2?: boolean }): Promise<{ id: string }>;
+  creerMatieresEnLot?(rows: Array<{ name: string; code: string; coefficient: number; hoursPerWeek: number; subjectType?: string; departmentId?: string | null; isLV2?: boolean }>): Promise<Array<{ id: string; name: string; code: string | null }>>;
   findMatieres(options?: { excludeIds?: string[]; onlyLV2?: boolean }): Promise<SubjectRecord[]>;
   findMatiereParNom(name: string, isLV2?: boolean): Promise<SubjectRecord | null>;
   mettreAJourMatiere(id: string, data: { departmentId?: string | null; isLV2?: boolean }): Promise<void>;
+  associerMatieresDepartement?(departmentId: string, subjectIds: string[]): Promise<void>;
   supprimerMatiere(id: string): Promise<void>;
 
   // Coefficients
   findCoefficient(subjectId: string, classLevel: string, serieCode: string | null): Promise<{ id: string } | null>;
   creerCoefficient(data: { subjectId: string; classLevel: string; serieCode: string | null; coefficient: number }): Promise<void>;
+  creerCoefficientsEnLot?(rows: Array<{ subjectId: string; classLevel: string; serieCode: string | null; coefficient: number; weeklyPeriods?: number | null }>): Promise<void>;
   findSubjectsCoefficient(classLevel: string, serieCode: string): Promise<{ subjectId: string }[]>;
   findCoefficientsMatiere(subjectId: string, classLevels: string[]): Promise<{ classLevel: string; serieCode: string | null; coefficient: number }[]>;
   supprimerCoefficientsMatiere(subjectId: string, classLevels: string[]): Promise<void>;
@@ -64,6 +69,7 @@ export interface SchoolActivationTx {
 
   // Départements
   creerDepartement(data: { name: string; color: string }): Promise<{ id: string }>;
+  creerDepartementsEnLot?(rows: Array<{ name: string; color: string }>): Promise<Array<{ id: string; name: string }>>;
   findDepartementParNom(names: string[]): Promise<{ id: string } | null>;
 
   // Overrides de classe

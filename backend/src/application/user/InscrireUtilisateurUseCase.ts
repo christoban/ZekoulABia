@@ -59,14 +59,43 @@ export class InscrireUtilisateurUseCase {
   ) {}
 
   async execute(commande: InscrireUtilisateurCommande): Promise<InscrireUtilisateurResultat> {
-    // 1. Vérifier doublon email/école
-    if (commande.email) {
-      const existe = await this.userRepository.existsByEmail(
-        commande.email, commande.schoolId
-      );
-      if (existe) {
+    const emailNormalise = commande.email?.trim().toLowerCase() || undefined;
+    const phoneNormalise = commande.phone?.trim() || undefined;
+
+    // 1. Vérifier doublon email/école (actifs + corbeille confondus)
+    if (emailNormalise) {
+      const conflitEmail = this.userRepository.trouverConflitEmail
+        ? await this.userRepository.trouverConflitEmail(emailNormalise, commande.schoolId)
+        : (await this.userRepository.existsByEmail(emailNormalise, commande.schoolId))
+          ? { userId: '', enCorbeille: false }
+          : null;
+      if (conflitEmail) {
+        if (conflitEmail.enCorbeille) {
+          throw new Error(
+            `Un utilisateur avec l'email "${emailNormalise}" existe déjà dans la corbeille de cet établissement. Restaurez-le ou purgez-le depuis la Corbeille.`
+          );
+        }
         throw new Error(
-          `Un utilisateur avec l'email "${commande.email}" existe déjà dans cet établissement`
+          `Un utilisateur avec l'email "${emailNormalise}" existe déjà dans cet établissement`
+        );
+      }
+    }
+
+    // 1b. Vérifier doublon téléphone/école (actifs + corbeille confondus)
+    if (phoneNormalise) {
+      const conflitPhone = this.userRepository.trouverConflitPhone
+        ? await this.userRepository.trouverConflitPhone(phoneNormalise, commande.schoolId)
+        : (await this.userRepository.findByPhone(phoneNormalise, commande.schoolId))
+          ? { userId: '', enCorbeille: false }
+          : null;
+      if (conflitPhone) {
+        if (conflitPhone.enCorbeille) {
+          throw new Error(
+            `Un utilisateur avec le numéro "${phoneNormalise}" existe déjà dans la corbeille de cet établissement. Restaurez-le ou purgez-le depuis la Corbeille.`
+          );
+        }
+        throw new Error(
+          `Un utilisateur avec le numéro "${phoneNormalise}" existe déjà dans cet établissement`
         );
       }
     }
@@ -81,8 +110,8 @@ export class InscrireUtilisateurUseCase {
     const user = User.create({
       schoolId: commande.schoolId,
       role: commande.role,
-      email: commande.email,
-      phone: commande.phone,
+      email: emailNormalise,
+      phone: phoneNormalise,
       firstName: commande.firstName,
       lastName: commande.lastName,
       staffPermissions: permissions,
@@ -107,11 +136,11 @@ export class InscrireUtilisateurUseCase {
       try {
         await this.credentialsNotifier.sendCredentials({
           schoolId: commande.schoolId,
-          email: commande.email ?? null,
-          phone: commande.phone ?? null,
+          email: emailNormalise ?? null,
+          phone: phoneNormalise ?? null,
           temporaryPassword,
           roleLabel: commande.role === 'STAFF' ? commande.staffTitle ?? 'Staff' : commande.role,
-          loginIdentifier: commande.email ?? commande.phone ?? '',
+          loginIdentifier: emailNormalise ?? phoneNormalise ?? '',
         });
       } catch (error) {
         console.error('[Credentials] Échec envoi après création:', error instanceof Error ? error.message : String(error));

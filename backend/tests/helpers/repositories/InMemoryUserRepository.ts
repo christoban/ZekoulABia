@@ -1,5 +1,5 @@
 import { User } from '@domain/entities/User';
-import type { UserRepository, EmployeeDetail } from '@domain/ports/repositories/UserRepository';
+import type { UserRepository, EmployeeDetail, ConflitIdentifiantUtilisateur } from '@domain/ports/repositories/UserRepository';
 import type { UserRole } from '@domain/types/enums';
 
 export class InMemoryUserRepository implements UserRepository {
@@ -101,6 +101,40 @@ export class InMemoryUserRepository implements UserRepository {
     return [...this.store.values()].some(
       u => u.email === email && u.schoolId === schoolId && this.estActif(u)
     );
+  }
+
+  async trouverConflitEmail(
+    email: string,
+    schoolId: string,
+    excludeUserId?: string,
+  ): Promise<ConflitIdentifiantUtilisateur | null> {
+    const clean = email.trim().toLowerCase();
+    if (!clean) return null;
+    const found = [...this.store.values()].find(
+      (u) =>
+        u.schoolId === schoolId &&
+        u.id !== excludeUserId &&
+        (u.email?.trim().toLowerCase() ?? '') === clean,
+    );
+    if (!found) return null;
+    return { userId: found.id, enCorbeille: !this.estActif(found) };
+  }
+
+  async trouverConflitPhone(
+    phone: string,
+    schoolId: string,
+    excludeUserId?: string,
+  ): Promise<ConflitIdentifiantUtilisateur | null> {
+    const clean = phone.trim();
+    if (!clean) return null;
+    const found = [...this.store.values()].find(
+      (u) =>
+        u.schoolId === schoolId &&
+        u.id !== excludeUserId &&
+        (u.phone?.trim() ?? '') === clean,
+    );
+    if (!found) return null;
+    return { userId: found.id, enCorbeille: !this.estActif(found) };
   }
 
   async save(user: User): Promise<void> {

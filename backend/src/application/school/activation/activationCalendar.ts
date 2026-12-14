@@ -107,14 +107,20 @@ export async function creerCalendrierInitial(params: CalendarCreationParams): Pr
             });
     }
 
-    for (let j = 0; j < seqDefs.length; j++) {
-      await tx.creerSequence({
-        academicPeriodId: period.id,
-        name: seqDefs[j].name,
-        type: seqDefs[j].type,
-        orderIndex: j + 1,
-        isCurrent: i === 0 && j === 0,
-      });
+    const sequenceRows = seqDefs.map((def, j) => ({
+      academicPeriodId: period.id,
+      name: def.name,
+      type: def.type,
+      orderIndex: j + 1,
+      isCurrent: i === 0 && j === 0,
+    }));
+
+    if (tx.creerSequencesEnLot) {
+      await tx.creerSequencesEnLot(sequenceRows);
+    } else {
+      for (const row of sequenceRows) {
+        await tx.creerSequence(row);
+      }
     }
   }
 

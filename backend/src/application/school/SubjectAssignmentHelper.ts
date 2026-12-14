@@ -3,7 +3,10 @@
  * Utilisé par ActiverEtablissementUseCase (activation) et
  * la route POST /api/v2/schools/:id/sync-subjects (rattrapage).
  */
-import type { SubjectAssignmentRepository } from '@domain/ports/repositories/SubjectAssignmentRepository';
+import type {
+  SubjectAssignmentRepository,
+  SubjectCoefficientBatchEntry,
+} from '@domain/ports/repositories/SubjectAssignmentRepository';
 import { CycleResolver } from '@domain/services/CycleResolver';
 import { deriveSubjectCodeFromName } from '@domain/services/bulletin/bulletinGroupingSchemes';
 
@@ -82,6 +85,21 @@ export async function getOrCreateSubject(
  *
  * Idempotent grâce aux upserts (safe à appeler plusieurs fois pour le même niveau).
  */
+async function flushCoefficients(
+  repo: SubjectAssignmentRepository,
+  schoolId: string,
+  entries: SubjectCoefficientBatchEntry[],
+): Promise<void> {
+  if (entries.length === 0) return;
+  if (repo.upsertSubjectCoefficientsBatch) {
+    await repo.upsertSubjectCoefficientsBatch(schoolId, entries);
+    return;
+  }
+  for (const e of entries) {
+    await repo.upsertSubjectCoefficient(schoolId, e.subjectId, e.classLevel, e.serieCode, e.coefficient, e.weeklyPeriods);
+  }
+}
+
 export async function assignerMatieresPourClasse(
   repo: SubjectAssignmentRepository,
   classe: { name: string; level: string; filiere?: string | null },
@@ -117,12 +135,14 @@ export async function assignerMatieresPourClasse(
       subjectNames = Array.from(loadMap.keys());
     }
 
+    const batch: SubjectCoefficientBatchEntry[] = [];
     for (const nomMatiere of subjectNames) {
       const entry = loadMap.get(nomMatiere);
       if (!entry) continue;
       const subjectId = await getOrCreateSubject(repo, schoolId, nomMatiere, entry.coefficient, subjectByName, subjectCountRef, entry.weeklyPeriods ?? 2);
-      await repo.upsertSubjectCoefficient(schoolId, subjectId, level, null, entry.coefficient, entry.weeklyPeriods);
+      batch.push({ subjectId, classLevel: level, serieCode: null, coefficient: entry.coefficient, weeklyPeriods: entry.weeklyPeriods });
     }
+    await flushCoefficients(repo, schoolId, batch);
   }
 
   // ── Fonction de rattrapage : crée SubjectCoefficients depuis toutes les matières ──
@@ -131,10 +151,12 @@ export async function assignerMatieresPourClasse(
     const existing = await repo.findAnySubjectCoefficient(schoolId, level);
     if (!existing) {
       const allSubjects = await repo.findSubjects(schoolId);
+      const batch: SubjectCoefficientBatchEntry[] = [];
       for (const subj of allSubjects) {
         const subjectId = await getOrCreateSubject(repo, schoolId, subj.name, subj.coefficient, subjectByName, subjectCountRef);
-        await repo.upsertSubjectCoefficient(schoolId, subjectId, level, null, subj.coefficient, null);
+        batch.push({ subjectId, classLevel: level, serieCode: null, coefficient: subj.coefficient, weeklyPeriods: null });
       }
+      await flushCoefficients(repo, schoolId, batch);
     }
   }
 
@@ -163,16 +185,20 @@ export async function assignerMatieresPourClasse(
 
     if (cycleCoeffs.length > 0) {
       // Données officielles depuis CycleCoefficient (DB)
+      const batch: SubjectCoefficientBatchEntry[] = [];
       for (const cc of cycleCoeffs) {
         const subjectId = await getOrCreateSubject(repo, schoolId, cc.subjectName, cc.coefficient, subjectByName, subjectCountRef, cc.weeklyPeriods ?? 2);
-        await repo.upsertSubjectCoefficient(schoolId, subjectId, level, filiere1er, cc.coefficient, cc.weeklyPeriods);
+        batch.push({ subjectId, classLevel: level, serieCode: filiere1er, coefficient: cc.coefficient, weeklyPeriods: cc.weeklyPeriods });
       }
+      await flushCoefficients(repo, schoolId, batch);
     } else if (!isAnglophone && CYCLE1_FR_SUBJECTS[level]) {
       // Fallback : programme 1er cycle FR en dur (CycleCoefficient non encore seedé)
+      const batch: SubjectCoefficientBatchEntry[] = [];
       for (const def of CYCLE1_FR_SUBJECTS[level]!) {
         const subjectId = await getOrCreateSubject(repo, schoolId, def.name, def.coefficient, subjectByName, subjectCountRef, def.hoursPerWeek);
-        await repo.upsertSubjectCoefficient(schoolId, subjectId, level, filiere1er, def.coefficient);
+        batch.push({ subjectId, classLevel: level, serieCode: filiere1er, coefficient: def.coefficient });
       }
+      await flushCoefficients(repo, schoolId, batch);
     }
     // Si aucune donnée disponible → on ne touche rien (évite la contamination cross-niveau)
     return;
@@ -204,6 +230,7 @@ export async function assignerMatieresPourClasse(
     bacCoeffs = await repo.findBacCoefficients('A', niveauBac, templateCode);
   }
 
+  const bacBatch: SubjectCoefficientBatchEntry[] = [];
   for (const bc of bacCoeffs) {
     // Pour A4 : "LV2" → langue réelle (ex. "Arabe", "Portugais", "Latin")
     const subjectName = seriePart === 'A4' && bc.subjectName === 'LV2' && langueA4
@@ -212,7 +239,8 @@ export async function assignerMatieresPourClasse(
 
     const subjectId = await getOrCreateSubject(repo, schoolId, subjectName, bc.coefficient, subjectByName, subjectCountRef);
     const effectiveSerieCode = seriePart === 'A4' ? serieRaw : seriePart;
-    await repo.upsertSubjectCoefficient(schoolId, subjectId, level, effectiveSerieCode, bc.coefficient, null);
+    bacBatch.push({ subjectId, classLevel: level, serieCode: effectiveSerieCode, coefficient: bc.coefficient, weeklyPeriods: null });
   }
+  await flushCoefficients(repo, schoolId, bacBatch);
   // Pas de fallback ensureCoefficients() ici — évite la contamination cross-série
 }

@@ -1,7 +1,7 @@
 // ponytail: 674l → 360l via helpers, single adapter <800l ceiling, split when 2nd impl or >800l
 import type { Prisma, PrismaClient } from '@prisma/client';
 import { User } from '@domain/entities/User';
-import type { UserRepository, AuthUserData, EmployeeDetail } from '@domain/ports/repositories/UserRepository';
+import type { UserRepository, AuthUserData, EmployeeDetail, ConflitIdentifiantUtilisateur } from '@domain/ports/repositories/UserRepository';
 import type { StaffPermissionType, UserAccessMode, UserRole } from '@domain/types/enums';
 import { whereElevesParClasse } from '@application/shared/studentEnrollment';
 
@@ -93,6 +93,46 @@ export class PrismaUserRepository implements UserRepository {
   async existsByEmail(email: string, schoolId: string): Promise<boolean> {
     const count = await this.prisma.user.count({ where: { email, schoolId } });
     return count > 0;
+  }
+
+  async trouverConflitEmail(
+    email: string,
+    schoolId: string,
+    excludeUserId?: string,
+  ): Promise<ConflitIdentifiantUtilisateur | null> {
+    const clean = email.trim();
+    if (!clean) return null;
+    const found = await this.prisma.user.findFirst({
+      where: {
+        schoolId,
+        email: { equals: clean, mode: 'insensitive' },
+        deletedAt: undefined,
+        ...(excludeUserId ? { id: { not: excludeUserId } } : {}),
+      },
+      select: { id: true, deletedAt: true },
+    });
+    if (!found) return null;
+    return { userId: found.id, enCorbeille: found.deletedAt !== null };
+  }
+
+  async trouverConflitPhone(
+    phone: string,
+    schoolId: string,
+    excludeUserId?: string,
+  ): Promise<ConflitIdentifiantUtilisateur | null> {
+    const clean = phone.trim();
+    if (!clean) return null;
+    const found = await this.prisma.user.findFirst({
+      where: {
+        schoolId,
+        phone: clean,
+        deletedAt: undefined,
+        ...(excludeUserId ? { id: { not: excludeUserId } } : {}),
+      },
+      select: { id: true, deletedAt: true },
+    });
+    if (!found) return null;
+    return { userId: found.id, enCorbeille: found.deletedAt !== null };
   }
 
   async save(user: User): Promise<void> {
@@ -260,7 +300,9 @@ export class PrismaUserRepository implements UserRepository {
   }
 
   async mettreAJourAvecProfil(userId: string, data: { firstName?: string; lastName?: string; phone?: string; avatarUrl?: string; email?: string; isActive?: boolean; passwordHash?: string; subjectIds?: string[]; classeId?: string; dateOfBirth?: Date; gender?: string }): Promise<void> {
-    await this.patchUser(userId, { ...(data.firstName && { firstName: data.firstName }), ...(data.lastName && { lastName: data.lastName }), ...(data.phone !== undefined && { phone: data.phone }), ...(data.avatarUrl !== undefined && { avatarUrl: data.avatarUrl }), ...(data.email && { email: data.email }), ...(data.isActive !== undefined && { isActive: data.isActive }), ...(data.passwordHash && { passwordHash: data.passwordHash }), updatedAt: new Date() });
+    const phoneNormalise = data.phone === undefined ? undefined : (data.phone.trim() || null);
+    const emailNormalise = data.email === undefined ? undefined : (data.email.trim().toLowerCase() || undefined);
+    await this.patchUser(userId, { ...(data.firstName && { firstName: data.firstName }), ...(data.lastName && { lastName: data.lastName }), ...(phoneNormalise !== undefined && { phone: phoneNormalise }), ...(data.avatarUrl !== undefined && { avatarUrl: data.avatarUrl }), ...(emailNormalise && { email: emailNormalise }), ...(data.isActive !== undefined && { isActive: data.isActive }), ...(data.passwordHash && { passwordHash: data.passwordHash }), updatedAt: new Date() });
     if (data.subjectIds !== undefined) {
       const teacherProfile = await this.prisma.teacherProfile.findUnique({ where: { userId } });
       if (teacherProfile) {

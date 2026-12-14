@@ -16,14 +16,23 @@ export async function creerMatieresApc(
   let subjectCount = 0;
 
   if (isPrimaire || (isComplexe && hasPrimaireContent)) {
-    for (const comp of APC_COMPETENCES) {
-      for (const sc of comp.sousCompetences) {
-        const created = await tx.creerMatiere({
-          name: sc.label,
-          code: sc.code,
-          coefficient: sc.totalPoints,
-          hoursPerWeek: 0,
-        });
+    const rows = APC_COMPETENCES.flatMap((comp) =>
+      comp.sousCompetences.map((sc) => ({
+        name: sc.label,
+        code: sc.code,
+        coefficient: sc.totalPoints,
+        hoursPerWeek: 0,
+      })),
+    );
+    if (tx.creerMatieresEnLot) {
+      const created = await tx.creerMatieresEnLot(rows);
+      for (const item of created) {
+        apcSubjectIds.push(item.id);
+      }
+      subjectCount += created.length;
+    } else {
+      for (const row of rows) {
+        const created = await tx.creerMatiere(row);
         apcSubjectIds.push(created.id);
         subjectCount++;
       }
@@ -44,16 +53,35 @@ export async function creerDepartementsApc(
     const apcSubjects = await tx.findMatieres();
     const subjectByCode = new Map(apcSubjects.map((s) => [s.code, s.id]));
 
-    for (let ci = 0; ci < APC_COMPETENCES.length; ci++) {
-      const comp = APC_COMPETENCES[ci];
-      const dept = await tx.creerDepartement({
-        name: `Compétence ${comp.numero}`,
-        color: APC_DEPT_COLORS[ci] ?? '#9ca3af',
-      });
-      for (const sc of comp.sousCompetences) {
-        const subjectId = subjectByCode.get(sc.code);
-        if (subjectId) {
-          await tx.mettreAJourMatiere(subjectId, { departmentId: dept.id });
+    const deptDefs = APC_COMPETENCES.map((comp, ci) => ({
+      name: `Compétence ${comp.numero}`,
+      color: APC_DEPT_COLORS[ci] ?? '#9ca3af',
+      subjectIds: comp.sousCompetences
+        .map((sc) => subjectByCode.get(sc.code))
+        .filter((id): id is string => Boolean(id)),
+    }));
+
+    const deptIdByName = new Map<string, string>();
+    if (tx.creerDepartementsEnLot) {
+      const created = await tx.creerDepartementsEnLot(deptDefs.map((d) => ({ name: d.name, color: d.color })));
+      for (const d of created) {
+        deptIdByName.set(d.name, d.id);
+      }
+    } else {
+      for (const def of deptDefs) {
+        const dept = await tx.creerDepartement({ name: def.name, color: def.color });
+        deptIdByName.set(def.name, dept.id);
+      }
+    }
+
+    for (const def of deptDefs) {
+      const deptId = deptIdByName.get(def.name);
+      if (!deptId || def.subjectIds.length === 0) continue;
+      if (tx.associerMatieresDepartement) {
+        await tx.associerMatieresDepartement(deptId, def.subjectIds);
+      } else {
+        for (const subjectId of def.subjectIds) {
+          await tx.mettreAJourMatiere(subjectId, { departmentId: deptId });
         }
       }
     }

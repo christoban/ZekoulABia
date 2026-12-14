@@ -58,6 +58,22 @@ class PrismaSchoolActivationTx implements SchoolActivationTx {
     });
   }
 
+  async creerSequencesEnLot(rows: Array<{ academicPeriodId: string; name: string; type: string; orderIndex: number; isCurrent: boolean }>): Promise<void> {
+    if (rows.length === 0) return;
+    await this.tx.academicSequence.createMany({
+      data: rows.map((data) => ({
+        academicPeriodId: data.academicPeriodId,
+        schoolId: this.schoolId,
+        name: data.name,
+        type: data.type as SequenceType,
+        orderIndex: data.orderIndex,
+        startDate: null,
+        endDate: null,
+        isCurrent: data.isCurrent,
+      })),
+    });
+  }
+
   async findBacCombos(): Promise<{ serie: string; niveau: string }[]> {
     return this.tx.bacCoefficient.findMany({
       select: { serie: true, niveau: true },
@@ -95,6 +111,21 @@ class PrismaSchoolActivationTx implements SchoolActivationTx {
     });
   }
 
+  async creerClassesEnLot(rows: Array<{ name: string; level: string; academicYearId: string; serie: string | null; filiere: string | null; pebsMixte: boolean }>): Promise<void> {
+    if (rows.length === 0) return;
+    await this.tx.class.createMany({
+      data: rows.map((data) => ({
+        name: data.name,
+        level: data.level,
+        schoolId: this.schoolId,
+        academicYearId: data.academicYearId,
+        serie: data.serie,
+        filiere: data.filiere,
+        pebsMixte: data.pebsMixte,
+      })),
+    });
+  }
+
   async findClasses(levels?: string[]): Promise<{ id: string; name: string; level: string; serie: string | null }[]> {
     return this.tx.class.findMany({
       where: { schoolId: this.schoolId, ...(levels ? { level: { in: levels } } : {}) },
@@ -116,6 +147,23 @@ class PrismaSchoolActivationTx implements SchoolActivationTx {
       },
     });
     return { id: created.id };
+  }
+
+  async creerMatieresEnLot(rows: Array<{ name: string; code: string; coefficient: number; hoursPerWeek: number; subjectType?: string; departmentId?: string | null; isLV2?: boolean }>): Promise<Array<{ id: string; name: string; code: string | null }>> {
+    if (rows.length === 0) return [];
+    return this.tx.subject.createManyAndReturn({
+      data: rows.map((data) => ({
+        schoolId: this.schoolId,
+        name: data.name,
+        code: data.code,
+        coefficient: data.coefficient,
+        hoursPerWeek: data.hoursPerWeek,
+        subjectType: (data.subjectType ?? 'THEORETICAL') as SubjectType,
+        ...(data.departmentId !== undefined ? { departmentId: data.departmentId } : {}),
+        ...(data.isLV2 !== undefined ? { isLV2: data.isLV2 } : {}),
+      })),
+      select: { id: true, name: true, code: true },
+    });
   }
 
   async findMatieres(options?: { excludeIds?: string[]; onlyLV2?: boolean }): Promise<SubjectRecord[]> {
@@ -148,6 +196,14 @@ class PrismaSchoolActivationTx implements SchoolActivationTx {
     await this.tx.subject.update({ where: { id }, data });
   }
 
+  async associerMatieresDepartement(departmentId: string, subjectIds: string[]): Promise<void> {
+    if (subjectIds.length === 0) return;
+    await this.tx.subject.updateMany({
+      where: { id: { in: subjectIds }, schoolId: this.schoolId },
+      data: { departmentId },
+    });
+  }
+
   async supprimerMatiere(id: string): Promise<void> {
     await this.tx.subject.delete({ where: { id } });
   }
@@ -162,6 +218,21 @@ class PrismaSchoolActivationTx implements SchoolActivationTx {
   async creerCoefficient(data: { subjectId: string; classLevel: string; serieCode: string | null; coefficient: number }): Promise<void> {
     await this.tx.subjectCoefficient.create({
       data: { schoolId: this.schoolId, subjectId: data.subjectId, classLevel: data.classLevel, serieCode: data.serieCode, coefficient: data.coefficient },
+    });
+  }
+
+  async creerCoefficientsEnLot(rows: Array<{ subjectId: string; classLevel: string; serieCode: string | null; coefficient: number; weeklyPeriods?: number | null }>): Promise<void> {
+    if (rows.length === 0) return;
+    await this.tx.subjectCoefficient.createMany({
+      data: rows.map((data) => ({
+        schoolId: this.schoolId,
+        subjectId: data.subjectId,
+        classLevel: data.classLevel,
+        serieCode: data.serieCode,
+        coefficient: data.coefficient,
+        ...(data.weeklyPeriods !== undefined ? { weeklyPeriods: data.weeklyPeriods } : {}),
+      })),
+      skipDuplicates: true,
     });
   }
 
@@ -192,6 +263,14 @@ class PrismaSchoolActivationTx implements SchoolActivationTx {
   async creerDepartement(data: { name: string; color: string }): Promise<{ id: string }> {
     const created = await this.tx.department.create({ data: { schoolId: this.schoolId, name: data.name, color: data.color } });
     return { id: created.id };
+  }
+
+  async creerDepartementsEnLot(rows: Array<{ name: string; color: string }>): Promise<Array<{ id: string; name: string }>> {
+    if (rows.length === 0) return [];
+    return this.tx.department.createManyAndReturn({
+      data: rows.map((data) => ({ schoolId: this.schoolId, name: data.name, color: data.color })),
+      select: { id: true, name: true },
+    });
   }
 
   async findDepartementParNom(names: string[]): Promise<{ id: string } | null> {
@@ -336,8 +415,10 @@ export class PrismaSchoolActivationRepository implements SchoolActivationReposit
   }
 
   async activerEtablissement<T>(schoolId: string, operation: (tx: SchoolActivationTx) => Promise<T>): Promise<T> {
-    return this.prisma.$transaction(async (prismaTx) => {
-      return operation(new PrismaSchoolActivationTx(prismaTx, schoolId));
-    });
+    // Plafond étendu pour les grands établissements (LYCEE_BILINGUE, COMPLEXE_SCOLAIRE) sur DB distante (Neon)
+    return this.prisma.$transaction(
+      async (prismaTx) => operation(new PrismaSchoolActivationTx(prismaTx, schoolId)),
+      { maxWait: 15_000, timeout: 60_000 },
+    );
   }
 }

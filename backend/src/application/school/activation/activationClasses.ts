@@ -270,16 +270,22 @@ export async function genererEtSauvegarderClasses(params: ClassesCreationParams)
     }
   }
 
-  // Sauvegarder toutes les classes
-  for (const c of classesACreer) {
-    await tx.creerClasse({
-      name: c.name,
-      level: c.level,
-      academicYearId,
-      serie: c.serie ?? null,
-      filiere: c.filiere ?? null,
-      pebsMixte: c.pebsMixte ?? false,
-    });
+  // Sauvegarder toutes les classes (en un seul lot si supporté)
+  const classRows = classesACreer.map((c) => ({
+    name: c.name,
+    level: c.level,
+    academicYearId,
+    serie: c.serie ?? null,
+    filiere: c.filiere ?? null,
+    pebsMixte: c.pebsMixte ?? false,
+  }));
+
+  if (tx.creerClassesEnLot) {
+    await tx.creerClassesEnLot(classRows);
+  } else {
+    for (const row of classRows) {
+      await tx.creerClasse(row);
+    }
   }
 
   return { classesACreer, enSixthClassNames, classCount: classesACreer.length };

@@ -67,12 +67,55 @@ export class ModifierUtilisateurUseCase {
       throw new Error('Accès refusé : utilisateur hors de votre établissement');
     }
 
+    const emailNormalise = estAdmin && commande.email !== undefined
+      ? (commande.email.trim().toLowerCase() || undefined)
+      : undefined;
+    const phoneNormalise = commande.phone !== undefined
+      ? commande.phone.trim()
+      : undefined;
+
+    if (emailNormalise) {
+      const conflitEmail = this.userRepository.trouverConflitEmail
+        ? await this.userRepository.trouverConflitEmail(emailNormalise, commande.schoolId, commande.cibleUserId)
+        : await this.userRepository.findByEmail(emailNormalise, commande.schoolId).then((u) =>
+            u && u.id !== commande.cibleUserId ? { userId: u.id, enCorbeille: false } : null,
+          );
+      if (conflitEmail) {
+        if (conflitEmail.enCorbeille) {
+          throw new Error(
+            `Un utilisateur avec l'email "${emailNormalise}" existe déjà dans la corbeille de cet établissement. Restaurez-le ou purgez-le depuis la Corbeille.`,
+          );
+        }
+        throw new Error(
+          `Un utilisateur avec l'email "${emailNormalise}" existe déjà dans cet établissement`,
+        );
+      }
+    }
+
+    if (phoneNormalise) {
+      const conflitPhone = this.userRepository.trouverConflitPhone
+        ? await this.userRepository.trouverConflitPhone(phoneNormalise, commande.schoolId, commande.cibleUserId)
+        : await this.userRepository.findByPhone(phoneNormalise, commande.schoolId).then((u) =>
+            u && u.id !== commande.cibleUserId ? { userId: u.id, enCorbeille: false } : null,
+          );
+      if (conflitPhone) {
+        if (conflitPhone.enCorbeille) {
+          throw new Error(
+            `Un utilisateur avec le numéro "${phoneNormalise}" existe déjà dans la corbeille de cet établissement. Restaurez-le ou purgez-le depuis la Corbeille.`,
+          );
+        }
+        throw new Error(
+          `Un utilisateur avec le numéro "${phoneNormalise}" existe déjà dans cet établissement`,
+        );
+      }
+    }
+
     await this.userRepository.mettreAJourAvecProfil(commande.cibleUserId, {
       firstName: commande.firstName,
       lastName: commande.lastName,
-      phone: commande.phone,
+      phone: phoneNormalise,
       avatarUrl: commande.avatarUrl,
-      email: estAdmin ? commande.email : undefined,
+      email: emailNormalise,
       isActive: estAdmin ? commande.isActive : undefined,
       passwordHash: estAdmin ? commande.passwordHash : undefined,
       subjectIds: commande.subjectIds,

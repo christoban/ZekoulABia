@@ -104,10 +104,45 @@ export function issueFinalSession(
   };
 }
 
+function extraireMessageConflitPrisma(error: unknown): string | null {
+  if (typeof error !== 'object' || error === null || !('code' in error)) return null;
+  const code = (error as { code?: unknown }).code;
+  if (code !== 'P2002') return null;
+
+  const meta = 'meta' in error ? (error as { meta?: unknown }).meta : undefined;
+  const rawTarget =
+    typeof meta === 'object' && meta !== null && 'target' in meta
+      ? (meta as { target?: unknown }).target
+      : undefined;
+  const targets: string[] = Array.isArray(rawTarget)
+    ? rawTarget.filter((t): t is string => typeof t === 'string')
+    : typeof rawTarget === 'string'
+      ? [rawTarget]
+      : [];
+
+  if (targets.some((t) => t.toLowerCase().includes('email'))) {
+    return 'Un utilisateur avec cet email existe déjà dans cet établissement (vérifiez également la Corbeille).';
+  }
+  if (targets.some((t) => t.toLowerCase().includes('phone'))) {
+    return 'Un utilisateur avec ce numéro de téléphone existe déjà dans cet établissement (vérifiez également la Corbeille).';
+  }
+  return 'Un utilisateur avec ces informations existe déjà dans cet établissement.';
+}
+
 export function gererErreurUser(error: unknown, res: Response, next: NextFunction): void {
+  const conflitPrisma = extraireMessageConflitPrisma(error);
+  if (conflitPrisma) {
+    res.status(409).json({ success: false, message: conflitPrisma });
+    return;
+  }
+
   if (error instanceof Error) {
     if (error.message.includes('existe déjà')) {
       res.status(409).json({ success: false, message: error.message });
+      return;
+    }
+    if (error.message.includes('obligatoire')) {
+      res.status(400).json({ success: false, message: error.message });
       return;
     }
     if (error.message.includes('incorrect') || error.message.includes('expirée')) {
