@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FileText } from 'lucide-react'
+import { useT } from '@/lib/i18n'
 import type { SchoolRow, Toast } from '../_types'
 import {
   createAtelierSpecVersion,
@@ -35,6 +36,7 @@ interface Props {
 type AtelierTab = 'identity' | 'spec' | 'design' | 'columns' | 'assignments'
 
 export default function SectionBulletinAtelier({ schools, initialSchoolId, onToast }: Props) {
+  const t = useT('master')
   const [schoolId, setSchoolId] = useState(initialSchoolId || schools[0]?.id || '')
   const [state, setState] = useState<AtelierStateDto | null>(null)
   const [loading, setLoading] = useState(false)
@@ -246,10 +248,10 @@ export default function SectionBulletinAtelier({ schools, initialSchoolId, onToa
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
         <div>
           <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 8 }}>
-            <FileText size={18} /> Atelier Bulletins Officiels (Master)
+            <FileText size={18} /> {t('atelier.title')}
           </h2>
           <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--text3)' }}>
-            Usine IA + Studio déclaratif v2 — importez une photo ou un PDF de bulletin, comparez côte-à-côte et ajustez en direct.
+            {t('atelier.subtitle')}
           </p>
         </div>
 
@@ -260,7 +262,7 @@ export default function SectionBulletinAtelier({ schools, initialSchoolId, onToa
         </select>
       </div>
 
-      {loading && <div style={{ fontSize: 13, color: 'var(--text3)', padding: 20 }}>Chargement de l’atelier…</div>}
+      {loading && <div style={{ fontSize: 13, color: 'var(--text3)', padding: 20 }}>{t('atelier.loading')}</div>}
 
       {!loading && state && (
         <div className="grid grid-cols-1 lg:grid-cols-12" style={{ gap: 14, flex: 1, minHeight: 0, alignItems: 'start' }}>
@@ -281,11 +283,11 @@ export default function SectionBulletinAtelier({ schools, initialSchoolId, onToa
 
             <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
               {([
-                { id: 'identity', label: 'Identité' },
-                { id: 'spec', label: 'Modèle' },
-                { id: 'design', label: 'Design' },
-                { id: 'columns', label: 'Colonnes & Pied' },
-                { id: 'assignments', label: 'Affectations' },
+                { id: 'identity', label: t('atelier.tab_identity') },
+                { id: 'spec', label: t('atelier.tab_spec') },
+                { id: 'design', label: t('atelier.tab_design') },
+                { id: 'columns', label: t('atelier.tab_columns') },
+                { id: 'assignments', label: t('atelier.tab_assignments') },
               ] as const).map((tItem) => (
                 <button
                   key={tItem.id}

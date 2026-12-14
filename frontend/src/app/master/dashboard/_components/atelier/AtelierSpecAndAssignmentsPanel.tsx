@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Layers, Plus, Trash2, CheckCircle2, FileCode2 } from 'lucide-react'
+import { Layers, Plus, Trash2, CheckCircle2, FileCode2, Copy, Globe } from 'lucide-react'
 import type {
   AtelierAssignmentDto,
   AtelierCatalogSpecDto,
@@ -67,6 +67,7 @@ interface Props {
 export default function AtelierSpecAndAssignmentsPanel(props: Props) {
   const [versionName, setVersionName] = useState('')
   const [saveAsGlobal, setSaveAsGlobal] = useState(false)
+  const [catalogFilter, setCatalogFilter] = useState<'all' | 'master' | 'school'>('all')
   const [periodKind, setPeriodKind] = useState<'SEQUENCE' | 'TRIMESTER' | 'ANNUAL' | 'MONTHLY'>('TRIMESTER')
   const [assignLevel, setAssignLevel] = useState('')
   const [assignClassId, setAssignClassId] = useState('')
@@ -75,6 +76,12 @@ export default function AtelierSpecAndAssignmentsPanel(props: Props) {
   const selectedSpec = props.catalogSpecs.find(
     (s) => s.id === props.selectedSpecId && s.version === props.selectedSpecVersion,
   )
+
+  const filteredCatalogSpecs = props.catalogSpecs.filter((s) => {
+    if (catalogFilter === 'master') return !s.schoolId
+    if (catalogFilter === 'school') return Boolean(s.schoolId)
+    return true
+  })
 
   const handleVersionSubmit = async (publish: boolean) => {
     await props.onCreateSpecVersion(publish, versionName.trim(), saveAsGlobal ? 'global' : 'school')
@@ -85,7 +92,35 @@ export default function AtelierSpecAndAssignmentsPanel(props: Props) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={cardStyle}>
-          <div style={sectionTitle}><FileCode2 size={13} /> Modèle de départ (Familles A–F)</div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            <div style={sectionTitle}><FileCode2 size={13} /> Modèle de départ (Familles A–F &amp; Bibliothèque)</div>
+            <div style={{ display: 'inline-flex', gap: 4 }}>
+              {([
+                ['all', 'Tous'],
+                ['master', 'Master'],
+                ['school', 'École'],
+              ] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setCatalogFilter(key)}
+                  style={{
+                    padding: '2px 7px',
+                    borderRadius: 6,
+                    fontSize: 10.5,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    fontFamily: 'inherit',
+                    border: '1px solid var(--border2)',
+                    background: catalogFilter === key ? 'var(--primary)' : 'var(--bg)',
+                    color: catalogFilter === key ? '#fff' : 'var(--text2)',
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
           <select
             value={`${props.selectedSpecId}::${props.selectedSpecVersion}`}
             onChange={(e) => {
@@ -94,7 +129,7 @@ export default function AtelierSpecAndAssignmentsPanel(props: Props) {
             }}
             style={inputStyle}
           >
-            {props.catalogSpecs.map((s) => {
+            {(filteredCatalogSpecs.length > 0 ? filteredCatalogSpecs : props.catalogSpecs).map((s) => {
               const scopeTag = s.schoolId ? 'École' : 'Master'
               const statusTag =
                 s.status === 'DRAFT'
@@ -109,6 +144,30 @@ export default function AtelierSpecAndAssignmentsPanel(props: Props) {
               )
             })}
           </select>
+
+          {props.canEdit && selectedSpec && (
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {!selectedSpec.schoolId ? (
+                <button
+                  type="button"
+                  disabled={props.busy}
+                  onClick={() => void props.onCreateSpecVersion(false, `${selectedSpec.name} (Clone école)`, 'school')}
+                  style={{ ...secBtnStyle, flex: 1, fontSize: 11.5, padding: '5px 9px' }}
+                >
+                  <Copy size={12} /> Cloner pour cette école
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={props.busy}
+                  onClick={() => void props.onCreateSpecVersion(true, selectedSpec.name, 'global')}
+                  style={{ ...secBtnStyle, flex: 1, fontSize: 11.5, padding: '5px 9px' }}
+                >
+                  <Globe size={12} /> Promouvoir en Bibliothèque Master
+                </button>
+              )}
+            </div>
+          )}
           {selectedSpec?.validationNotice && (
             <div style={{ fontSize: 11, color: '#b45309', background: '#fef3c7', padding: '5px 8px', borderRadius: 6, fontWeight: 700 }}>
               {selectedSpec.validationNotice}

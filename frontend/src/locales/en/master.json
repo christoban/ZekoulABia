@@ -195,5 +195,28 @@
     "edit": "Edit",
     "suspend": "Suspend",
     "open_atelier": "Report Card Studio"
+  },
+  "atelier": {
+    "title": "Official Report Card Studio (Master)",
+    "subtitle": "AI Factory + Declarative Studio v2 — upload a report card photo or PDF, compare side-by-side and fine-tune live.",
+    "loading": "Loading studio…",
+    "tab_identity": "Identity",
+    "tab_spec": "Template",
+    "tab_design": "Design",
+    "tab_columns": "Columns & Footer",
+    "tab_assignments": "Assignments",
+    "ai_panel_title": "AI Factory — School Report Card Photo or PDF",
+    "ai_upload": "Upload Photo or PDF",
+    "ai_analyze": "Analyze & Reproduce with AI",
+    "ai_apply": "Apply AI proposal to draft (live preview)",
+    "ai_purge": "Purge",
+    "compare_pdf": "ZekoulABia PDF",
+    "compare_side": "Side-by-side",
+    "compare_curtain": "Before/After Curtain",
+    "library_clone": "Clone for this school",
+    "library_promote": "Promote to Master Library",
+    "status_up_to_date": "Up to date",
+    "status_updating": "Refreshing…",
+    "status_syncing": "Syncing…"
   }
 }

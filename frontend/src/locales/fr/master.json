@@ -195,5 +195,28 @@
     "edit": "Modifier",
     "suspend": "Suspendre",
     "open_atelier": "Atelier Bulletins"
+  },
+  "atelier": {
+    "title": "Atelier Bulletins Officiels (Master)",
+    "subtitle": "Usine IA + Studio déclaratif v2 — importez une photo ou un PDF de bulletin, comparez côte-à-côte et ajustez en direct.",
+    "loading": "Chargement de l'atelier…",
+    "tab_identity": "Identité",
+    "tab_spec": "Modèle",
+    "tab_design": "Design",
+    "tab_columns": "Colonnes & Pied",
+    "tab_assignments": "Affectations",
+    "ai_panel_title": "Usine IA — Photo ou PDF du bulletin d'école",
+    "ai_upload": "Charger Photo ou PDF",
+    "ai_analyze": "Analyser & Reproduire avec l'IA",
+    "ai_apply": "Appliquer la proposition IA au brouillon (aperçu en direct)",
+    "ai_purge": "Purger",
+    "compare_pdf": "PDF ZekoulABia",
+    "compare_side": "Côte-à-côte",
+    "compare_curtain": "Rideau avant/après",
+    "library_clone": "Cloner pour cette école",
+    "library_promote": "Promouvoir en Bibliothèque Master",
+    "status_up_to_date": "À jour",
+    "status_updating": "Actualisation…",
+    "status_syncing": "Synchronisation…"
   }
 }

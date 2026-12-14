@@ -1,12 +1,12 @@
 'use client'
 import { useState, useEffect } from 'react'
-import { PartyPopper, Search, AlertTriangle, CheckCircle2, Loader2, FileText, BarChart3, Package, Upload, Eye, Copy } from 'lucide-react'
+import { PartyPopper, Search, AlertTriangle, CheckCircle2, Loader2, FileText, BarChart3, Package, Upload } from 'lucide-react'
 import { useT } from '@/lib/i18n'
 import { fetchApi } from '@/lib/fetchApi'
 import { getCachedData, putCachedData } from '@/lib/offline/db'
 import AnimatedBackground from '@/components/AnimatedBackground'
 import ExamensOfficielsPanel from '@/features/examens/ExamensOfficielsPanel'
-import BulletinAiCommentBtn from './BulletinAiCommentBtn'
+import BulletinGeneratedList from './bulletins/BulletinGeneratedList'
 import { SchoolOfficialTemplateBanner, ReprintDuplicateModal, downloadClassMergedPdf, downloadClassZipArchive, type ReprintTarget } from './bulletins/BulletinSchoolPreviewAndReprintModal'
 
 import type { AdminSection } from '../_types'
@@ -131,7 +131,7 @@ export default function SectionBulletins({ onToast, onNav }: Props) {
     try {
       const [checkRes, rcRes] = await Promise.all([
         fetchApi(`/api/v2/report-cards/check/${classId}`, { credentials: 'include' }),
-        fetchApi(`/api/v2/report-cards?classId=${classId}&limit=100`, { credentials: 'include' }),
+        fetchApi(`/api/v2/report-cards?classId=${classId}&limit=200`, { credentials: 'include' }),
       ])
       if (checkRes.ok) {
         const cd = await checkRes.json()
@@ -360,88 +360,12 @@ export default function SectionBulletins({ onToast, onNav }: Props) {
               )}
             </div>
 
-            {reportCards.length === 0 ? (
-              <div className="text-[12px] md:text-[13px] px-[14px] py-[24px] md:px-[16px] md:py-[28px]" style={{ textAlign: 'center', color: 'var(--text3)' }}>
-                Aucun bulletin généré pour cette classe
-              </div>
-            ) : (
-              <>
-              {/* ── Cartes empilées — mobile ── */}
-              <div className="md:hidden flex flex-col" style={{ gap: 7 }}>
-                {reportCards.slice(0, 15).map((b) => (
-                  <div key={b.id} className="rounded-[10px] shadow-[0_1px_2px_rgba(20,20,15,0.05),0_1px_6px_rgba(20,20,15,0.06)]" style={{ background: 'var(--surface)', padding: 9, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                    <div>
-                      <div style={{ fontWeight: 700, color: 'var(--text)', fontSize: 13 }}>
-                        {b.student ? `${b.student.firstName} ${b.student.lastName}` : 'Élève'}
-                      </div>
-                      <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 1.5 }}>
-                        {b.generalAverage != null ? `${b.generalAverage.toFixed(2)}/20` : '—'} · {b.rank != null ? `${b.rank}e` : '—'}
-                      </div>
-                    </div>
-                    <div style={{ display: 'flex', gap: 5, flexShrink: 0 }}>
-                      <button className="text-[10.5px] px-[9px] py-[4.5px] rounded-[6px] border-0" style={{ background: 'var(--bg2)', color: 'var(--text2)', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                        onClick={() => window.open(`/api/v2/report-cards/${b.id}/pdf`, '_blank')}>
-                        <Eye size={12} /> PDF
-                      </button>
-                      <button className="text-[10.5px] px-[9px] py-[4.5px] rounded-[6px] border-0" style={{ background: 'var(--amber-light)', color: 'var(--amber)', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                        onClick={() => setReprintTarget({ id: b.id, studentName: b.student ? `${b.student.firstName} ${b.student.lastName}` : 'Élève' })}>
-                        <Copy size={12} /> Duplicata
-                      </button>
-                    </div>
-                  </div>
-                ))}
-                {reportCards.length > 15 && (
-                  <div style={{ textAlign: 'center', color: 'var(--text3)', fontStyle: 'italic', fontSize: 11.5, padding: '4px 0' }}>
-                    + {reportCards.length - 15} autres bulletins
-                  </div>
-                )}
-              </div>
-
-              {/* ── Tableau — desktop ── */}
-              <div className="hidden md:block" style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 440 }}>
-                  <thead>
-                    <tr>{['Élève', 'Moy. gén.', 'Rang', 'PDF'].map(h => (
-                      <th key={h} style={thSt}>{h}</th>
-                    ))}</tr>
-                  </thead>
-                  <tbody>
-                    {reportCards.slice(0, 15).map((b) => (
-                      <tr key={b.id}
-                        onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = 'var(--bg)'}
-                        onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = 'var(--surface)'}>
-                        <td style={tdSt}>
-                          <strong style={{ color: 'var(--text)' }}>
-                            {b.student ? `${b.student.firstName} ${b.student.lastName}` : 'Élève'}
-                          </strong>
-                        </td>
-                        <td style={tdSt}>
-                          <strong style={{ color: (b.generalAverage ?? 0) < 10 ? 'var(--red)' : 'var(--green)', fontSize: 14.5 }}>
-                            {b.generalAverage != null ? b.generalAverage.toFixed(2) : '—'}
-                          </strong>
-                        </td>
-                        <td style={tdSt}>{b.rank != null ? `${b.rank}e` : '—'}</td>
-                        <td style={tdSt}>
-                          <div style={{ display: 'inline-flex', gap: 6, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-                            <button style={{ ...btnSec, display: 'inline-flex', alignItems: 'center', gap: 5 }} onClick={() => window.open(`/api/v2/report-cards/${b.id}/pdf`, '_blank')}><Eye size={13} /> PDF</button>
-                            <button style={{ ...btnSec, display: 'inline-flex', alignItems: 'center', gap: 5 }} onClick={() => setReprintTarget({ id: b.id, studentName: b.student ? `${b.student.firstName} ${b.student.lastName}` : 'Élève' })}><Copy size={13} /> Duplicata</button>
-                            <BulletinAiCommentBtn studentName={b.student ? `${b.student.firstName} ${b.student.lastName}` : 'Élève'} average={b.generalAverage ?? null} className={className} onToast={onToast} />
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                    {reportCards.length > 15 && (
-                      <tr>
-                        <td colSpan={4} style={{ ...tdSt, textAlign: 'center', color: 'var(--text3)', fontStyle: 'italic' }}>
-                          + {reportCards.length - 15} autres bulletins
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-              </>
-            )}
+            <BulletinGeneratedList
+              reportCards={reportCards}
+              className={className}
+              onReprint={setReprintTarget}
+              onToast={onToast}
+            />
           </div>
         </div>
       )}

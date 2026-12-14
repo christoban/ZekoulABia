@@ -1,9 +1,12 @@
 'use client'
 import { useState, useEffect, useCallback } from 'react'
-import { CheckCircle2, Upload, AlertTriangle, Loader2, FileText } from 'lucide-react'
+import { CheckCircle2, Upload, AlertTriangle, Loader2, Eye } from 'lucide-react'
 import { fetchApi } from '@/lib/fetchApi'
 import { getCachedData, putCachedData } from '@/lib/offline/db'
 import { useT } from '@/lib/i18n'
+import BulletinSessionPreviewModal, {
+  type BulletinSessionPreviewTarget,
+} from '@/features/bulletins/BulletinSessionPreviewModal'
 
 interface Props {
   onToast: (msg: string, type?: 'success' | 'error' | 'info') => void
@@ -32,6 +35,7 @@ export default function SectionBulletinValidation({ onToast }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [actionLoading, setActionLoading] = useState<Set<string>>(new Set())
   const [activeTab, setActiveTab] = useState<'SUBMITTED' | 'VALIDATED'>('SUBMITTED')
+  const [previewTarget, setPreviewTarget] = useState<BulletinSessionPreviewTarget | null>(null)
 
   const fetchSessions = useCallback(async () => {
     // 1. Charger depuis le cache Dexie en premier
@@ -169,7 +173,21 @@ export default function SectionBulletinValidation({ onToast }: Props) {
                     Soumis par {s.submittedBy.firstName} {s.submittedBy.lastName}
                   </div>
                 )}
-                <div className="pt-1">
+                <div className="pt-1 flex flex-col gap-1.5">
+                  <button
+                    type="button"
+                    style={{ width: '100%', minHeight: 34, borderRadius: 7, fontSize: 12, fontWeight: 700, background: 'var(--bg)', color: 'var(--text2)', border: '1px solid var(--border2)', cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+                    onClick={() =>
+                      setPreviewTarget({
+                        classId: s.class.id,
+                        className: s.class.name,
+                        academicPeriodId: s.academicPeriod.id,
+                        periodName: s.academicPeriod.name,
+                      })
+                    }
+                  >
+                    <Eye size={13} /> Aperçu PDF
+                  </button>
                   {s.status === 'SUBMITTED' && (
                     <button
                       style={{ width: '100%', minHeight: 38, borderRadius: 7, fontSize: 12.5, fontWeight: 700, background: 'var(--green-light)', color: 'var(--green)', border: '1px solid rgba(5, 150, 105,0.25)', cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
@@ -194,6 +212,12 @@ export default function SectionBulletinValidation({ onToast }: Props) {
           })}
         </div>
       )}
+
+      <BulletinSessionPreviewModal
+        target={previewTarget}
+        onClose={() => setPreviewTarget(null)}
+        onToast={onToast}
+      />
     </div>
   )
 }
