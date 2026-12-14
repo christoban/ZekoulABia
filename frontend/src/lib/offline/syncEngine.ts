@@ -218,7 +218,11 @@ export function createSyncEngine(customDeps?: Partial<SyncEngineDeps>) {
             retryBackoff.delete(actionId)
 
             if (action.type === 'MESSAGE_SEND') {
-              const payload = action.payload as { clientMessageId?: string; conversationId?: string } | null
+              const payload = action.payload as {
+                clientMessageId?: string
+                conversationId?: string
+                destinataireId?: string
+              } | null
               const clientMessageId = payload?.clientMessageId
               if (clientMessageId) {
                 await deps.updateMessageStatus(clientMessageId, 'SENT')
@@ -227,11 +231,17 @@ export function createSyncEngine(customDeps?: Partial<SyncEngineDeps>) {
                   status: 'SENT',
                 })
               }
-              // Si une nouvelle conversation privée a été créée hors-ligne, notifier la liste pour rafraîchissement
+              // Notifier la liste pour rafraîchissement et réconciliation éventuelle d'une conversation virtuelle `direct-*`
               const body = (await res.json().catch(() => null)) as { data?: { conversationId?: string } } | null
-              if (body?.data?.conversationId || payload?.conversationId?.startsWith('direct-')) {
+              const virtualConversationId =
+                payload?.conversationId?.startsWith('direct-')
+                  ? payload.conversationId
+                  : payload?.destinataireId
+                    ? `direct-${payload.destinataireId}`
+                    : undefined
+              if (body?.data?.conversationId || virtualConversationId) {
                 deps.dispatchEvent?.('zekoulabia:conversations-synced', {
-                  virtualConversationId: payload?.conversationId,
+                  virtualConversationId,
                   realConversationId: body?.data?.conversationId,
                 })
               }

@@ -152,19 +152,25 @@ export default function NouveauMessagePrive({ onCreated, onCancel, conversations
     const convId = existante ? existante.id : `direct-${destinataire.id}`
     const trimmed = contenu.trim()
     const nowIso = new Date().toISOString()
-    const optimisticConv: ConversationSummary | undefined = existante ? undefined : {
-      id: convId,
-      type: 'PRIVATE',
-      name: null,
-      classId: null,
-      announcementsOnly: false,
-      participants: [
-        ...(myId ? [{ id: myId, firstName: '', lastName: '', role: currentUser?.role ?? 'USER', staffTitle: null }] : []),
-        { id: destinataire.id, firstName: destinataire.firstName, lastName: destinataire.lastName, role: destinataire.role, staffTitle: destinataire.staffTitle ?? null },
-      ],
-      lastMessage: { id: clientMessageId, content: trimmed, createdAt: nowIso, senderId: myId },
-      unreadCount: 0,
-    }
+    const optimisticConv: ConversationSummary = existante
+      ? {
+          ...existante,
+          lastMessage: { id: clientMessageId, content: trimmed, createdAt: nowIso, senderId: myId },
+          unreadCount: 0,
+        }
+      : {
+          id: convId,
+          type: 'PRIVATE',
+          name: null,
+          classId: null,
+          announcementsOnly: false,
+          participants: [
+            ...(myId ? [{ id: myId, firstName: '', lastName: '', role: currentUser?.role ?? 'USER', staffTitle: null }] : []),
+            { id: destinataire.id, firstName: destinataire.firstName, lastName: destinataire.lastName, role: destinataire.role, staffTitle: destinataire.staffTitle ?? null },
+          ],
+          lastMessage: { id: clientMessageId, content: trimmed, createdAt: nowIso, senderId: myId },
+          unreadCount: 0,
+        }
     const reqPayload = existante
       ? { clientMessageId, content: trimmed, conversationId: existante.id }
       : { clientMessageId, content: trimmed, destinataireId: destinataire.id }
@@ -193,7 +199,8 @@ export default function NouveauMessagePrive({ onCreated, onCancel, conversations
       }).finally(() => clearTimeout(tId))
       const payload = await response.json()
       if (response.ok && payload.success && payload.data?.conversationId) {
-        onCreated(payload.data.conversationId)
+        const realId = String(payload.data.conversationId)
+        onCreated(realId, { ...optimisticConv, id: realId })
         return
       }
       await enqueueFallback()

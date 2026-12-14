@@ -258,6 +258,38 @@ export async function listerElevesClasseOp(prisma: PrismaClient, classId: string
   return students.map((s) => s.userId);
 }
 
+export async function listerDestinatairesNiveauOp(
+  prisma: PrismaClient,
+  schoolId: string,
+  level: string,
+): Promise<string[]> {
+  const classes = await prisma.class.findMany({
+    where: { schoolId, OR: [{ level }, { name: { startsWith: level } }] },
+    select: { id: true, professorPrincipalId: true },
+  });
+  const classIds = classes.map((c) => c.id);
+  if (classIds.length === 0) return [];
+
+  const [assignments, parentsLinks] = await Promise.all([
+    prisma.teachingAssignment.findMany({
+      where: { classId: { in: classIds } },
+      select: { teacherId: true },
+    }),
+    prisma.parentStudent.findMany({
+      where: { studentProfile: whereProfilesParClasses(classIds) },
+      select: { parentProfile: { select: { userId: true } } },
+    }),
+  ]);
+
+  const ids = new Set<string>();
+  for (const a of assignments) ids.add(a.teacherId);
+  for (const c of classes) {
+    if (c.professorPrincipalId) ids.add(c.professorPrincipalId);
+  }
+  for (const p of parentsLinks) ids.add(p.parentProfile.userId);
+  return Array.from(ids);
+}
+
 export async function listerParentsClasseOp(prisma: PrismaClient, classId: string): Promise<string[]> {
   const parentsLinks = await prisma.parentStudent.findMany({
     where: { studentProfile: whereProfilesParClasse(classId) },

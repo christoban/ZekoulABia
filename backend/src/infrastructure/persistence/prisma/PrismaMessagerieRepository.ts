@@ -15,6 +15,7 @@ import {
   estEnseignantDuNiveauOp,
   estParentDUnEleveDeLaClasseOp,
   estParentDUnEleveDuNiveauOp,
+  listerDestinatairesNiveauOp,
   listerElevesClasseOp,
   listerParentsClasseOp,
   listerParticipantsConversationOp,
@@ -226,6 +227,10 @@ export class PrismaMessagerieRepository implements MessagerieRepository {
 
   async listerParentsClasse(classId: string): Promise<string[]> {
     return listerParentsClasseOp(this.prisma, classId);
+  }
+
+  async listerDestinatairesNiveau(schoolId: string, level: string): Promise<string[]> {
+    return listerDestinatairesNiveauOp(this.prisma, schoolId, level);
   }
 
   async estEnseignantDeLaClasse(userId: string, classId: string): Promise<boolean> {

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { GraduationCap, Users, User, Plus, Search, MessageCircle, Lock } from 'lucide-react'
 import { useT } from '@/lib/i18n'
 import type { ConversationSummary, CurrentUser } from './types'
+import { calculerEcartJoursCalendaire } from './filConversationHelpers'
 
 interface Props {
   conversations: ConversationSummary[]
@@ -86,12 +87,10 @@ function getRoleBadgeStyle(role?: string): { bg: string; color: string } {
 function formatHeure(dateStr: string): string {
   try {
     const d = new Date(dateStr)
-    const now = new Date()
-    const diff = now.getTime() - d.getTime()
-    const jours = Math.floor(diff / (1000 * 3600 * 24))
+    const jours = calculerEcartJoursCalendaire(d, new Date())
     if (jours === 0) return d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
     if (jours === 1) return 'Hier'
-    if (jours < 7) return d.toLocaleDateString('fr-FR', { weekday: 'short' })
+    if (jours > 1 && jours < 7) return d.toLocaleDateString('fr-FR', { weekday: 'short' })
     return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })
   } catch { return '' }
 }

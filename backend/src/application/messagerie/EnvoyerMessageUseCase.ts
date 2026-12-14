@@ -107,7 +107,7 @@ export class EnvoyerMessageUseCase {
 
   /** Notifie (socket temps réel + push + cloche) les autres participants d'une conversation qu'un message est arrivé. */
   private async notifierParticipants(
-    conversation: { id: string; type: string; classId: string | null },
+    conversation: { id: string; type: string; classId: string | null; level?: string | null },
     expediteurId: string,
     schoolId: string,
     contenu: string,
@@ -136,7 +136,17 @@ export class EnvoyerMessageUseCase {
         ...parentsLinks,
       ].filter((id) => id !== expediteurId);
       destinataireIds = Array.from(new Set(destinataireIds));
+    } else if (
+      conversation.type === 'PARENT_CHANNEL' &&
+      conversation.level &&
+      this.messagerieRepository.listerDestinatairesNiveau
+    ) {
+      const membresNiveau = await this.messagerieRepository.listerDestinatairesNiveau(schoolId, conversation.level);
+      destinataireIds = Array.from(new Set(membresNiveau.filter((id) => id !== expediteurId)));
     }
+
+    // Émettre aussi vers la room personnelle de l'expéditeur pour synchroniser sa liste d'aperçus
+    this.realtimeSocket.emitter(`user:${expediteurId}`, 'message:new', message);
 
     // Émettre en direct vers la room personnelle de chaque destinataire connecté
     // (met à jour instantanément la liste des conversations et le badge sidebar)

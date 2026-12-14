@@ -9,11 +9,25 @@ import { getNotificationSocket } from '@/lib/notificationSocket'
 import ListeConversations from './ListeConversations'
 import FilConversation from './FilConversation'
 import NouveauMessagePrive from './NouveauMessagePrive'
-import type { ConversationSummary, CurrentUser } from './types'
+import {
+  appliquerMessageDansListeConversations,
+  creerResumeConversationPrivee,
+  fusionnerConversationsAvecOptimistes,
+} from './filConversationHelpers'
+import type { ConversationSummary, CurrentUser, DisplayMessage } from './types'
 
-// Cache en mémoire persistant au sein de la session de navigation (évite les rechargements lors des changements d'onglet)
+// Cache en mémoire isolé par utilisateur connecté (évite les fuites entre comptes dans le même onglet)
+let cachedConversationsUserId: string | null = null
 let cachedConversationsStore: ConversationSummary[] | null = null
 let lastSelectedConversationId: string | null = null
+
+function assurerStorePourUtilisateur(userId: string | null | undefined): void {
+  if (userId && cachedConversationsUserId !== userId) {
+    cachedConversationsUserId = userId
+    cachedConversationsStore = null
+    lastSelectedConversationId = null
+  }
+}
 
 /**
  * Composant autonome, sans props requises — lit sa propre session depuis localStorage, comme
@@ -30,6 +44,7 @@ export default function Messagerie() {
         if (raw) {
           const parsed = JSON.parse(raw) as { userId?: string; id?: string; role: string }
           const uid = parsed.userId || parsed.id || ''
+          assurerStorePourUtilisateur(uid)
           return { id: uid, role: parsed.role }
         }
       }
@@ -76,10 +91,7 @@ export default function Messagerie() {
     try {
       // 1. Lire d'abord IndexedDB en fallback ultra-rapide si la mémoire est vide
       if (!cachedConversationsStore || cachedConversationsStore.length === 0) {
-        let cache = await getCachedData<ConversationSummary[]>(cleCache)
-        if (!cache?.data && cleCache !== 'messagerie:conversations') {
-          cache = await getCachedData<ConversationSummary[]>('messagerie:conversations')
-        }
+        const cache = await getCachedData<ConversationSummary[]>(cleCache)
         if (cache?.data && Array.isArray(cache.data)) {
           cachedConversationsStore = cache.data
           setConversations(cache.data)
@@ -92,21 +104,21 @@ export default function Messagerie() {
         return
       }
 
-      // 2. Fetch réseau en arrière-plan (Stale-While-Revalidate)
+      // 2. Fetch réseau en arrière-plan (Stale-While-Revalidate + conservation des conversations virtuelles / lastMessage optimistes)
       const res = await fetchApi('/api/v2/messagerie/conversations')
       const payload = await res.json()
       if (payload.success && Array.isArray(payload.data)) {
-        cachedConversationsStore = payload.data
-        setConversations(payload.data)
-        await putCachedData(cleCache, payload.data).catch(() => {})
-        await putCachedData('messagerie:conversations', payload.data).catch(() => {})
+        const fusionnees = fusionnerConversationsAvecOptimistes(
+          payload.data as ConversationSummary[],
+          cachedConversationsStore ?? [],
+        )
+        cachedConversationsStore = fusionnees
+        setConversations(fusionnees)
+        await putCachedData(cleCache, fusionnees).catch(() => {})
       }
     } catch {
       // Hors-ligne ou serveur injoignable : on s'assure d'avoir au moins le cache IndexedDB
-      let cache = await getCachedData<ConversationSummary[]>(cleCache).catch(() => null)
-      if (!cache?.data) {
-        cache = await getCachedData<ConversationSummary[]>('messagerie:conversations').catch(() => null)
-      }
+      const cache = await getCachedData<ConversationSummary[]>(cleCache).catch(() => null)
       if (cache?.data && Array.isArray(cache.data)) {
         cachedConversationsStore = cache.data
         setConversations(cache.data)
@@ -156,33 +168,18 @@ export default function Messagerie() {
     const socket = getNotificationSocket()
 
     const onNouveauMessage = (msg: { id: string; conversationId: string; senderId: string; content: string; createdAt: string | number }) => {
-      const dateIso = typeof msg.createdAt === 'number' ? new Date(msg.createdAt).toISOString() : String(msg.createdAt)
       setConversations((prev) => {
-        const existe = prev.some((c) => c.id === msg.conversationId)
-        if (!existe) {
-          void chargerConversations()
+        if (!prev.some((c) => c.id === msg.conversationId)) {
+          void chargerConversations(true)
           return prev
         }
-        return prev.map((c) => {
-          if (c.id === msg.conversationId) {
-            const estDansCeFil = selectedId === c.id
-            return {
-              ...c,
-              lastMessage: {
-                id: msg.id,
-                content: msg.content,
-                createdAt: dateIso,
-                senderId: msg.senderId,
-              },
-              unreadCount: estDansCeFil ? 0 : c.unreadCount + 1,
-            }
-          }
-          return c
-        }).sort((a, b) => {
-          const tA = a.lastMessage?.createdAt ? new Date(a.lastMessage.createdAt).getTime() : 0
-          const tB = b.lastMessage?.createdAt ? new Date(b.lastMessage.createdAt).getTime() : 0
-          return tB - tA
+        const updated = appliquerMessageDansListeConversations(prev, msg, {
+          currentUserId: currentUser.id,
+          selectedId,
         })
+        cachedConversationsStore = updated
+        void putCachedData(`messagerie:conversations:${currentUser.id}`, updated).catch(() => {})
+        return updated
       })
     }
 
@@ -229,11 +226,28 @@ export default function Messagerie() {
     return () => window.removeEventListener('zekoulabia:conversations-synced', onConversationsSynced)
   }, [selectedId, chargerConversations])
 
+  // Mise à jour optimiste immédiate de l'aperçu (lastMessage) dans la liste, en ligne comme hors-ligne
+  const handleMessageSent = useCallback((sentMessage: DisplayMessage) => {
+    setConversations((prev) => {
+      const updated = appliquerMessageDansListeConversations(prev, sentMessage, {
+        currentUserId: currentUser?.id ?? sentMessage.senderId,
+        selectedId: sentMessage.conversationId,
+      })
+      cachedConversationsStore = updated
+      if (currentUser?.id) {
+        void putCachedData(`messagerie:conversations:${currentUser.id}`, updated).catch(() => {})
+      }
+      return updated
+    })
+  }, [currentUser?.id])
+
   const handleCreated = (conversationId: string, optimisticConv?: ConversationSummary) => {
     if (optimisticConv) {
       setConversations((prev) => {
         const exists = prev.some((c) => c.id === optimisticConv.id)
-        const updated = exists ? prev : [optimisticConv, ...prev]
+        const updated = exists
+          ? prev.map((c) => (c.id === optimisticConv.id && optimisticConv.lastMessage ? { ...c, lastMessage: optimisticConv.lastMessage, unreadCount: 0 } : c))
+          : [optimisticConv, ...prev]
         cachedConversationsStore = updated
         if (currentUser?.id) {
           void putCachedData(`messagerie:conversations:${currentUser.id}`, updated).catch(() => {})
@@ -277,37 +291,13 @@ export default function Messagerie() {
       })
       const payload = await res.json()
       if (payload.success && payload.data?.id) {
-        // Insérer immédiatement la conversation dans l'état local pour ouvrir le fil à 0 ms
-        const convCreee: ConversationSummary = {
-          id: payload.data.id,
-          type: 'PRIVATE',
-          name: null,
-          classId: null,
-          announcementsOnly: false,
-          participants: [
-            ...(currentUser ? [{ id: currentUser.id, firstName: '', lastName: '', role: currentUser.role, staffTitle: null }] : []),
-            {
-              id: target.id,
-              firstName: target.firstName ?? 'Contact',
-              lastName: target.lastName ?? '',
-              role: target.role ?? 'USER',
-              staffTitle: target.staffTitle ?? null,
-            },
-          ],
-          lastMessage: null,
-          unreadCount: 0,
-        }
-
+        const convCreee = creerResumeConversationPrivee(payload.data.id, currentUser, target)
         setConversations((prev) => {
-          const sansDoublon = prev.filter((c) => c.id !== payload.data.id)
-          const updated = [convCreee, ...sansDoublon]
+          const updated = [convCreee, ...prev.filter((c) => c.id !== payload.data.id)]
           cachedConversationsStore = updated
           return updated
         })
-
         handleSelect(payload.data.id)
-
-        // Rafraîchir silencieusement en arrière-plan sans bloquer l'affichage
         void chargerConversations(true)
         return
       }
@@ -317,26 +307,7 @@ export default function Messagerie() {
 
     // Repli hors-ligne : créer une conversation virtuelle optimiste directement utilisable
     const virtualId = `direct-${target.id}`
-    const optimisticConv: ConversationSummary = {
-      id: virtualId,
-      type: 'PRIVATE',
-      name: null,
-      classId: null,
-      announcementsOnly: false,
-      participants: [
-        ...(currentUser ? [{ id: currentUser.id, firstName: '', lastName: '', role: currentUser.role, staffTitle: null }] : []),
-        {
-          id: target.id,
-          firstName: target.firstName ?? 'Contact',
-          lastName: target.lastName ?? '',
-          role: target.role ?? 'USER',
-          staffTitle: target.staffTitle ?? null,
-        },
-      ],
-      lastMessage: null,
-      unreadCount: 0,
-    }
-    handleCreated(virtualId, optimisticConv)
+    handleCreated(virtualId, creerResumeConversationPrivee(virtualId, currentUser, target))
   }
 
   if (!currentUser) {
@@ -430,11 +401,12 @@ export default function Messagerie() {
             />
           ) : conversationSelectionnee ? (
             <FilConversation
+              key={conversationSelectionnee.id}
               conversationId={conversationSelectionnee.id}
               conversation={conversationSelectionnee}
               currentUser={currentUser}
               onBack={() => setVueMobile('liste')}
-              onMessageSent={chargerConversations}
+              onMessageSent={handleMessageSent}
               onStartPrivateChat={handleStartPrivateChat}
             />
           ) : (

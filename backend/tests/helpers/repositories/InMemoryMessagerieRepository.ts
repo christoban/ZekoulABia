@@ -12,6 +12,7 @@ export class InMemoryMessagerieRepository implements MessagerieRepository {
   private participants = new Map<string, string[]>(); // conversationId → userIds
   private classIdsPertinentsResult: string[] = [];
   private destinatairesResult: Set<string> | null = null;
+  private destinatairesNiveau = new Map<string, string[]>();
 
   ajouterConversation(c: ConversationRef): void {
     this.conversations.push(c);
@@ -21,6 +22,7 @@ export class InMemoryMessagerieRepository implements MessagerieRepository {
   }
   setClassIdsPertinents(ids: string[]): void { this.classIdsPertinentsResult = ids; }
   setDestinatairesAutorises(s: Set<string> | null): void { this.destinatairesResult = s; }
+  setDestinatairesNiveau(level: string, ids: string[]): void { this.destinatairesNiveau.set(level, ids); }
 
   async verifierAppartenanceConversation(params: VerifierAppartenanceParams): Promise<ConversationRef> {
     const c = this.conversations.find((x) => x.id === params.conversationId && x.schoolId === params.schoolId);
@@ -93,6 +95,9 @@ export class InMemoryMessagerieRepository implements MessagerieRepository {
   async trouverProfesseurPrincipalClasse(): Promise<string | null> { return null; }
   async listerElevesClasse(): Promise<string[]> { return []; }
   async listerParentsClasse(): Promise<string[]> { return []; }
+  async listerDestinatairesNiveau(_schoolId: string, level: string): Promise<string[]> {
+    return this.destinatairesNiveau.get(level) ?? [];
+  }
   async estEnseignantDeLaClasse(): Promise<boolean> { return false; }
   async estEleveDeLaClasse(): Promise<boolean> { return false; }
   async estParentDUnEleveDeLaClasse(): Promise<boolean> { return false; }

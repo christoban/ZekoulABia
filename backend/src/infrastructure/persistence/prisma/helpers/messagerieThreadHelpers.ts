@@ -243,12 +243,21 @@ export async function listerConversationsPourAppelantOp(
     OR: orConditions.length ? orConditions : [{ id: '__none__' }],
   };
 
+  const filtreDernierMessage: Prisma.MessageWhereInput = estSupervision
+    ? {}
+    : { OR: [{ moderationStatus: 'APPROVED' }, { senderId: appelantId }] };
+
   const [conversations, allClasses] = await Promise.all([
     prisma.conversation.findMany({
       where,
       include: {
         participants: { include: { user: { select: USER_PARTICIPANT_SELECT } } },
-        messages: { orderBy: { createdAt: 'desc' }, take: 1, select: { id: true, content: true, createdAt: true, senderId: true } },
+        messages: {
+          where: filtreDernierMessage,
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+          select: { id: true, content: true, createdAt: true, senderId: true },
+        },
       },
     }),
     prisma.class.findMany({ where: { schoolId }, select: { id: true, name: true, level: true } }),

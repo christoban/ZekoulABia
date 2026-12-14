@@ -178,5 +178,44 @@ describe('Messagerie Canaux & Permissions Scolaires', () => {
       expect(conv2.id).toBe(conv1.id);
     });
   });
+
+  describe('Diffusion temps réel (canal parents par niveau & synchronisation expéditeur)', () => {
+    it('diffuse message:new aux destinataires d’un PARENT_CHANNEL scopé par niveau (classId null) et à l’expéditeur', async () => {
+      repo.ajouterConversation({
+        id: 'conv-parent-niveau-6e',
+        type: 'PARENT_CHANNEL',
+        classId: null,
+        level: '6e',
+        schoolId,
+        announcementsOnly: false,
+      });
+      repo.setDestinatairesNiveau('6e', [profId, 'parent-6e-1', 'parent-6e-2']);
+
+      const msg = await envoyerUseCase.execute({
+        schoolId,
+        appelantId: profId,
+        appelantRole: 'TEACHER',
+        clientMessageId: 'msg-niveau-6e-1',
+        content: 'Réunion des parents de 6e vendredi à 15h.',
+        conversationId: 'conv-parent-niveau-6e',
+      });
+
+      expect(msg.id).toBe('msg-niveau-6e-1');
+
+      const rooms = realtime.emits
+        .filter((e) => e.event === 'message:new')
+        .map((e) => e.room);
+
+      expect(rooms).toContain('conversation:conv-parent-niveau-6e');
+      expect(rooms).toContain(`user:${profId}`);
+      expect(rooms).toContain('user:parent-6e-1');
+      expect(rooms).toContain('user:parent-6e-2');
+
+      const notifiedUsers = notifications.envoyes.map((n: { userId: string }) => n.userId);
+      expect(notifiedUsers).toContain('parent-6e-1');
+      expect(notifiedUsers).toContain('parent-6e-2');
+      expect(notifiedUsers).not.toContain(profId);
+    });
+  });
 });
 

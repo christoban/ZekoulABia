@@ -114,6 +114,7 @@ export interface MessagerieRepository {
   trouverProfesseurPrincipalClasse(classId: string): Promise<string | null>;
   listerElevesClasse(classId: string): Promise<string[]>;
   listerParentsClasse(classId: string): Promise<string[]>;
+  listerDestinatairesNiveau?(schoolId: string, level: string): Promise<string[]>;
   estEnseignantDeLaClasse(userId: string, classId: string): Promise<boolean>;
   estEleveDeLaClasse(userId: string, classId: string): Promise<boolean>;
   estParentDUnEleveDeLaClasse(userId: string, classId: string): Promise<boolean>;

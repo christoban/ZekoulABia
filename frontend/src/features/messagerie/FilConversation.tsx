@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { fetchApi } from '@/lib/fetchApi'
-import type { ConversationSummary, CurrentUser } from './types'
+import type { ConversationSummary, CurrentUser, DisplayMessage } from './types'
 import { getRoleBadge } from './filConversationHelpers'
 import { useConversationMessages } from './useConversationMessages'
 import { FilConversationHeader } from './FilConversationHeader'
@@ -15,7 +15,7 @@ interface Props {
   conversation: ConversationSummary | undefined
   currentUser: CurrentUser
   onBack?: () => void
-  onMessageSent?: () => void
+  onMessageSent?: (message: DisplayMessage) => void
   onStartPrivateChat?: (member: { id: string; firstName?: string; lastName?: string; role?: string; staffTitle?: string | null }) => void
 }
 

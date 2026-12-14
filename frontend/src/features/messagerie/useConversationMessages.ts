@@ -8,16 +8,36 @@ import { getNotificationSocket } from '@/lib/notificationSocket'
 import { putCachedMessage, getCachedMessages, putCachedData, getCachedData } from '@/lib/offline/db'
 import { EVENEMENT_MESSAGERIE_NON_LUS_CHANGE } from '@/hooks/useUnreadMessagesCount'
 import type { DisplayMessage } from './types'
-import { fusionnerMessages } from './filConversationHelpers'
+import {
+  construirePayloadEnvoiMessage,
+  filtrerMessagesPourConversation,
+  fusionnerMessages,
+} from './filConversationHelpers'
 
-// Cache en mémoire des messages par conversation (persistant lors des changements d'onglets au sein de la session)
+// Cache en mémoire des messages par conversation, isolé par utilisateur connecté
+let memoryMessagesCacheUserId: string | null = null
 const memoryMessagesCache = new Map<string, DisplayMessage[]>()
+
+function assurerCachePourUtilisateur(userId: string): void {
+  if (userId && memoryMessagesCacheUserId !== userId) {
+    memoryMessagesCache.clear()
+    memoryMessagesCacheUserId = userId
+  }
+}
+
+function cleHistorique(conversationId: string): string {
+  return `messagerie:messages:${conversationId}`
+}
+
+function lireCacheMemoireSain(conversationId: string): DisplayMessage[] {
+  return filtrerMessagesPourConversation(memoryMessagesCache.get(conversationId) ?? [], conversationId)
+}
 
 interface UseConversationMessagesOptions {
   conversationId: string
   currentUserId: string
   onRemoteSettingsUpdated: (announcementsOnly: boolean) => void
-  onMessageSent?: () => void
+  onMessageSent?: (message: DisplayMessage) => void
 }
 
 export function useConversationMessages({
@@ -26,12 +46,14 @@ export function useConversationMessages({
   onRemoteSettingsUpdated,
   onMessageSent,
 }: UseConversationMessagesOptions) {
+  assurerCachePourUtilisateur(currentUserId)
+
   const isOnline = useOnlineStatus()
   const { addToQueue, syncQueue } = useSyncQueue()
 
-  const cachedList = memoryMessagesCache.get(conversationId) ?? []
-  const [messages, setMessages] = useState<DisplayMessage[]>(cachedList)
-  const [loading, setLoading] = useState<boolean>(cachedList.length === 0)
+  const initialList = lireCacheMemoireSain(conversationId)
+  const [messages, setMessages] = useState<DisplayMessage[]>(initialList)
+  const [loading, setLoading] = useState<boolean>(initialList.length === 0)
 
   const finRef = useRef<HTMLDivElement | null>(null)
   const conversationIdRef = useRef(conversationId)
@@ -39,9 +61,30 @@ export function useConversationMessages({
   const onRemoteSettingsUpdatedRef = useRef(onRemoteSettingsUpdated)
   onRemoteSettingsUpdatedRef.current = onRemoteSettingsUpdated
 
-  // Curseur de rattrapage : timestamp du dernier message CONFIRMÉ par le serveur (jamais un
-  // message local optimiste encore PENDING, dont le serveur ignore jusqu'à l'existence).
+  // Curseur de rattrapage : timestamp du dernier message CONFIRMÉ par le serveur pour CETTE conversation
   const dernierTimestampConfirmeRef = useRef<string | null>(null)
+
+  const synchroniserCurseur = useCallback((targetConvId: string, liste: DisplayMessage[]) => {
+    const sains = filtrerMessagesPourConversation(liste, targetConvId)
+    memoryMessagesCache.set(targetConvId, sains)
+    const confirmes = sains.filter((m) => m.status !== 'PENDING' && m.status !== 'FAILED')
+    if (confirmes.length === 0) {
+      dernierTimestampConfirmeRef.current = null
+      return
+    }
+    const dernier = confirmes[confirmes.length - 1]
+    dernierTimestampConfirmeRef.current = typeof dernier.createdAt === 'number'
+      ? new Date(dernier.createdAt).toISOString()
+      : dernier.createdAt
+  }, [])
+
+  const persisterHistorique = useCallback(async (targetConvId: string, liste: DisplayMessage[]) => {
+    if (!targetConvId || targetConvId.startsWith('direct-')) return
+    const confirmes = filtrerMessagesPourConversation(liste, targetConvId).filter(
+      (m) => m.status !== 'PENDING' && m.status !== 'FAILED',
+    )
+    await putCachedData(cleHistorique(targetConvId), confirmes).catch(() => {})
+  }, [])
 
   const marquerCommeLu = useCallback(async (jusquAMessageId?: string) => {
     const currentConvId = conversationIdRef.current
@@ -78,141 +121,195 @@ export function useConversationMessages({
     }
   }, [isOnline, addToQueue])
 
-  // Clé du cache de lecture générique (db.cachedData, le même mécanisme que useCachedFetch
-  // utilise pour grades/attendance/etc.) — distincte de db.messages, qui est l'outbox des
-  // envois optimistes et n'est JAMAIS alimentée par l'historique reçu du serveur.
-  const cleCacheHistorique = `messagerie:messages:${conversationId}`
-
   const chargerMessages = useCallback(async (silencieux = false) => {
-    const aDejaDesMessages = (memoryMessagesCache.get(conversationId)?.length ?? 0) > 0
+    const targetConvId = conversationId
+    const estVirtuelle = targetConvId.startsWith('direct-')
+    const aDejaDesMessages = lireCacheMemoireSain(targetConvId).length > 0
+
     if (!silencieux && !aDejaDesMessages) {
       setLoading(true)
     }
+
     try {
-      // 1. Lire d'abord IndexedDB si la mémoire est vide
+      // Conversation virtuelle créée hors-ligne : uniquement stockée dans l'outbox local
+      if (estVirtuelle) {
+        const locaux = filtrerMessagesPourConversation(
+          (await getCachedMessages(targetConvId)) as DisplayMessage[],
+          targetConvId,
+        )
+        if (conversationIdRef.current !== targetConvId) return
+        synchroniserCurseur(targetConvId, locaux)
+        setMessages(locaux)
+        setLoading(false)
+        return
+      }
+
+      // 1. Lire d'abord IndexedDB si la mémoire est vide (toujours filtré par targetConvId pour auto-assainir)
       if (!aDejaDesMessages) {
-        const cache = await getCachedData<DisplayMessage[]>(cleCacheHistorique)
-        if (cache?.data && cache.data.length > 0) {
-          memoryMessagesCache.set(conversationId, cache.data)
-          setMessages(cache.data)
+        const [cache, locauxInit] = await Promise.all([
+          getCachedData<DisplayMessage[]>(cleHistorique(targetConvId)),
+          getCachedMessages(targetConvId),
+        ])
+        if (conversationIdRef.current !== targetConvId) return
+        const cacheSain = filtrerMessagesPourConversation(cache?.data ?? [], targetConvId)
+        const locauxSains = filtrerMessagesPourConversation(locauxInit as DisplayMessage[], targetConvId)
+        const fusionInit = fusionnerMessages(cacheSain, locauxSains, targetConvId)
+        if (fusionInit.length > 0) {
+          synchroniserCurseur(targetConvId, fusionInit)
+          setMessages(fusionInit)
           setLoading(false)
         }
       }
 
-      // 2. Si hors-ligne, ne pas tenter le réseau et charger directement depuis le cache + outbox
+      // 2. Si hors-ligne, repli complet sur cache + outbox de cette conversation
       if (typeof navigator !== 'undefined' && !navigator.onLine) {
         const [cache, locaux] = await Promise.all([
-          getCachedData<DisplayMessage[]>(cleCacheHistorique),
-          getCachedMessages(conversationId),
+          getCachedData<DisplayMessage[]>(cleHistorique(targetConvId)),
+          getCachedMessages(targetConvId),
         ])
-        const fusion = fusionnerMessages(cache?.data ?? [], locaux as DisplayMessage[])
-        memoryMessagesCache.set(conversationId, fusion)
+        if (conversationIdRef.current !== targetConvId) return
+        const fusion = fusionnerMessages(
+          filtrerMessagesPourConversation(cache?.data ?? [], targetConvId),
+          filtrerMessagesPourConversation(locaux as DisplayMessage[], targetConvId),
+          targetConvId,
+        )
+        synchroniserCurseur(targetConvId, fusion)
         setMessages(fusion)
         setLoading(false)
         return
       }
 
-      // 3. Si en ligne, tentative réseau avec temporisation de sécurité (3.5s)
+      // 3. En ligne : récupération serveur avec temporisation (4s)
       const controller = new AbortController()
-      const tId = setTimeout(() => controller.abort(), 3500)
+      const tId = setTimeout(() => controller.abort(), 4000)
 
-      const [res, locaux] = await Promise.all([
-        fetchApi(`/api/v2/messagerie/conversations/${conversationId}/messages`, { signal: controller.signal })
-          .then((r) => r.json())
-          .catch(() => ({ success: false, data: [] }))
+      const [res, locauxRaw] = await Promise.all([
+        fetchApi(`/api/v2/messagerie/conversations/${targetConvId}/messages`, { signal: controller.signal })
+          .then((r) => (r.ok ? r.json() : { success: false, data: null }))
+          .catch(() => ({ success: false, data: null }))
           .finally(() => clearTimeout(tId)),
-        getCachedMessages(conversationId),
+        getCachedMessages(targetConvId),
       ])
 
-      const serveur: DisplayMessage[] = res.success && Array.isArray(res.data) ? res.data : []
-      if (serveur.length > 0) {
-        const fusion = fusionnerMessages(serveur, locaux as DisplayMessage[])
-        memoryMessagesCache.set(conversationId, fusion)
+      if (conversationIdRef.current !== targetConvId) return
+
+      const locaux = filtrerMessagesPourConversation(locauxRaw as DisplayMessage[], targetConvId)
+
+      if (res?.success && Array.isArray(res.data)) {
+        // Réponse serveur autoritative (y compris si la conversation est vide : nettoie tout cache obsolète)
+        const serveur = filtrerMessagesPourConversation(res.data as DisplayMessage[], targetConvId)
+        const locauxEnAttente = locaux.filter((m) => m.status === 'PENDING' || m.status === 'FAILED')
+        const fusion = fusionnerMessages(serveur, locauxEnAttente, targetConvId)
+        synchroniserCurseur(targetConvId, fusion)
         setMessages(fusion)
-        await putCachedData(cleCacheHistorique, serveur).catch(() => {})
+        await putCachedData(cleHistorique(targetConvId), serveur).catch(() => {})
       } else {
-        const cache = await getCachedData<DisplayMessage[]>(cleCacheHistorique)
-        const fusion = fusionnerMessages(cache?.data ?? [], locaux as DisplayMessage[])
-        if (fusion.length > 0) {
-          memoryMessagesCache.set(conversationId, fusion)
-          setMessages(fusion)
-        }
+        // Réseau indisponible / timeout : repli sur cache local filtré
+        const cache = await getCachedData<DisplayMessage[]>(cleHistorique(targetConvId))
+        if (conversationIdRef.current !== targetConvId) return
+        const fusion = fusionnerMessages(
+          filtrerMessagesPourConversation(cache?.data ?? [], targetConvId),
+          locaux,
+          targetConvId,
+        )
+        synchroniserCurseur(targetConvId, fusion)
+        setMessages(fusion)
       }
     } catch {
-      // Hors-ligne ou serveur injoignable : repli propre sur les messages locaux
+      if (conversationIdRef.current !== targetConvId) return
       const [cache, locaux] = await Promise.all([
-        getCachedData<DisplayMessage[]>(cleCacheHistorique),
-        getCachedMessages(conversationId),
+        getCachedData<DisplayMessage[]>(cleHistorique(targetConvId)),
+        getCachedMessages(targetConvId),
       ])
-      const fusion = fusionnerMessages(cache?.data ?? [], locaux as DisplayMessage[])
-      memoryMessagesCache.set(conversationId, fusion)
+      if (conversationIdRef.current !== targetConvId) return
+      const fusion = fusionnerMessages(
+        filtrerMessagesPourConversation(cache?.data ?? [], targetConvId),
+        filtrerMessagesPourConversation(locaux as DisplayMessage[], targetConvId),
+        targetConvId,
+      )
+      synchroniserCurseur(targetConvId, fusion)
       setMessages(fusion)
     } finally {
-      setLoading(false)
+      if (conversationIdRef.current === targetConvId) {
+        setLoading(false)
+      }
     }
-  }, [conversationId, cleCacheHistorique])
+  }, [conversationId, synchroniserCurseur])
 
+  // À chaque changement de conversation : réinitialisation stricte (zéro fuite de l'ancienne discussion)
   useEffect(() => {
-    const aDejaDesMessages = (memoryMessagesCache.get(conversationId)?.length ?? 0) > 0
-    if (aDejaDesMessages) {
-      setMessages(memoryMessagesCache.get(conversationId)!)
+    dernierTimestampConfirmeRef.current = null
+    const enMemoire = lireCacheMemoireSain(conversationId)
+    setMessages(enMemoire)
+    synchroniserCurseur(conversationId, enMemoire)
+    if (enMemoire.length > 0) {
       setLoading(false)
-      // Rafraîchissement silencieux en tâche de fond (Stale-While-Revalidate)
-      chargerMessages(true)
+      void chargerMessages(true)
     } else {
       setLoading(true)
-      chargerMessages(false)
+      void chargerMessages(false)
     }
-  }, [conversationId, chargerMessages])
-
-  // Curseur mis à jour à chaque changement de la liste affichée
-  useEffect(() => {
-    memoryMessagesCache.set(conversationId, messages)
-    const confirmes = messages.filter((m) => m.status !== 'PENDING' && m.status !== 'FAILED')
-    if (confirmes.length === 0) return
-    const dernier = confirmes[confirmes.length - 1]
-    dernierTimestampConfirmeRef.current = typeof dernier.createdAt === 'number'
-      ? new Date(dernier.createdAt).toISOString()
-      : dernier.createdAt
-    putCachedData(cleCacheHistorique, confirmes).catch(() => {})
-  }, [conversationId, messages, cleCacheHistorique])
+  }, [conversationId, chargerMessages, synchroniserCurseur])
 
   const rattraper = useCallback(async () => {
+    const targetConvId = conversationId
+    if (!targetConvId || targetConvId.startsWith('direct-')) return
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return
+
     const since = dernierTimestampConfirmeRef.current
     if (!since) {
-      // Si aucun message n'est encore confirmé, rafraîchir en silence sans spinner
       await chargerMessages(true)
       return
     }
     try {
-      const res = await fetchApi(`/api/v2/messagerie/conversations/${conversationId}/messages?since=${encodeURIComponent(since)}`)
+      const res = await fetchApi(`/api/v2/messagerie/conversations/${targetConvId}/messages?since=${encodeURIComponent(since)}`)
       const payload = await res.json()
+      if (conversationIdRef.current !== targetConvId) return
       if (payload.success && Array.isArray(payload.data) && payload.data.length > 0) {
-        setMessages((prev) => fusionnerMessages(payload.data, prev))
+        const nouveaux = filtrerMessagesPourConversation(payload.data as DisplayMessage[], targetConvId)
+        if (nouveaux.length === 0) return
+        setMessages((prev) => {
+          const prevSains = filtrerMessagesPourConversation(prev, targetConvId)
+          const fusion = fusionnerMessages(nouveaux, prevSains, targetConvId)
+          synchroniserCurseur(targetConvId, fusion)
+          void persisterHistorique(targetConvId, fusion)
+          return fusion
+        })
       }
     } catch { /* silencieux — nouvelle tentative à la prochaine reconnexion */ }
-  }, [conversationId, chargerMessages])
+  }, [conversationId, chargerMessages, synchroniserCurseur, persisterHistorique])
 
   useEffect(() => {
-    if (isOnline) rattraper()
+    if (isOnline) void rattraper()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOnline])
 
   useEffect(() => {
+    if (!conversationId || conversationId.startsWith('direct-')) return
+    const targetConvId = conversationId
     const socket = getNotificationSocket()
-    socket.emit('conversation:join', conversationId)
+    socket.emit('conversation:join', targetConvId)
 
     const onNewMessage = (message: DisplayMessage) => {
       if (message.conversationId !== conversationIdRef.current) return
-      setMessages((prev) => (prev.some((m) => m.id === message.id) ? prev : [...prev, { ...message, status: 'SENT' }]))
-      if (message.senderId !== currentUserId) marquerCommeLu(message.id)
+      setMessages((prev) => {
+        const prevSains = filtrerMessagesPourConversation(prev, targetConvId)
+        const existe = prevSains.some((m) => m.id === message.id)
+        const next = existe
+          ? prevSains.map((m) => (m.id === message.id ? { ...m, ...message, status: 'SENT' as const } : m))
+          : [...prevSains, { ...message, status: 'SENT' as const }]
+        synchroniserCurseur(targetConvId, next)
+        void persisterHistorique(targetConvId, next)
+        return next
+      })
+      if (message.senderId !== currentUserId) void marquerCommeLu(message.id)
     }
 
     const onMessagesRead = (payload: { conversationId: string; readerId: string; readAt: string; messageIds?: string[] }) => {
       if (payload.conversationId !== conversationIdRef.current) return
       if (payload.readerId === currentUserId) return
-      setMessages((prev) =>
-        prev.map((m) => {
+      setMessages((prev) => {
+        const next = filtrerMessagesPourConversation(prev, targetConvId).map((m) => {
           if (m.senderId === currentUserId) {
             if (!payload.messageIds || payload.messageIds.includes(m.id)) {
               return { ...m, isRead: true }
@@ -220,7 +317,10 @@ export function useConversationMessages({
           }
           return m
         })
-      )
+        synchroniserCurseur(targetConvId, next)
+        void persisterHistorique(targetConvId, next)
+        return next
+      })
     }
 
     const onSettingsUpdated = (payload: { conversationId: string; announcementsOnly: boolean }) => {
@@ -233,7 +333,6 @@ export function useConversationMessages({
     socket.on('conversation:settings-updated', onSettingsUpdated)
     socket.on('connect', rattraper)
 
-    // Polling doux de secours (12 secondes si onglet actif) + rattrapage immédiat au focus
     const interval = setInterval(() => {
       if (document.visibilityState === 'visible') void rattraper()
     }, 12000)
@@ -248,13 +347,13 @@ export function useConversationMessages({
       clearInterval(interval)
       document.removeEventListener('visibilitychange', onVisibilityOrFocus)
       window.removeEventListener('focus', onVisibilityOrFocus)
-      socket.emit('conversation:leave', conversationId)
+      socket.emit('conversation:leave', targetConvId)
       socket.off('message:new', onNewMessage)
       socket.off('messages:read', onMessagesRead)
       socket.off('conversation:settings-updated', onSettingsUpdated)
       socket.off('connect', rattraper)
     }
-  }, [conversationId, currentUserId, marquerCommeLu, rattraper])
+  }, [conversationId, currentUserId, marquerCommeLu, rattraper, synchroniserCurseur, persisterHistorique])
 
   const aMarqueLuPourConvRef = useRef<string | null>(null)
   useEffect(() => {
@@ -264,62 +363,68 @@ export function useConversationMessages({
   useEffect(() => {
     if (!loading && messages.length > 0 && aMarqueLuPourConvRef.current !== conversationId) {
       aMarqueLuPourConvRef.current = conversationId
-      marquerCommeLu()
+      void marquerCommeLu()
     }
   }, [loading, conversationId, messages.length, marquerCommeLu])
 
   // Écoute des mises à jour de statut de message depuis le gardien de synchronisation hors-ligne
   useEffect(() => {
+    const targetConvId = conversationId
     const onStatusUpdated = (e: Event) => {
       const detail = (e as CustomEvent<{ clientMessageId?: string; status?: 'PENDING' | 'SENT' | 'FAILED' }>).detail
       if (detail?.clientMessageId && detail?.status) {
-        setMessages((prev) =>
-          prev.map((m) =>
-            m.id === detail.clientMessageId
-              ? { ...m, status: detail.status! }
-              : m
+        setMessages((prev) => {
+          const next = filtrerMessagesPourConversation(prev, targetConvId).map((m) =>
+            m.id === detail.clientMessageId ? { ...m, status: detail.status! } : m,
           )
-        )
+          synchroniserCurseur(targetConvId, next)
+          if (detail.status === 'SENT') void persisterHistorique(targetConvId, next)
+          return next
+        })
       }
     }
     window.addEventListener('zekoulabia:message-status-updated', onStatusUpdated)
     return () => window.removeEventListener('zekoulabia:message-status-updated', onStatusUpdated)
-  }, [])
+  }, [conversationId, synchroniserCurseur, persisterHistorique])
 
   useEffect(() => {
     finRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages.length])
 
   const sendMessage = useCallback(async (content: string, onOptimisticAdded?: () => void) => {
+    const targetConvId = conversationId
     const clientMessageId = crypto.randomUUID()
     const createdAt = Date.now()
 
-    // 1. Affichage optimiste immédiat façon Facebook / WhatsApp
     const message: DisplayMessage = {
       id: clientMessageId,
-      conversationId,
+      conversationId: targetConvId,
       senderId: currentUserId,
       content,
       createdAt,
       status: 'PENDING',
     }
-    await putCachedMessage({ id: clientMessageId, conversationId, senderId: currentUserId, content, createdAt, status: 'PENDING' })
-    setMessages((prev) => [...prev, message])
+    await putCachedMessage({ id: clientMessageId, conversationId: targetConvId, senderId: currentUserId, content, createdAt, status: 'PENDING' })
+    setMessages((prev) => {
+      const next = [...filtrerMessagesPourConversation(prev, targetConvId), message]
+      synchroniserCurseur(targetConvId, next)
+      return next
+    })
     onOptimisticAdded?.()
+    onMessageSent?.(message)
 
-    // 2. Enregistrement dans la file de synchro persistante
+    // Enregistrement dans la file de synchro persistante (supporte aussi les conversations virtuelles direct-*)
+    const payload = construirePayloadEnvoiMessage(targetConvId, clientMessageId, content)
     await addToQueue({
       type: 'MESSAGE_SEND',
       endpoint: '/api/v2/messagerie/messages',
       method: 'POST',
-      payload: { clientMessageId, content, conversationId },
+      payload,
+      idempotencyKey: clientMessageId,
     }).catch(() => {})
 
-    // 3. Déclenchement de la transmission dès qu'une porte réseau est ouverte
     void syncQueue().catch(() => {})
-    onMessageSent?.()
-  }, [conversationId, currentUserId, addToQueue, syncQueue, onMessageSent])
+  }, [conversationId, currentUserId, addToQueue, syncQueue, onMessageSent, synchroniserCurseur])
 
   return { messages, loading, finRef, sendMessage }
 }
-
