@@ -6,6 +6,9 @@
   "common": {
     "emptyClasses": "No classes configured",
     "selectRegion": "— Select —",
+    "selectCity": "— Select a city —",
+    "otherCity": "Other city / locality...",
+    "otherCityPlaceholder": "Enter your city or locality name",
     "loading": "Loading...",
     "error": "Error",
     "retry": "Retry",

@@ -1,9 +1,16 @@
 'use client'
 
-import type { MutableRefObject, RefObject } from 'react'
+import { useState, type MutableRefObject, type RefObject } from 'react'
 import { BookOpen, GraduationCap, School } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useT } from '@/lib/i18n'
+import {
+  CAMEROON_CITIES_BY_REGION,
+  CAMEROON_REGIONS,
+  findRegionForCameroonCity,
+  isKnownCameroonCity,
+  type CameroonRegion,
+} from '@/lib/cameroonCities'
 import type { LevelFamily, OfferFlag, SchoolStructure, SecondarySpan } from '@/lib/onboarding/phase1Profile'
 import type { TemplateCatalogEntry } from '@/lib/onboarding/templateCatalogTypes'
 import { REGIONS, toSlug } from '../_helpers/constants'
@@ -69,6 +76,41 @@ export default function OnboardingStep1({
   onChooseMultiCompartmentGroup,
 }: Props) {
   const t = useT('onboarding')
+  const [customCityMode, setCustomCityMode] = useState(
+    () => Boolean(form.ville) && !isKnownCameroonCity(form.ville),
+  )
+
+  const orderedRegions: readonly CameroonRegion[] =
+    form.region && (CAMEROON_REGIONS as readonly string[]).includes(form.region)
+      ? [
+          form.region as CameroonRegion,
+          ...CAMEROON_REGIONS.filter((r) => r !== form.region),
+        ]
+      : CAMEROON_REGIONS
+
+  const handleCitySelect = (value: string) => {
+    if (value === '__OTHER__') {
+      setCustomCityMode(true)
+      set('ville')('')
+      return
+    }
+    setCustomCityMode(false)
+    set('ville')(value)
+    const detectedRegion = findRegionForCameroonCity(value)
+    if (detectedRegion) {
+      set('region')(detectedRegion)
+    }
+  }
+
+  const handleRegionChange = (newRegion: string) => {
+    set('region')(newRegion)
+    if (newRegion && form.ville && !customCityMode) {
+      const currentCityRegion = findRegionForCameroonCity(form.ville)
+      if (currentCityRegion && currentCityRegion !== newRegion) {
+        set('ville')('')
+      }
+    }
+  }
 
   const secondarySpanOptions = (
     offers.includes('GENERAL')
@@ -283,10 +325,41 @@ export default function OnboardingStep1({
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
         <Field label={t('phase1.step1.city.label')}>
-          <input className="edu-field" value={form.ville} style={INPUT} onChange={(e) => set('ville')(e.target.value)} placeholder={t('phase1.step1.city.placeholder')} />
+          <select
+            className="edu-field"
+            value={customCityMode ? '__OTHER__' : form.ville}
+            style={{ ...INPUT, appearance: 'none', backgroundImage: 'none' }}
+            onChange={(e) => handleCitySelect(e.target.value)}
+          >
+            <option value="">{t('common.selectCity')}</option>
+            {orderedRegions.map((region) => (
+              <optgroup key={region} label={region}>
+                {CAMEROON_CITIES_BY_REGION[region].map((city) => (
+                  <option key={`${region}-${city}`} value={city}>
+                    {city}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+            <option value="__OTHER__">{t('common.otherCity')}</option>
+          </select>
+          {customCityMode && (
+            <input
+              className="edu-field"
+              value={form.ville}
+              style={{ ...INPUT, marginTop: 8 }}
+              onChange={(e) => set('ville')(e.target.value)}
+              placeholder={t('common.otherCityPlaceholder')}
+            />
+          )}
         </Field>
         <Field label={t('phase1.step1.region.label')}>
-          <select className="edu-field" value={form.region} style={{ ...INPUT, appearance: 'none', backgroundImage: 'none' }} onChange={(e) => set('region')(e.target.value)}>
+          <select
+            className="edu-field"
+            value={form.region}
+            style={{ ...INPUT, appearance: 'none', backgroundImage: 'none' }}
+            onChange={(e) => handleRegionChange(e.target.value)}
+          >
             <option value="">{t('common.selectRegion')}</option>
             {REGIONS.map((r) => (
               <option key={r} value={r}>

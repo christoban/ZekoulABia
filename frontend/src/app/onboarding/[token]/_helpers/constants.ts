@@ -1,7 +1,8 @@
 import { Languages, Landmark, School, Church } from 'lucide-react'
+import { CAMEROON_REGIONS } from '@/lib/cameroonCities'
 import type { FormData, Step } from './types'
 
-export const REGIONS = ['Adamaoua', 'Centre', 'Est', 'Extrême-Nord', 'Littoral', 'Nord', 'Nord-Ouest', 'Ouest', 'Sud', 'Sud-Ouest']
+export const REGIONS = [...CAMEROON_REGIONS]
 
 export const SUBSYSTEM_KEYS = [
   { value: 'FRANCOPHONE', key: 'phase1.step1.subsystem.options.FRANCOPHONE.label', icon: Languages },
