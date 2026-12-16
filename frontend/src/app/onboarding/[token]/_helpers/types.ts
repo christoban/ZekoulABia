@@ -33,6 +33,7 @@ export interface FormData {
   adminPrenom: string
   adminNom: string
   adminEmail: string
+  adminTelephone: string
   password: string
   confirmPassword: string
   // Step 3 — Configuration étendue

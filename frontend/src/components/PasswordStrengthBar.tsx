@@ -29,12 +29,13 @@ const STRENGTH_COLORS = ['', 'var(--red)', 'var(--orange)', 'var(--amber)', 'var
 
 interface Props {
   password: string
+  alwaysShowRules?: boolean
   style?: React.CSSProperties
 }
 
-export default function PasswordStrengthBar({ password, style }: Props) {
+export default function PasswordStrengthBar({ password, alwaysShowRules = false, style }: Props) {
   const t = useT('common')
-  if (!password) return null
+  if (!password && !alwaysShowRules) return null
 
   const STRENGTH_LABELS = ['', t('password.strengthVeryWeak'), t('password.strengthWeak'), t('password.strengthMedium'), t('password.strengthStrong'), t('password.strengthVeryStrong')]
 

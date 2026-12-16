@@ -103,6 +103,7 @@ export const INITIAL_FORM: FormData = {
   adminPrenom: '',
   adminNom: '',
   adminEmail: '',
+  adminTelephone: '',
   password: '',
   confirmPassword: '',
   niveaux1erCycle: [],

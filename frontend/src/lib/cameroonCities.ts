@@ -132,7 +132,7 @@ export const CAMEROON_CITIES_BY_REGION: Record<CameroonRegion, readonly string[]
     'Somalomo',
     'Yokadouma',
   ],
-  'Extrême-Nord': [
+  'Extrême-Nord' : [
     'Maroua',
     'Blangoua',
     'Bogo',

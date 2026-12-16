@@ -109,6 +109,7 @@ export class PrismaInvitationRepository implements InvitationRepository {
           schoolId: school.id,
           role: 'ADMIN',
           email: command.admin.email,
+          phone: command.admin.phone ?? null,
           firstName: command.admin.firstName,
           lastName: command.admin.lastName,
           passwordHash: command.admin.passwordHash,

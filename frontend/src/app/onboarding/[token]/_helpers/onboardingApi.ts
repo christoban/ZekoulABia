@@ -109,6 +109,7 @@ export async function submitOnboardingApi(params: SubmitOnboardingParams, signal
       adminPrenom: form.adminPrenom,
       adminNom: form.adminNom,
       adminEmail: form.adminEmail,
+      adminTelephone: form.adminTelephone.trim() || undefined,
       password: form.password,
       onboardingConfig: template
         ? buildOnboardingConfig(template, {

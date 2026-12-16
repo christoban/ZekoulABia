@@ -38,7 +38,7 @@ export interface CompleteOnboardingCommand {
     onboardingConfig?: JsonValue | null;
     templateCode: string | null;
   };
-  admin: { email: string; firstName: string; lastName: string; passwordHash: string };
+  admin: { email: string; phone?: string | null; firstName: string; lastName: string; passwordHash: string };
 }
 
 export interface InvitationRepository {

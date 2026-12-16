@@ -182,6 +182,10 @@
         "label": "School model"
       },
       "validation": {
+        "nameRequired": "School name is required.",
+        "subdomainRequired": "Subdomain is required.",
+        "subdomainFormat": "Subdomain can only contain lowercase letters, numbers, and hyphens.",
+        "subdomainMinLength": "Subdomain must be at least 3 characters long.",
         "subsystem": "Please choose a subsystem.",
         "structure": "Please choose the school organisation.",
         "levelFamily": "Please choose the main level.",
@@ -283,18 +287,51 @@
         "placeholder": "admin@ecole.cm",
         "hint": "This email will be your login identifier."
       },
+      "phone": {
+        "label": "Administrator phone (optional)",
+        "placeholder": "+237 695 557 891",
+        "hint": "Recommended for SMS alerts and SMS sign-in.",
+        "sameAsSchool": "Use the school phone number"
+      },
       "password": {
         "label": "Password",
-        "placeholder": "••••••••"
+        "placeholder": "••••••••••••",
+        "hint": "At least 12 characters · uppercase, lowercase, number, and special character.",
+        "show": "Show password",
+        "hide": "Hide password"
       },
       "confirmPassword": {
         "label": "Confirm password",
-        "placeholder": "••••••••",
-        "mismatch": "Passwords do not match."
+        "placeholder": "••••••••••••",
+        "mismatch": "Passwords do not match.",
+        "show": "Show password confirmation",
+        "hide": "Hide password confirmation"
+      },
+      "validation": {
+        "firstNameRequired": "First name is required.",
+        "lastNameRequired": "Last name is required.",
+        "emailInvalid": "Invalid email address (e.g. name@domain.cm).",
+        "phoneInvalid": "Invalid phone number (8 to 15 digits expected).",
+        "passwordWeak": "Password does not meet all security requirements (12 chars, uppercase, lowercase, digit, special character).",
+        "passwordMismatch": "Passwords do not match."
       },
       "button": "Continue → Configuration"
     },
     "step3": {
+      "validation": {
+        "noTemplate": "Unable to detect school type.",
+        "complexNeedCycle": "Configure at least one cycle (nursery/primary, 1st cycle, or 2nd cycle).",
+        "complexNeedFirstCycleCount": "Please specify the number of classes for each 1st cycle level.",
+        "complexNeedSecondCycle": "Please select at least one stream or configure the Anglophone section.",
+        "complexNeedPrimaryCount": "Please specify the number of classes for each primary level.",
+        "firstCycleRequired": "Please select at least one 1st cycle level.",
+        "firstCycleCountRequired": "Please specify the number of classes for each level.",
+        "secondCycleRequired": "Please select at least one 2nd cycle level.",
+        "filieresRequired": "Please select at least one stream.",
+        "bilingualGradingRequired": "Please select a grading system for the Anglophone section.",
+        "enStreamStartRequired": "Please select the starting level for streams.",
+        "enGradingRequired": "Please select a grading system."
+      },
       "title": "Structure Configuration",
       "subtitle": "Detail your school structure.",
       "back": "Back",
@@ -487,8 +524,9 @@
         "firstName": "First name",
         "lastName": "Last name",
         "email": "Email",
+        "phone": "Phone",
         "password": "Password",
-        "passwordMasked": "••••••••",
+        "passwordMasked": "••••••••••••",
         "firstCycle": "1st cycle",
         "convention": "Naming convention",
         "lv2": "LV2",

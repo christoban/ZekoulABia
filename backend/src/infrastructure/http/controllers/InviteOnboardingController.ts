@@ -134,7 +134,7 @@ export class InviteOnboardingController {
       const {
         nom, subdomain, adresse, ville, region, telephone, email,
         subsystem, educationType, ownership, admissionType,
-        adminPrenom, adminNom, adminEmail, password, logoBase64,
+        adminPrenom, adminNom, adminEmail, adminTelephone, password, logoBase64,
         onboardingConfig,
       } = req.body;
 
@@ -152,6 +152,23 @@ export class InviteOnboardingController {
         res.status(400).json({ success: false, message: `Champs manquants : ${missing.join(', ')}` });
         return;
       }
+      const adminEmailClean = String(adminEmail).trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(adminEmailClean)) {
+        res.status(400).json({ success: false, message: 'Adresse email administrateur invalide.' });
+        return;
+      }
+
+      const rawAdminPhone = typeof adminTelephone === 'string' ? adminTelephone.trim() : '';
+      let adminPhoneClean: string | null = null;
+      if (rawAdminPhone.length > 0) {
+        const digits = rawAdminPhone.replace(/\D/g, '');
+        if (!/^[+\d\s().-]+$/.test(rawAdminPhone) || digits.length < 8 || digits.length > 15) {
+          res.status(400).json({ success: false, message: 'Numéro de téléphone administrateur invalide.' });
+          return;
+        }
+        adminPhoneClean = rawAdminPhone;
+      }
+
       const pwdErr = passwordError(String(password));
       if (pwdErr) {
         res.status(400).json({ success: false, message: pwdErr });
@@ -211,7 +228,8 @@ export class InviteOnboardingController {
           templateCode: onboardingConfig?.templateCode ?? null,
         },
         admin: {
-          email: String(adminEmail).trim().toLowerCase(),
+          email: adminEmailClean,
+          phone: adminPhoneClean,
           firstName: String(adminPrenom).trim(),
           lastName: String(adminNom).trim(),
           passwordHash,
@@ -300,8 +318,9 @@ export class InviteOnboardingController {
                 </tr>
                 <tr>
                   <td style="padding:10px 12px;color:#4A5F51;font-weight:600;">Email</td>
-                  <td style="padding:10px 12px;"><a href="mailto:${String(adminEmail).trim()}" style="color:#059669;font-weight:700;">${String(adminEmail).trim()}</a></td>
+                  <td style="padding:10px 12px;"><a href="mailto:${adminEmailClean}" style="color:#059669;font-weight:700;">${adminEmailClean}</a></td>
                 </tr>
+                ${adminPhoneClean ? `<tr style="border-top:1px solid #ECE7DA;"><td style="padding:10px 12px;color:#4A5F51;font-weight:600;">Téléphone</td><td style="padding:10px 12px;color:#142419;">${adminPhoneClean}</td></tr>` : ''}
               </table>
 
               <div style="text-align:center;margin:32px 0 16px;">
@@ -323,8 +342,41 @@ export class InviteOnboardingController {
         template: 'school_pending_notification',
         eventType: 'school_pending_notification',
       }).catch(err => console.error('[Email] Super admin notification error:', err));
-    } catch (error) {
+    } catch (error: unknown) {
+      const conflictMessage = extractOnboardingPrismaConflict(error);
+      if (conflictMessage) {
+        res.status(409).json({ success: false, message: conflictMessage });
+        return;
+      }
       next(error);
     }
   };
+}
+
+function extractOnboardingPrismaConflict(error: unknown): string | null {
+  if (typeof error !== 'object' || error === null || !('code' in error)) return null;
+  const code = (error as { code?: unknown }).code;
+  if (code !== 'P2002') return null;
+
+  const meta = 'meta' in error ? (error as { meta?: unknown }).meta : undefined;
+  const rawTarget =
+    typeof meta === 'object' && meta !== null && 'target' in meta
+      ? (meta as { target?: unknown }).target
+      : undefined;
+  const targets: string[] = Array.isArray(rawTarget)
+    ? rawTarget.filter((entry): entry is string => typeof entry === 'string')
+    : typeof rawTarget === 'string'
+      ? [rawTarget]
+      : [];
+
+  if (targets.some((entry) => entry.toLowerCase().includes('subdomain'))) {
+    return 'Ce sous-domaine est déjà utilisé par un autre établissement. Choisissez-en un autre.';
+  }
+  if (targets.some((entry) => entry.toLowerCase().includes('email'))) {
+    return 'Un compte administrateur avec cet email existe déjà pour cet établissement.';
+  }
+  if (targets.some((entry) => entry.toLowerCase().includes('phone'))) {
+    return 'Un compte administrateur avec ce numéro de téléphone existe déjà pour cet établissement.';
+  }
+  return 'Un conflit d’unicité empêche la création du compte ou de l’établissement.';
 }

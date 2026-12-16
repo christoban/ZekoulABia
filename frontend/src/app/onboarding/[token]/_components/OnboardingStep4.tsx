@@ -65,6 +65,7 @@ export default function OnboardingStep4({ w }: { w: WizardState }) {
             { labelKey: 'phase1.step4.fields.firstName', val: form.adminPrenom },
             { labelKey: 'phase1.step4.fields.lastName', val: form.adminNom },
             { labelKey: 'phase1.step4.fields.email', val: form.adminEmail },
+            ...(form.adminTelephone.trim() ? [{ labelKey: 'phase1.step4.fields.phone', val: form.adminTelephone.trim() }] : []),
             { labelKey: 'phase1.step4.fields.password', val: t('phase1.step4.fields.passwordMasked') },
           ].map(({ labelKey, val }) => (
             <div key={labelKey}>

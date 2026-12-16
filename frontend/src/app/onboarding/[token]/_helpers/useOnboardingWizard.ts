@@ -231,7 +231,7 @@ export function useOnboardingWizard() {
       if (err) { setStepError(err); return }
       setStep(2)
     } else if (step === 2) {
-      const err = validateStep2Data(form)
+      const err = validateStep2Data(form, t)
       if (err) { setStepError(err); return }
       setStep(3)
     } else if (step === 3) {
