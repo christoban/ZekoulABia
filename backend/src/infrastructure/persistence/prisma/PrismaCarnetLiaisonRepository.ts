@@ -9,7 +9,7 @@ import type {
 } from '@domain/ports/repositories/CarnetLiaisonRepository';
 import type { LiaisonCategory } from '@domain/types/enums';
 import { isNiveauPrimaireOuMaternelle } from '../../../lib/classSerieValidator';
-import { getTemplateMeta } from '../../../application/school/schoolTemplateConfig';
+import { resolveTemplateCapabilities } from '@domain/policies/TemplateFeaturePolicy';
 
 const ENTRY_INCLUDE = {
   student: { select: { id: true, firstName: true, lastName: true } },
@@ -262,18 +262,39 @@ export class PrismaCarnetLiaisonRepository implements CarnetLiaisonRepository {
         where: { id: classId, schoolId },
         select: { level: true },
       });
-      if (cls?.level && isNiveauPrimaireOuMaternelle(cls.level)) {
-        return true;
+      if (cls?.level) {
+        return isNiveauPrimaireOuMaternelle(cls.level);
       }
     }
 
     const school = await this.prisma.school.findUnique({
       where: { id: schoolId },
-      select: { templateCode: true, type: true },
+      select: { templateCode: true, type: true, onboardingConfig: true },
     });
     if (!school) return false;
-    if (school.type === 'PRIMARY' || school.type === 'PRESCHOOL') return true;
-    return getTemplateMeta(school.templateCode).isPrimaire;
+
+    const needsClassLookup = !school.templateCode || school.templateCode === 'COMPLEXE_SCOLAIRE';
+    let hasPrimaryClasses = false;
+    let hasSecondaryClasses = false;
+    if (needsClassLookup) {
+      const classes = await this.prisma.class.findMany({
+        where: { schoolId },
+        select: { level: true },
+      });
+      for (const c of classes) {
+        if (!c.level) continue;
+        if (isNiveauPrimaireOuMaternelle(c.level)) hasPrimaryClasses = true;
+        else hasSecondaryClasses = true;
+      }
+    }
+
+    return resolveTemplateCapabilities({
+      templateCode: school.templateCode,
+      schoolType: school.type,
+      onboardingConfig: school.onboardingConfig,
+      hasPrimaryClasses,
+      hasSecondaryClasses,
+    }).carnetLiaison;
   }
 
   private toItem(row: {

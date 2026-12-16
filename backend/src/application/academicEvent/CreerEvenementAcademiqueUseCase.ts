@@ -11,7 +11,12 @@ import type { AcademicEventRepository } from '@domain/ports/repositories/Academi
 import type { Lv2ChoiceRepository } from '@domain/ports/repositories/Lv2ChoiceRepository';
 import type { AnneeAcademiqueRepository } from '@domain/ports/repositories/AnneeAcademiqueRepository';
 import type { EntranceExamRepository } from '@domain/ports/repositories/EntranceExamRepository';
+import type { SchoolAdminQueriesRepository } from '@domain/ports/repositories/SchoolAdminQueriesRepository';
 import type { SmsNotificationPort } from '@domain/ports/services/SmsNotificationPort';
+import {
+  isAcademicEventTypeAllowedForTemplate,
+  resolveTemplateCapabilities,
+} from '@domain/policies/TemplateFeaturePolicy';
 import { activerRessourceLieeSiApplicable } from './activerRessourceLiee';
 import type { NotifierEvenementFn } from './DeclencherEvenementUseCase';
 
@@ -44,9 +49,37 @@ export class CreerEvenementAcademiqueUseCase {
     private readonly smsNotification: SmsNotificationPort,
     private readonly entranceExamRepository?: EntranceExamRepository,
     private readonly notifier?: NotifierEvenementFn,
+    private readonly schoolQueriesRepository?: SchoolAdminQueriesRepository,
   ) {}
 
   async execute(cmd: CreerEvenementCommande): Promise<{ id: string; entranceExamSessionId?: string }> {
+    if (this.schoolQueriesRepository) {
+      const school = await this.schoolQueriesRepository.findSchoolMe(cmd.schoolId);
+      if (school) {
+        const needsCycles =
+          (!school.templateCode || school.templateCode === 'COMPLEXE_SCOLAIRE') &&
+          typeof this.schoolQueriesRepository.findSchoolClassCycles === 'function';
+        const cycles = needsCycles
+          ? await this.schoolQueriesRepository.findSchoolClassCycles!(cmd.schoolId)
+          : undefined;
+        const capabilities = resolveTemplateCapabilities({
+          templateCode: school.templateCode,
+          schoolType: school.type,
+          subsystem: school.subsystem,
+          hasPEBSFrancophone: school.hasPEBSFrancophone,
+          hasPEBSAnglophone: school.hasPEBSAnglophone,
+          hasPrimaryClasses: cycles?.hasPrimaryClasses,
+          hasSecondaryClasses: cycles?.hasSecondaryClasses,
+          onboardingConfig: school.onboardingConfig,
+        });
+        if (!isAcademicEventTypeAllowedForTemplate(cmd.type, capabilities)) {
+          throw new Error(
+            `Le type d'événement "${cmd.type}" n'est pas autorisé pour ce type d'établissement (${school.templateCode ?? school.type}).`,
+          );
+        }
+      }
+    }
+
     if (cmd.category === 'FIXED_DATE' && (!cmd.openDate || !cmd.closeDate)) {
       throw new Error('Un événement à date fixe requiert une date d\'ouverture et une date de clôture.');
     }

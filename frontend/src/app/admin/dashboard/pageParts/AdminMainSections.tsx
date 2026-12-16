@@ -1,7 +1,9 @@
 'use client'
 
 import type React from 'react'
+import { useState } from 'react'
 import { useT } from '@/lib/i18n'
+import { resolveSchoolCapabilities } from '@/lib/schoolCapabilities'
 import NotificationCenter from '@/components/NotificationCenter'
 import SectionOfflineStatus from '@/components/SectionOfflineStatus'
 import Babillard from '@/features/communication/Babillard'
@@ -59,6 +61,8 @@ export default function AdminMainSections({
   sessionUser,
 }: AdminMainSectionsProps) {
   const t = useT('admin')
+  const capabilities = resolveSchoolCapabilities(schoolInfo)
+  const [ministerialTab, setMinisterialTab] = useState<'MINEDUB' | 'MINESEC'>('MINESEC')
 
   return (
     <main className="flex-1 overflow-hidden pb-[calc(68px+env(safe-area-inset-bottom,0px))] md:pb-0">
@@ -106,7 +110,7 @@ export default function AdminMainSections({
       )}
       {visitedSections.has('academic-events') && (
         <div style={{ display: section === 'academic-events' ? 'contents' : 'none' }}>
-          <SectionAdminAcademicEvents onToast={showToast} />
+          <SectionAdminAcademicEvents onToast={showToast} allowedEventTypes={capabilities.allowedAcademicEventTypes} />
         </div>
       )}
       {visitedSections.has('finance') && (
@@ -144,7 +148,7 @@ export default function AdminMainSections({
           <Babillard role={sessionUser?.role ?? 'ADMIN'} title={t('page.section_titles.babillard')} subtitle={t('page.section_titles.babillard_subtitle')} currentUserId={sessionUser?.userId ?? sessionUser?.id} />
         </div>
       )}
-      {visitedSections.has('carnet-liaison') && (
+      {visitedSections.has('carnet-liaison') && capabilities.carnetLiaison && (
         <div style={{ display: section === 'carnet-liaison' ? 'contents' : 'none' }}>
           <CarnetLiaisonView role="ADMIN" onToast={showToast} />
         </div>
@@ -164,7 +168,7 @@ export default function AdminMainSections({
           <SectionRH onToast={showToast} />
         </div>
       )}
-      {visitedSections.has('matricules') && (
+      {visitedSections.has('matricules') && capabilities.matriculesMinesec && (
         <div style={{ display: section === 'matricules' ? 'contents' : 'none' }}>
           <SectionMatricules onToast={showToast} />
         </div>
@@ -196,7 +200,38 @@ export default function AdminMainSections({
       )}
       {visitedSections.has('ministerial-stats') && (
         <div style={{ display: section === 'ministerial-stats' ? 'contents' : 'none' }}>
-          {schoolInfo?.isPrimaire === true ? <SectionMinedubStatistics onToast={showToast} /> : <SectionMinesecStatistics onToast={showToast} />}
+          {capabilities.statistiquesMinedub && capabilities.statistiquesMinesec ? (
+            <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+              <div style={{ display: 'flex', gap: 8, padding: '12px 20px 0', borderBottom: '1px solid var(--border)', background: 'var(--surface)' }}>
+                {(['MINEDUB', 'MINESEC'] as const).map(tab => (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => setMinisterialTab(tab)}
+                    style={{
+                      padding: '8px 14px',
+                      border: 'none',
+                      borderBottom: ministerialTab === tab ? '2px solid var(--primary)' : '2px solid transparent',
+                      background: 'transparent',
+                      color: ministerialTab === tab ? 'var(--primary)' : 'var(--text2)',
+                      fontWeight: 700,
+                      fontSize: 12.5,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {tab === 'MINEDUB' ? 'MINEDUB (Primaire & Maternelle)' : 'MINESEC (Secondaire & Technique)'}
+                  </button>
+                ))}
+              </div>
+              <div style={{ flex: 1, minHeight: 0 }}>
+                {ministerialTab === 'MINEDUB' ? <SectionMinedubStatistics onToast={showToast} /> : <SectionMinesecStatistics onToast={showToast} />}
+              </div>
+            </div>
+          ) : capabilities.statistiquesMinedub ? (
+            <SectionMinedubStatistics onToast={showToast} />
+          ) : (
+            <SectionMinesecStatistics onToast={showToast} />
+          )}
         </div>
       )}
       {visitedSections.has('pebs-exams') && (

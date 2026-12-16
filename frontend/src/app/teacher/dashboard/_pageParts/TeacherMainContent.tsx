@@ -19,6 +19,7 @@ import Babillard from '@/features/communication/Babillard'
 import CarnetLiaisonView from '@/features/carnet-liaison/CarnetLiaisonView'
 import Messagerie from '@/features/messagerie'
 import SectionOfflineStatus from '@/components/SectionOfflineStatus'
+import type { SchoolCapabilities } from '@/lib/schoolCapabilities'
 import type { TeacherSection, Toast, UserInfo } from '../_types'
 
 type TranslateFn = (key: string, params?: Record<string, string | number>) => string
@@ -35,6 +36,7 @@ interface Props {
   showToast: (msg: string, type?: Toast['type']) => void
   tnav: TranslateFn
   tcommon: TranslateFn
+  capabilities?: SchoolCapabilities
 }
 
 export default function TeacherMainContent({
@@ -49,6 +51,7 @@ export default function TeacherMainContent({
   showToast,
   tnav,
   tcommon,
+  capabilities,
 }: Props) {
   const sProps = { onToast: showToast, user }
   const ppList = user?.classesProfessorPrincipal ?? []
@@ -146,7 +149,7 @@ export default function TeacherMainContent({
           <SectionMesActionsSuivi onToast={showToast} />
         </div>
       )}
-      {visitedSections.has('correction-anonyme') && (
+      {visitedSections.has('correction-anonyme') && capabilities?.correctionAnonyme !== false && (
         <div style={{ display: section === 'correction-anonyme' ? 'contents' : 'none' }}>
           <SectionTeacherCorrectionAnonyme onToast={showToast} />
         </div>
@@ -166,7 +169,7 @@ export default function TeacherMainContent({
           <Babillard role={user?.role ?? 'TEACHER'} title={tnav('sidebar.babillard')} subtitle={tcommon('brand.roleTeacher')} currentUserId={user?.id} />
         </div>
       )}
-      {visitedSections.has('carnet-liaison') && (
+      {visitedSections.has('carnet-liaison') && capabilities?.carnetLiaison && (
         <div style={{ display: section === 'carnet-liaison' ? 'contents' : 'none' }}>
           <CarnetLiaisonView role="TEACHER" onToast={showToast} />
         </div>

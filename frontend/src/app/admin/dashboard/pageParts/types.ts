@@ -1,4 +1,5 @@
 import type { AdminSection } from '../_types'
+import type { SchoolCapabilities } from '@/lib/schoolCapabilities'
 
 export const ADMIN_SECTIONS: AdminSection[] = [
   'dashboard', 'users', 'classes', 'subjects',
@@ -18,6 +19,13 @@ export interface SchoolInfo {
   phone?: string
   email?: string
   isPrimaire?: boolean | null
+  templateCode?: string | null
+  type?: string | null
+  subsystem?: string | null
+  hasPEBSFrancophone?: boolean
+  hasPEBSAnglophone?: boolean
+  onboardingConfig?: unknown
+  capabilities?: SchoolCapabilities
 }
 
 export interface AdminBadges {

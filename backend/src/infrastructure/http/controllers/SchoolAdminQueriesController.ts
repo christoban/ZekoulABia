@@ -4,6 +4,7 @@ import type { ObtenirAnomaliesEtablissementUseCase } from '@application/school/O
 import type { FileStoragePort } from '@domain/ports/services/FileStoragePort';
 import { assertKeyBelongsToSchool } from '@domain/services/storage/fileStorageValidation';
 import { getTemplateMeta } from '@application/school/schoolTemplateConfig';
+import { resolveTemplateCapabilities } from '@domain/policies/TemplateFeaturePolicy';
 import { getStaffTitlesForTemplate } from '@domain/rules/StaffPermissionRules';
 import { getLatestSchoolBackup } from '@infrastructure/backup/SchoolBackupService';
 import { isLegacyDiskPath } from '../helpers/fileStorageHttpHelper';
@@ -24,17 +25,36 @@ export class SchoolAdminQueriesController {
         res.status(404).json({ success: false, message: 'École introuvable' });
         return;
       }
-      // isPrimaire pilote l-affichage MINESEC (secondaire) vs MINEDUB (maternelle/primaire)
-      // dans la sidebar admin — les deux menus etaient affiches sans distinction jusqu-ici.
-      // templateCode absent (écoles créées avant l-introduction du champ, ou artefacts de
-      // tests) : on ne devine pas "secondaire" par défaut, on renvoie null pour que le
-      // frontend garde les deux menus visibles plutôt que d-en masquer un à tort. Même repli
-      // pour COMPLEXE_SCOLAIRE : une école multi-cycles a des élèves des deux types, donc les
-      // deux menus doivent rester visibles plutôt que d'en masquer un.
+      const needsClassCycleLookup =
+        (!school.templateCode || school.templateCode === 'COMPLEXE_SCOLAIRE') &&
+        typeof this.repo.findSchoolClassCycles === 'function';
+      const classCycles = needsClassCycleLookup
+        ? await this.repo.findSchoolClassCycles!(schoolId)
+        : undefined;
+
+      const capabilities = resolveTemplateCapabilities({
+        templateCode: school.templateCode,
+        schoolType: school.type,
+        subsystem: school.subsystem,
+        hasPEBSFrancophone: school.hasPEBSFrancophone,
+        hasPEBSAnglophone: school.hasPEBSAnglophone,
+        hasPrimaryClasses: classCycles?.hasPrimaryClasses,
+        hasSecondaryClasses: classCycles?.hasSecondaryClasses,
+        onboardingConfig: school.onboardingConfig,
+      });
+
       const isPrimaire = school.templateCode && school.templateCode !== 'COMPLEXE_SCOLAIRE'
         ? getTemplateMeta(school.templateCode).isPrimaire
-        : null;
-      res.json({ success: true, data: { ...school, isPrimaire } });
+        : (capabilities.hasPrimaire && !capabilities.hasSecondaire ? true : null);
+
+      res.json({
+        success: true,
+        data: {
+          ...school,
+          isPrimaire,
+          capabilities,
+        },
+      });
     } catch (err) {
       next(err);
     }

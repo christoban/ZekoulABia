@@ -110,8 +110,14 @@ export interface FindSchoolAuditLogsResult {
   total: number;
 }
 
+export interface SchoolClassCycles {
+  hasPrimaryClasses: boolean;
+  hasSecondaryClasses: boolean;
+}
+
 export interface SchoolAdminQueriesRepository {
   findSchoolMe(schoolId: string): Promise<SchoolMeInfo | null>;
+  findSchoolClassCycles?(schoolId: string): Promise<SchoolClassCycles>;
   findLastBackupSettings(schoolId: string): Promise<SchoolLastBackupSettings | null>;
   findExportBundle(schoolId: string): Promise<SchoolExportBundle | null>;
   findTemplateAndOnboarding(schoolId: string): Promise<SchoolTemplateOnboarding | null>;

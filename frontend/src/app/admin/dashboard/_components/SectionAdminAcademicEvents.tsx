@@ -24,11 +24,14 @@ import {
   type AcademicEvent,
 } from './academicEvents/academicEventsStyles'
 
+import type { AcademicEventTypeCode } from '@/lib/schoolCapabilities'
+
 interface Props {
   onToast: (msg: string, type?: 'success' | 'error' | 'info' | 'warning') => void
+  allowedEventTypes?: AcademicEventTypeCode[]
 }
 
-export default function SectionAdminAcademicEvents({ onToast }: Props) {
+export default function SectionAdminAcademicEvents({ onToast, allowedEventTypes }: Props) {
   const t = useT('admin')
   const [events, setEvents] = useState<AcademicEvent[]>([])
   const [loading, setLoading] = useState(true)
@@ -259,7 +262,7 @@ export default function SectionAdminAcademicEvents({ onToast }: Props) {
 
       {/* Empty State with Suggestions */}
       {!loading && !error && events.length === 0 && (
-        <AcademicEventsEmptyState onPlanEvent={openNewEventModal} />
+        <AcademicEventsEmptyState onPlanEvent={openNewEventModal} allowedEventTypes={allowedEventTypes} />
       )}
 
       {/* Events List */}
@@ -282,6 +285,7 @@ export default function SectionAdminAcademicEvents({ onToast }: Props) {
       <ModalNouvelEvenement
         isOpen={modalOpen}
         initialType={initialType}
+        allowedEventTypes={allowedEventTypes}
         onClose={() => setModalOpen(false)}
         onSuccess={() => fetchEvents()}
         onToast={onToast}

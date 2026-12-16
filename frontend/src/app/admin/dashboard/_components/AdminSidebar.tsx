@@ -13,6 +13,7 @@ import { useT } from '@/lib/i18n'
 import { useUnreadMessagesCount } from '@/hooks/useUnreadMessagesCount'
 import { useUnreadBabillardCount } from '@/hooks/useUnreadBabillardCount'
 import { AppSidebarDrawer } from '@/components/shell/AppSidebarDrawer'
+import type { SchoolCapabilities } from '@/lib/schoolCapabilities'
 import type { AdminSection } from '../_types'
 
 interface NavItem {
@@ -73,6 +74,8 @@ interface Props {
    * l'affichage de Statistiques MINESEC (secondaire) vs MINEDUB (maternelle/primaire).
    * undefined tant que /api/v2/school/me n'a pas répondu. */
   isPrimaire?: boolean | null
+  /** Capacités fonctionnelles par template (étanchéité Primaire / Secondaire / Technique / Pro). */
+  capabilities?: SchoolCapabilities
   /** Tiroir mobile (< 768px) — sidebar fixe cachée, remplacée par cet overlay contrôlé depuis page.tsx. */
   mobileOpen?: boolean
   onMobileClose?: () => void
@@ -91,6 +94,7 @@ export default function AdminSidebar({
   hasActivePebs = false,
   hasPendingGroupTransfers = false,
   isPrimaire,
+  capabilities,
   mobileOpen = false,
   onMobileClose,
 }: Props) {
@@ -135,7 +139,7 @@ export default function AdminSidebar({
       label: tnav('group.admissions') ?? 'Admissions & Concours',
       items: [
         { id: 'eleve-onboarding', icon: UserPlus, label: tnav('sidebar.eleveOnboarding') ?? 'Validation des inscriptions', badge: badges['eleve-onboarding'], badgeColor: 'amber' },
-        ...(hasActiveEntranceExam ? [{ id: 'entrance-exams' as const, icon: ClipboardEdit, label: tnav('sidebar.entranceExams') ?? 'Concours' }] : []),
+        ...(hasActiveEntranceExam && (capabilities?.concoursEntree ?? true) ? [{ id: 'entrance-exams' as const, icon: ClipboardEdit, label: tnav('sidebar.entranceExams') ?? 'Concours' }] : []),
       ],
     },
     {
@@ -162,12 +166,12 @@ export default function AdminSidebar({
       label: tnav('group.communication') ?? 'Communication & Vie Scolaire',
       items: [
         { id: 'babillard', icon: Megaphone, label: tnav('sidebar.babillard'), ...(babillardNonLus > 0 ? { badge: String(babillardNonLus), badgeColor: 'amber' as const } : {}) },
-        { id: 'carnet-liaison', icon: NotebookPen, label: tnav('sidebar.carnetLiaison') },
+        ...(capabilities?.carnetLiaison ? [{ id: 'carnet-liaison' as const, icon: NotebookPen, label: tnav('sidebar.carnetLiaison') }] : []),
         { id: 'academic-events', icon: CalendarClock, label: tnav('sidebar.academicEvents') },
         { id: 'student-transfers', icon: UserPlus, label: tnav('sidebar.studentTransfers') ?? 'Transferts inter-écoles' },
-        ...(hasActivePebs ? [{ id: 'pebs-exams' as const, icon: Globe, label: tnav('sidebar.pebsExams') }] : []),
+        ...(hasActivePebs && (capabilities?.pebs ?? true) ? [{ id: 'pebs-exams' as const, icon: Globe, label: tnav('sidebar.pebsExams') }] : []),
         ...(hasPendingGroupTransfers ? [{ id: 'group-transfers' as const, icon: ArrowRightLeft, label: tnav('sidebar.groupTransfers') }] : []),
-        ...(activeEventTypes.includes('CHOIX_LV2') ? [{ id: 'lv2-choice' as const, icon: Languages, label: tnav('sidebar.lv2Choice') }] : []),
+        ...(activeEventTypes.includes('CHOIX_LV2') && (capabilities?.choixLv2 ?? true) ? [{ id: 'lv2-choice' as const, icon: Languages, label: tnav('sidebar.lv2Choice') }] : []),
       ],
     },
   ]
@@ -348,7 +352,9 @@ export default function AdminSidebar({
                 <Settings size={16} className="text-blue-400 flex-shrink-0" />
                 <div className="min-w-0 flex-1">
                   <div className="text-[12px] font-bold leading-tight">Configuration</div>
-                  <div className="text-[10px] text-white/40">Rentrée, Paramètres, Matricules</div>
+                  <div className="text-[10px] text-white/40">
+                    {capabilities?.matriculesMinesec === false ? 'Rentrée, Paramètres' : 'Rentrée, Paramètres, Matricules'}
+                  </div>
                 </div>
               </button>
 
@@ -357,7 +363,9 @@ export default function AdminSidebar({
                 <div className="mt-1.5 space-y-[2px] pl-1.5 border-l-2 border-blue-500/40 ml-2">
                   {[
                     { id: 'settings' as const, label: tnav('sidebar.settings') },
-                    { id: 'matricules' as const, label: tnav('sidebar.matricules') },
+                    ...(capabilities?.matriculesMinesec !== false
+                      ? [{ id: 'matricules' as const, label: tnav('sidebar.matricules') }]
+                      : []),
                     { id: 'corbeille' as const, label: tnav('sidebar.corbeille') },
                   ].map(sub => (
                     <button key={sub.id} onClick={() => handleChange(sub.id)}

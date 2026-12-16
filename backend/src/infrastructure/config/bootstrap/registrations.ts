@@ -278,7 +278,7 @@ export function registerRegistrationsRoutes(app: Application, p: typeof prisma =
   );
   app.use('/api/v2/babillard', creerBabillardRoutes(babillardController));
 
-  // ── Carnet de liaison numérique (Primaire / Maternelle & suivi) ─────────────
+  // ── Carnet de liaison numérique (Primaire / Maternelle uniquement) ──────────
   const carnetLiaisonController = new CarnetLiaisonController(
     c.carnetLiaison.creerEntree,
     c.carnetLiaison.listerCarnet,
@@ -286,6 +286,7 @@ export function registerRegistrationsRoutes(app: Application, p: typeof prisma =
     c.carnetLiaison.repondreEntree,
     c.carnetLiaison.relancerParents,
     new AIActionAuditAdapter(p),
+    c.carnetLiaison.repository,
   );
   app.use('/api/v2/carnet-liaison', creerCarnetLiaisonRoutes(carnetLiaisonController));
 

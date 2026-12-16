@@ -256,7 +256,7 @@ export default function StaffDashboard() {
               <Babillard role={sessionUser?.role ?? 'STAFF'} title={tnav('sidebar.babillard')} subtitle={tnav('group.communication')} currentUserId={sessionUser?.userId} />
             </div>
           )}
-          {visitedSections.has('carnet-liaison') && (
+          {visitedSections.has('carnet-liaison') && can('carnet-liaison') && (
             <div style={{ display: section === 'carnet-liaison' ? 'contents' : 'none' }}>
               <CarnetLiaisonView role="STAFF" onToast={showToast} />
             </div>

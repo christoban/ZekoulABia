@@ -3,12 +3,17 @@
 import { CalendarClock, ArrowRight, BookOpen, School, Sparkles, GraduationCap } from 'lucide-react'
 import { useT } from '@/lib/i18n'
 
+import type { AcademicEventTypeCode } from '@/lib/schoolCapabilities'
+
 interface AcademicEventsEmptyStateProps {
   onPlanEvent: (typePreset: string) => void
+  allowedEventTypes?: AcademicEventTypeCode[]
 }
 
-export default function AcademicEventsEmptyState({ onPlanEvent }: AcademicEventsEmptyStateProps) {
+export default function AcademicEventsEmptyState({ onPlanEvent, allowedEventTypes }: AcademicEventsEmptyStateProps) {
   const t = useT('admin')
+  const allow = (code: AcademicEventTypeCode) => !allowedEventTypes || allowedEventTypes.includes(code)
+  const hasSecondarySuggestions = allow('CONCOURS_ENTREE') || allow('CHOIX_LV2') || allow('RENTREE_6E_5E')
 
   return (
     <div className="flex flex-col gap-4">
@@ -28,12 +33,14 @@ export default function AcademicEventsEmptyState({ onPlanEvent }: AcademicEvents
       </div>
 
       {/* Suggestions Cards */}
+      {hasSecondarySuggestions && (
       <div className="rounded-xl border border-[var(--border)] p-4 md:p-5" style={{ background: 'var(--surface)' }}>
         <h3 className="font-bold text-xs md:text-sm text-[var(--text)] mb-3 flex items-center gap-2">
           <Sparkles size={16} className="text-purple-600 dark:text-purple-300" /> {t('academicEvents.suggestionsTitle')}
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {/* Suggestion 1: Concours 6e */}
+          {allow('CONCOURS_ENTREE') && (
           <div className="p-3.5 rounded-xl border border-purple-500/20 bg-purple-500/5 flex flex-col justify-between gap-3">
             <div>
               <div className="flex items-center gap-2 mb-1.5">
@@ -55,8 +62,10 @@ export default function AcademicEventsEmptyState({ onPlanEvent }: AcademicEvents
               {t('academicEvents.planAction')} <ArrowRight size={13} />
             </button>
           </div>
+          )}
 
           {/* Suggestion 2: Choix LV2 */}
+          {allow('CHOIX_LV2') && (
           <div className="p-3.5 rounded-xl border border-blue-500/20 bg-blue-500/5 flex flex-col justify-between gap-3">
             <div>
               <div className="flex items-center gap-2 mb-1.5">
@@ -78,8 +87,10 @@ export default function AcademicEventsEmptyState({ onPlanEvent }: AcademicEvents
               {t('academicEvents.planAction')} <ArrowRight size={13} />
             </button>
           </div>
+          )}
 
           {/* Suggestion 3: Rentrée */}
+          {allow('RENTREE_6E_5E') && (
           <div className="p-3.5 rounded-xl border border-success/20 bg-success/5 flex flex-col justify-between gap-3">
             <div>
               <div className="flex items-center gap-2 mb-1.5">
@@ -101,8 +112,10 @@ export default function AcademicEventsEmptyState({ onPlanEvent }: AcademicEvents
               {t('academicEvents.planAction')} <ArrowRight size={13} />
             </button>
           </div>
+          )}
         </div>
       </div>
+      )}
     </div>
   )
 }

@@ -12,6 +12,7 @@ import { useT } from '@/lib/i18n'
 import { useUnreadMessagesCount } from '@/hooks/useUnreadMessagesCount'
 import { useUnreadBabillardCount } from '@/hooks/useUnreadBabillardCount'
 import { AppSidebarDrawer } from '@/components/shell/AppSidebarDrawer'
+import type { SchoolCapabilities } from '@/lib/schoolCapabilities'
 import type { TeacherSection, UserInfo } from '../_types'
 
 interface NavItem {
@@ -35,7 +36,7 @@ interface NavGroup {
 // - 'icon' : icône importée de lucide-react
 // - 'label': titre affiché dans le menu
 // ==========================================================================
-function buildNav(user: UserInfo | null | undefined, pendingGrades: number | undefined, messagesNonLus: number, babillardNonLus: number, tnav: ReturnType<typeof useT>, tcommon: ReturnType<typeof useT>): NavGroup[] {
+function buildNav(user: UserInfo | null | undefined, pendingGrades: number | undefined, messagesNonLus: number, babillardNonLus: number, tnav: ReturnType<typeof useT>, tcommon: ReturnType<typeof useT>, capabilities?: SchoolCapabilities): NavGroup[] {
   const groups: NavGroup[] = [
     {
       items: [{ id: 'dashboard', icon: LayoutDashboard, label: tnav('sidebar.dashboard') }],
@@ -47,7 +48,9 @@ function buildNav(user: UserInfo | null | undefined, pendingGrades: number | und
         { id: 'attendance', icon: ClipboardCheck, label: tnav('sidebar.attendance') },
         { id: 'grades', icon: FileText, label: tnav('sidebar.grades'), ...(pendingGrades ? { badge: String(pendingGrades), badgeColor: 'red' as const } : {}) },
         { id: 'timetable', icon: Calendar, label: tnav('sidebar.timetable') },
-        { id: 'correction-anonyme', icon: ScanSearch, label: tnav('sidebar.correctionAnonyme') },
+        ...(capabilities?.correctionAnonyme !== false
+          ? [{ id: 'correction-anonyme' as const, icon: ScanSearch, label: tnav('sidebar.correctionAnonyme') }]
+          : []),
       ],
     },
     {
@@ -62,7 +65,9 @@ function buildNav(user: UserInfo | null | undefined, pendingGrades: number | und
       label: tnav('group.communication'),
       items: [
         { id: 'babillard', icon: Megaphone, label: tnav('sidebar.babillard'), ...(babillardNonLus > 0 ? { badge: String(babillardNonLus), badgeColor: 'amber' as const } : {}) },
-        { id: 'carnet-liaison', icon: NotebookPen, label: tnav('sidebar.carnetLiaison') },
+        ...(capabilities?.carnetLiaison
+          ? [{ id: 'carnet-liaison' as const, icon: NotebookPen, label: tnav('sidebar.carnetLiaison') }]
+          : []),
         { id: 'messagerie', icon: MessageCircle, label: tnav('sidebar.messagerie'), ...(messagesNonLus > 0 ? { badge: String(messagesNonLus), badgeColor: 'red' as const } : {}) },
       ],
     },
@@ -108,7 +113,7 @@ const BADGE_STYLES = {
 }
 
 export default function TeacherSidebar({
-  current, onChange, schoolName, logoUrl, onLogout, user, pendingGrades, pendingCount, mobileOpen = false, onMobileClose,
+  current, onChange, schoolName, logoUrl, onLogout, user, pendingGrades, pendingCount, capabilities, mobileOpen = false, onMobileClose,
 }: {
   current: TeacherSection
   onChange: (s: TeacherSection) => void
@@ -118,6 +123,7 @@ export default function TeacherSidebar({
   user?: UserInfo | null
   pendingGrades?: number
   pendingCount?: number
+  capabilities?: SchoolCapabilities
   mobileOpen?: boolean
   onMobileClose?: () => void
 }) {
@@ -128,7 +134,7 @@ export default function TeacherSidebar({
   const userDisplayName = user ? `${user.firstName} ${user.lastName}` : tcommon('user.loading')
   const userInitials = user ? (user.firstName[0] || '') + (user.lastName[0] || '') : '??'
 
-  const nav = buildNav(user, pendingGrades, messagesNonLus, babillardNonLus, tnav, tcommon)
+  const nav = buildNav(user, pendingGrades, messagesNonLus, babillardNonLus, tnav, tcommon, capabilities)
   const handleChange = (id: TeacherSection) => { onChange(id); onMobileClose?.() }
 
   return (

@@ -2,6 +2,7 @@ import type { PrismaClient, Prisma } from '@prisma/client';
 import type {
   SchoolAdminQueriesRepository,
   SchoolMeInfo,
+  SchoolClassCycles,
   SchoolLastBackupSettings,
   SchoolExportBundle,
   SchoolTemplateOnboarding,
@@ -14,6 +15,7 @@ import type {
   FindSchoolAuditLogsResult,
 } from '@domain/ports/repositories/SchoolAdminQueriesRepository';
 import { buildPayload } from '@infrastructure/backup/SchoolBackupService';
+import { isNiveauPrimaireOuMaternelle } from '../../../lib/classSerieValidator';
 
 export class PrismaSchoolAdminQueriesRepository implements SchoolAdminQueriesRepository {
   constructor(private readonly prisma: PrismaClient) {}
@@ -43,6 +45,25 @@ export class PrismaSchoolAdminQueriesRepository implements SchoolAdminQueriesRep
         templateCode: true,
       },
     });
+  }
+
+  async findSchoolClassCycles(schoolId: string): Promise<SchoolClassCycles> {
+    const classes = await this.prisma.class.findMany({
+      where: { schoolId },
+      select: { level: true },
+    });
+    let hasPrimaryClasses = false;
+    let hasSecondaryClasses = false;
+    for (const c of classes) {
+      if (!c.level) continue;
+      if (isNiveauPrimaireOuMaternelle(c.level)) {
+        hasPrimaryClasses = true;
+      } else {
+        hasSecondaryClasses = true;
+      }
+      if (hasPrimaryClasses && hasSecondaryClasses) break;
+    }
+    return { hasPrimaryClasses, hasSecondaryClasses };
   }
 
   async findLastBackupSettings(schoolId: string): Promise<SchoolLastBackupSettings | null> {

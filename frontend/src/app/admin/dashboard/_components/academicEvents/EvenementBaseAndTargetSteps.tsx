@@ -1,12 +1,14 @@
 'use client'
 
 import { useT } from '@/lib/i18n'
+import type { AcademicEventTypeCode } from '@/lib/schoolCapabilities'
 import { EVENT_TYPES, type ClassOption, type EventCategory } from './types'
 
 interface EvenementBaseAndTargetStepsProps {
   currentStep: number
   isConcours: boolean
   type: string
+  allowedEventTypes?: AcademicEventTypeCode[]
   onTypeChange: (newType: string) => void
   category: EventCategory
   setCategory: (c: EventCategory) => void
@@ -44,7 +46,7 @@ export default function EvenementBaseAndTargetSteps(props: EvenementBaseAndTarge
               {t('academicEvents.formType')}
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {EVENT_TYPES.map((ty) => (
+              {(props.allowedEventTypes && props.allowedEventTypes.length > 0 ? props.allowedEventTypes : EVENT_TYPES).map((ty) => (
                 <button
                   key={ty}
                   type="button"

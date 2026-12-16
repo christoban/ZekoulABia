@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { logoutUser } from '@/lib/userAuth'
 import { fetchApi } from '@/lib/fetchApi'
+import { resolveSchoolCapabilities } from '@/lib/schoolCapabilities'
 import { getUserSession, putUserSession } from '@/lib/offline/db'
 import { useT } from '@/lib/i18n'
 import EventCenterWidget from '@/features/communication/EventCenterWidget'
@@ -200,6 +201,13 @@ export default function AdminDashboard() {
     return () => window.removeEventListener('zekoulabia:open-cloture-modal', onOpenCloture)
   }, [])
 
+  const capabilities = resolveSchoolCapabilities(schoolInfo)
+
+  useEffect(() => {
+    if (section === 'carnet-liaison' && !capabilities.carnetLiaison) setSection('dashboard')
+    if (section === 'matricules' && !capabilities.matriculesMinesec) setSection('settings')
+  }, [section, capabilities.carnetLiaison, capabilities.matriculesMinesec])
+
   return (
     <div style={{ display: 'flex', height: '100dvh', overflow: 'hidden', fontFamily: 'var(--font-nunito),Nunito,sans-serif', background: 'var(--bg)' }}>
       <AdminSidebar
@@ -215,6 +223,7 @@ export default function AdminDashboard() {
         hasActivePebs={hasActivePebs}
         hasPendingGroupTransfers={hasPendingGroupTransfers}
         isPrimaire={schoolInfo?.isPrimaire}
+        capabilities={capabilities}
         mobileOpen={mobileNavOpen}
         onMobileClose={() => setMobileNavOpen(false)}
       />

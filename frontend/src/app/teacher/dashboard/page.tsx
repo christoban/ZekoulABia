@@ -9,6 +9,7 @@ import TeacherBottomNav from './_components/TeacherBottomNav'
 import TeacherToast from './_components/TeacherToast'
 import type { TeacherSection, Toast, UserInfo } from './_types'
 import { fetchApi } from '@/lib/fetchApi'
+import { resolveSchoolCapabilities, type SchoolCapabilitySource } from '@/lib/schoolCapabilities'
 import { useSyncQueue } from '@/hooks/useSyncQueue'
 import { getUserSession, putUserSession } from '@/lib/offline/db'
 import { OfflineIndicator } from '@/components/OfflineIndicator'
@@ -48,7 +49,7 @@ export default function TeacherDashboard() {
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [toasts, setToasts] = useState<Toast[]>([])
-  const [schoolInfo, setSchoolInfo] = useState<{ name: string; logoUrl: string | null } | null>(null)
+  const [schoolInfo, setSchoolInfo] = useState<(SchoolCapabilitySource & { name: string; logoUrl: string | null }) | null>(null)
   const [user, setUser] = useState<UserInfo | null>(null)
   const [pendingGrades, setPendingGrades] = useState<number>(0)
   const [changePwdOpen, setChangePwdOpen] = useState(false)
@@ -197,9 +198,16 @@ export default function TeacherDashboard() {
     return () => window.removeEventListener('zekoulabia:navigate', onNavigate)
   }, [])
 
+  const capabilities = resolveSchoolCapabilities(schoolInfo)
+
+  useEffect(() => {
+    if (section === 'carnet-liaison' && !capabilities.carnetLiaison) setSection('dashboard')
+    if (section === 'correction-anonyme' && !capabilities.correctionAnonyme) setSection('dashboard')
+  }, [section, capabilities.carnetLiaison, capabilities.correctionAnonyme])
+
   return (
     <div style={{ display: 'flex', height: '100dvh', overflow: 'hidden', background: 'var(--bg)', fontFamily: 'var(--font-nunito),Nunito,sans-serif' }}>
-      <TeacherSidebar current={section} onChange={setSection} schoolName={schoolInfo?.name} logoUrl={schoolInfo?.logoUrl} onLogout={logoutUser} user={user} pendingGrades={pendingGrades} pendingCount={pendingCount} mobileOpen={mobileNavOpen} onMobileClose={() => setMobileNavOpen(false)} />
+      <TeacherSidebar current={section} onChange={setSection} schoolName={schoolInfo?.name} logoUrl={schoolInfo?.logoUrl} onLogout={logoutUser} user={user} pendingGrades={pendingGrades} pendingCount={pendingCount} capabilities={capabilities} mobileOpen={mobileNavOpen} onMobileClose={() => setMobileNavOpen(false)} />
 
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minWidth: 0 }}>
         <TeacherTopbar
@@ -225,6 +233,7 @@ export default function TeacherDashboard() {
           showToast={showToast}
           tnav={tnav}
           tcommon={tcommon}
+          capabilities={capabilities}
         />
       </div>
 

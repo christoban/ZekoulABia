@@ -5,6 +5,7 @@ import type { MarquerEntreeCarnetLueUseCase } from '@application/carnetLiaison/M
 import type { RepondreEntreeCarnetUseCase } from '@application/carnetLiaison/RepondreEntreeCarnetUseCase';
 import type { RelancerParentsNonLusCarnetUseCase } from '@application/carnetLiaison/RelancerParentsNonLusCarnetUseCase';
 import type { LiaisonCategory } from '@domain/types/enums';
+import type { CarnetLiaisonRepository } from '@domain/ports/repositories/CarnetLiaisonRepository';
 import type { AIActionAuditPort } from '@domain/ports/services/AIActionAuditPort';
 
 const CARNET_TEMPLATES = [
@@ -26,14 +27,39 @@ export class CarnetLiaisonController {
     private readonly repondreEntree: RepondreEntreeCarnetUseCase,
     private readonly relancerParents: RelancerParentsNonLusCarnetUseCase,
     private readonly audit?: AIActionAuditPort,
+    private readonly carnetRepository?: CarnetLiaisonRepository,
   ) {}
 
-  templates = (_req: Request, res: Response): void => {
-    res.json({ success: true, data: CARNET_TEMPLATES });
+  private async verifierEligibilitePrimaire(
+    req: Request,
+    res: Response,
+    classId?: string | null,
+  ): Promise<boolean> {
+    if (!this.carnetRepository || !req.user?.schoolId) return true;
+    const autorise = await this.carnetRepository.estNiveauPrimaire(req.user.schoolId, classId);
+    if (!autorise) {
+      res.status(403).json({
+        success: false,
+        code: 'CARNET_LIAISON_PRIMARY_ONLY',
+        message: 'Le carnet de liaison numérique est réservé aux établissements et classes du cycle maternelle/primaire.',
+      });
+      return false;
+    }
+    return true;
+  }
+
+  templates = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!(await this.verifierEligibilitePrimaire(req, res))) return;
+      res.json({ success: true, data: CARNET_TEMPLATES });
+    } catch (error) {
+      this.handleError(error, res, next);
+    }
   };
 
   parentInbox = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
+      if (!(await this.verifierEligibilitePrimaire(req, res))) return;
       const user = req.user!;
       const { academicYearId, studentId } = req.query as { academicYearId?: string; studentId?: string };
       const data = await this.listerCarnet.listerBoiteUnifieeParent({
@@ -50,6 +76,7 @@ export class CarnetLiaisonController {
 
   listerParEleve = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
+      if (!(await this.verifierEligibilitePrimaire(req, res))) return;
       const user = req.user!;
       const studentId = req.params.studentId as string;
       const { academicYearId, category } = req.query as { academicYearId?: string; category?: string };
@@ -73,6 +100,7 @@ export class CarnetLiaisonController {
     try {
       const user = req.user!;
       const classId = req.params.classId as string;
+      if (!(await this.verifierEligibilitePrimaire(req, res, classId))) return;
       const { academicYearId, category } = req.query as { academicYearId?: string; category?: string };
       const entries = await this.listerCarnet.listerPourClasse({
         classId,
@@ -111,6 +139,7 @@ export class CarnetLiaisonController {
         res.status(403).json({ success: false, message: 'Accès refusé' });
         return;
       }
+      if (!(await this.verifierEligibilitePrimaire(req, res, body.classId ?? null))) return;
 
       const result = await this.creerEntree.execute({
         schoolId: user.schoolId,
@@ -154,6 +183,7 @@ export class CarnetLiaisonController {
 
   marquerLu = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
+      if (!(await this.verifierEligibilitePrimaire(req, res))) return;
       const user = req.user!;
       await this.marquerLue.execute({
         entryId: req.params.id as string,
@@ -169,6 +199,7 @@ export class CarnetLiaisonController {
 
   repondre = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
+      if (!(await this.verifierEligibilitePrimaire(req, res))) return;
       const user = req.user!;
       const { confirmed, replyText, clientRecordedAt } = req.body as {
         confirmed?: boolean;
@@ -196,6 +227,7 @@ export class CarnetLiaisonController {
 
   relancer = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
+      if (!(await this.verifierEligibilitePrimaire(req, res))) return;
       const user = req.user!;
       const result = await this.relancerParents.execute({
         entryId: req.params.id as string,

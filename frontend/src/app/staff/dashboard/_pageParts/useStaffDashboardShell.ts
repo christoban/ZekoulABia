@@ -1,9 +1,10 @@
 'use client'
 
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { fetchApi } from '@/lib/fetchApi'
 import { getUserSession, putUserSession } from '@/lib/offline/db'
+import { resolveSchoolCapabilities, type SchoolCapabilitySource } from '@/lib/schoolCapabilities'
 import { getSectionsFromPermissions, type StaffSection, type SessionUser, type Toast } from '../_types'
 import { preloadStaffData } from './staffPreload'
 
@@ -12,7 +13,6 @@ const DEFAULT_ALLOWED_SECTIONS: StaffSection[] = [
   'mon-profil-rh',
   'notifications',
   'babillard',
-  'carnet-liaison',
   'messagerie',
   'moderation-messagerie',
   'sync-offline',
@@ -38,9 +38,24 @@ export function useStaffDashboardShell() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [toasts, setToasts] = useState<Toast[]>([])
   const [sessionUser, setSessionUser] = useState<SessionUser | null>(null)
-  const [allowedSections, setAllowedSections] = useState<Set<StaffSection>>(() => new Set(DEFAULT_ALLOWED_SECTIONS))
+  const [allowedSectionsRaw, setAllowedSectionsRaw] = useState<Set<StaffSection>>(() => new Set(DEFAULT_ALLOWED_SECTIONS))
+  const [schoolInfo, setSchoolInfo] = useState<(SchoolCapabilitySource & { name?: string; logoUrl?: string | null }) | null>(null)
   const [schoolName, setSchoolName] = useState<string | undefined>(undefined)
   const [logoUrl, setLogoUrl] = useState<string | null>(null)
+
+  const capabilities = useMemo(() => resolveSchoolCapabilities(schoolInfo), [schoolInfo])
+  const allowedSections = useMemo(() => {
+    const filtered = new Set(allowedSectionsRaw)
+    if (!capabilities.carnetLiaison) filtered.delete('carnet-liaison')
+    if (!capabilities.correctionAnonyme) filtered.delete('anonymat')
+    if (!capabilities.orientation) filtered.delete('orientation')
+    if (!capabilities.concoursEntree) filtered.delete('concours')
+    return filtered
+  }, [allowedSectionsRaw, capabilities])
+
+  useEffect(() => {
+    if (!allowedSections.has(section)) setSection('dashboard')
+  }, [allowedSections, section])
   const [changePwdOpen, setChangePwdOpen] = useState(false)
   const [hasActiveEntranceExam, setHasActiveEntranceExam] = useState(false)
 
@@ -87,10 +102,11 @@ export function useStaffDashboardShell() {
         const user = JSON.parse(raw) as SessionUser
         setSessionUser(user)
         const allowed = getSectionsFromPermissions(user.permissions ?? [])
-        setAllowedSections(allowed)
+        setAllowedSectionsRaw(allowed)
 
         getUserSession(user.userId).then(saved => {
           if (saved?.schoolInfo) {
+            setSchoolInfo(saved.schoolInfo as SchoolCapabilitySource & { name?: string; logoUrl?: string | null })
             setSchoolName(saved.schoolInfo.name)
             setLogoUrl(saved.schoolInfo.logoUrl ?? null)
           }
@@ -124,6 +140,7 @@ export function useStaffDashboardShell() {
       })
       .then(d => {
         if (d.success) {
+          setSchoolInfo(d.data)
           setSchoolName(d.data.name)
           setLogoUrl(d.data.logoUrl ?? null)
           try {

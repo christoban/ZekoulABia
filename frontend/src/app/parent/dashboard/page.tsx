@@ -23,6 +23,7 @@ import SectionParentAcademicProfile from './_components/SectionParentAcademicPro
 import SectionParentChildProfile from './_components/SectionParentChildProfile'
 import type { ParentSection, Toast, UserInfo } from './_types'
 import { fetchApi } from '@/lib/fetchApi'
+import { resolveSchoolCapabilities, type SchoolCapabilitySource } from '@/lib/schoolCapabilities'
 import { OfflineIndicator } from '@/components/OfflineIndicator'
 import { putCachedData, getUserSession, putUserSession } from '@/lib/offline/db'
 import { useT } from '@/lib/i18n'
@@ -52,7 +53,7 @@ const PARENT_ASSISTANT_SUGGESTIONS = [
 
 let toastId = 0
 
-interface SchoolInfo { name: string; logoUrl: string | null }
+type SchoolInfo = SchoolCapabilitySource & { name: string; logoUrl: string | null }
 
 export default function ParentDashboard() {
   const tnav = useT('navigation')
@@ -103,7 +104,7 @@ export default function ParentDashboard() {
         setUser({ id: sessionUser.userId, firstName: sessionUser.firstName ?? '', lastName: sessionUser.nomComplet?.split(' ').slice(1).join(' ') ?? '', email: '', role: sessionUser.role })
         getUserSession(sessionUser.userId).then(saved => {
           if (saved) {
-            if (saved.schoolInfo) setSchool({ name: saved.schoolInfo.name, logoUrl: saved.schoolInfo.logoUrl })
+            if (saved.schoolInfo) setSchool(saved.schoolInfo as SchoolInfo)
             if (saved.fullProfile) setUser(saved.fullProfile as unknown as UserInfo)
           }
         }).catch(() => {})
@@ -335,26 +336,26 @@ export default function ParentDashboard() {
             await putCachedData('babillard:counts', counts)
           }
         } catch { /* ignore */ }
-        // 7. Carnet de liaison (templates + boîte parent)
-        try {
-          const [tplRes, inboxRes] = await Promise.all([
-            fetchApi('/api/v2/carnet-liaison/templates', { credentials: 'include' }).then(r => r.json()).catch(() => null),
-            fetchApi('/api/v2/carnet-liaison/parent/inbox', { credentials: 'include' }).then(r => r.json()).catch(() => null),
-          ])
-          if (tplRes?.success && Array.isArray(tplRes.data)) {
-            await putCachedData('carnet:templates', tplRes.data)
-          }
-          if (inboxRes?.success && inboxRes.data) {
-            await putCachedData('carnet:parent:inbox:ALL', {
-              items: Array.isArray(inboxRes.data.items) ? inboxRes.data.items : [],
-              unreadCarnetCount: Number(inboxRes.data.unreadCarnetCount ?? 0),
-              pendingConfirmationsCount: Number(inboxRes.data.pendingConfirmationsCount ?? 0),
-            })
-          }
-        } catch { /* ignore */ }
+        // 7. Carnet de liaison (uniquement pour les établissements du cycle primaire/maternelle)
+        if (resolveSchoolCapabilities(school).carnetLiaison) {
+          try {
+            const [tplRes, inboxRes] = await Promise.all([
+              fetchApi('/api/v2/carnet-liaison/templates', { credentials: 'include' }).then(r => r.json()).catch(() => null),
+              fetchApi('/api/v2/carnet-liaison/parent/inbox', { credentials: 'include' }).then(r => r.json()).catch(() => null),
+            ])
+            if (tplRes?.success && Array.isArray(tplRes.data)) await putCachedData('carnet:templates', tplRes.data)
+            if (inboxRes?.success && inboxRes.data) {
+              await putCachedData('carnet:parent:inbox:ALL', {
+                items: Array.isArray(inboxRes.data.items) ? inboxRes.data.items : [],
+                unreadCarnetCount: Number(inboxRes.data.unreadCarnetCount ?? 0),
+                pendingConfirmationsCount: Number(inboxRes.data.pendingConfirmationsCount ?? 0),
+              })
+            }
+          } catch { /* ignore */ }
+        }
       } catch { /* silent */ }
     })()
-  }, [user])
+  }, [user, school])
 
   const showToast = useCallback((msg: string, type: Toast['type'] = 'success') => {
     const id = ++toastId
@@ -378,9 +379,14 @@ export default function ParentDashboard() {
     return () => window.removeEventListener('zekoulabia:navigate', onNavigate)
   }, [])
 
+  const capabilities = resolveSchoolCapabilities(school)
+  useEffect(() => {
+    if (section === 'carnet-liaison' && !capabilities.carnetLiaison) setSection('children')
+  }, [section, capabilities.carnetLiaison])
+
   return (
     <div style={{ display: 'flex', height: '100dvh', overflow: 'hidden', background: 'var(--bg)', fontFamily: 'var(--font-nunito),Nunito,sans-serif' }}>
-      <ParentSidebar current={section} onChange={setSection} onLogout={logoutUser} user={user} school={school} mobileOpen={mobileNavOpen} onMobileClose={() => setMobileNavOpen(false)} />
+      <ParentSidebar current={section} onChange={setSection} onLogout={logoutUser} user={user} school={school} capabilities={capabilities} mobileOpen={mobileNavOpen} onMobileClose={() => setMobileNavOpen(false)} />
 
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minWidth: 0 }}>
         <ParentTopbar
@@ -470,7 +476,7 @@ export default function ParentDashboard() {
               <Babillard role={user?.role ?? 'PARENT'} title={tnav('sidebar.babillard')} subtitle={tnav('group.communication')} currentUserId={user?.id} />
             </div>
           )}
-          {visitedSections.has('carnet-liaison') && (
+          {visitedSections.has('carnet-liaison') && capabilities.carnetLiaison && (
             <div style={{ display: section === 'carnet-liaison' ? 'contents' : 'none' }}>
               <CarnetLiaisonView role="PARENT" onToast={showToast} />
             </div>

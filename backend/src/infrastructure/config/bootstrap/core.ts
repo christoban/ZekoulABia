@@ -27,6 +27,7 @@ import { PrismaStudentFollowUpRepository } from '@infrastructure/persistence/pri
 import { PrismaSuiviRBACRepository } from '@infrastructure/persistence/prisma/PrismaSuiviRBACRepository';
 import { PrismaAcademicEventRepository } from '@infrastructure/persistence/prisma/PrismaAcademicEventRepository';
 import { PrismaEntranceExamRepository } from '@infrastructure/persistence/prisma/PrismaEntranceExamRepository';
+import { PrismaSchoolAdminQueriesRepository } from '@infrastructure/persistence/prisma/PrismaSchoolAdminQueriesRepository';
 import { PrismaCoreDomainQueryRepository } from '@infrastructure/persistence/prisma/PrismaCoreDomainQueryRepository';
 import { PrismaLv2ChoiceRepository } from '@infrastructure/persistence/prisma/PrismaLv2ChoiceRepository';
 import { PrismaAnneeAcademiqueRepository } from '@infrastructure/persistence/prisma/PrismaAnneeAcademiqueRepository';
@@ -141,8 +142,17 @@ export function registerCoreRoutes(app: Application, prismaParam: typeof prisma 
   const notifierEvenement = (schoolId: string, roles: string[], titre: string, corps: string) =>
     notifierEvenementAcademique(p, schoolId, roles, titre, corps);
   const smsNotificationAdapter = new SmsNotificationAdapter();
+  const schoolAdminQueriesRepository = new PrismaSchoolAdminQueriesRepository(p);
   const academicEventController = new AcademicEventController(
-    new CreerEvenementAcademiqueUseCase(academicEventRepository, lv2ChoiceRepository, anneeRepository, smsNotificationAdapter, entranceExamRepository, notifierEvenement),
+    new CreerEvenementAcademiqueUseCase(
+      academicEventRepository,
+      lv2ChoiceRepository,
+      anneeRepository,
+      smsNotificationAdapter,
+      entranceExamRepository,
+      notifierEvenement,
+      schoolAdminQueriesRepository,
+    ),
     new DeclencherEvenementUseCase(academicEventRepository, lv2ChoiceRepository, anneeRepository, notifierEvenement, smsNotificationAdapter, entranceExamRepository),
     new AjusterFenetreEvenementUseCase(academicEventRepository, lv2ChoiceRepository),
     new ListerEvenementsUseCase(academicEventRepository),

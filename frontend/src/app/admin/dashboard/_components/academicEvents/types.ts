@@ -1,6 +1,9 @@
+import type { AcademicEventTypeCode } from '@/lib/schoolCapabilities'
+
 export interface ModalNouvelEvenementProps {
   isOpen: boolean
   initialType?: string
+  allowedEventTypes?: AcademicEventTypeCode[]
   onClose: () => void
   onSuccess: () => void
   onToast: (msg: string, type?: 'success' | 'error' | 'info' | 'warning') => void

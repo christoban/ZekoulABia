@@ -11,6 +11,7 @@ import type { ClassOption, EventCategory, ModalNouvelEvenementProps, SubjectItem
 export default function ModalNouvelEvenement({
   isOpen,
   initialType,
+  allowedEventTypes,
   onClose,
   onSuccess,
   onToast,
@@ -67,12 +68,16 @@ export default function ModalNouvelEvenement({
 
   useEffect(() => {
     if (!isOpen) return
-    const selType = initialType || 'CONCOURS_ENTREE'
+    const fallbackType = allowedEventTypes?.[0] ?? 'CONCOURS_ENTREE'
+    const selType =
+      initialType && (!allowedEventTypes || allowedEventTypes.includes(initialType as typeof fallbackType))
+        ? initialType
+        : fallbackType
     setType(selType)
     generateDefaultTitle(selType)
     setTargetRoles(selType === 'CONCOURS_ENTREE' ? ['ADMIN', 'STAFF'] : ['ADMIN', 'TEACHER', 'PARENT'])
     setCurrentStep(1)
-  }, [isOpen, initialType])
+  }, [isOpen, initialType, allowedEventTypes])
 
   useEffect(() => {
     if (!isOpen) return
@@ -264,6 +269,7 @@ export default function ModalNouvelEvenement({
             currentStep={currentStep}
             isConcours={isConcours}
             type={type}
+            allowedEventTypes={allowedEventTypes}
             onTypeChange={handleTypeChange}
             category={category}
             setCategory={setCategory}

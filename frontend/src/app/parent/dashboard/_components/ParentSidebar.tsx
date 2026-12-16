@@ -7,6 +7,7 @@ import { useT } from '@/lib/i18n'
 import { useUnreadMessagesCount } from '@/hooks/useUnreadMessagesCount'
 import { useUnreadBabillardCount } from '@/hooks/useUnreadBabillardCount'
 import { AppSidebarDrawer } from '@/components/shell/AppSidebarDrawer'
+import type { SchoolCapabilities } from '@/lib/schoolCapabilities'
 import type { ParentSection } from '../_types'
 
 interface NavItem {
@@ -31,12 +32,13 @@ const BADGE_STYLES = {
 interface UserInfo { id: string; firstName: string; lastName: string; role: string; avatarUrl?: string | null }
 interface SchoolInfo { name: string; logoUrl: string | null }
 
-export default function ParentSidebar({ current, onChange, onLogout, user, school, mobileOpen = false, onMobileClose }: {
+export default function ParentSidebar({ current, onChange, onLogout, user, school, capabilities, mobileOpen = false, onMobileClose }: {
   current: ParentSection
   onChange: (s: ParentSection) => void
   onLogout?: () => void
   user?: UserInfo | null
   school?: SchoolInfo | null
+  capabilities?: SchoolCapabilities
   mobileOpen?: boolean
   onMobileClose?: () => void
 }) {
@@ -79,7 +81,9 @@ export default function ParentSidebar({ current, onChange, onLogout, user, schoo
         { id: 'apee', icon: HandCoins, label: tnav('sidebar.apee') },
         { id: 'library', icon: BookOpen, label: tnav('sidebar.readings') },
         { id: 'babillard', icon: Megaphone, label: tnav('sidebar.babillard'), ...(babillardNonLus > 0 ? { badge: String(babillardNonLus), badgeColor: 'amber' as const } : {}) },
-        { id: 'carnet-liaison', icon: NotebookPen, label: tnav('sidebar.carnetLiaison') },
+        ...(capabilities?.carnetLiaison
+          ? [{ id: 'carnet-liaison' as const, icon: NotebookPen, label: tnav('sidebar.carnetLiaison') }]
+          : []),
         { id: 'messagerie', icon: MessageCircle, label: tnav('sidebar.messagerie'), ...(messagesNonLus > 0 ? { badge: String(messagesNonLus), badgeColor: 'red' as const } : {}) },
         // notifications retiré — redondant avec la cloche (permanente sur tous les écrans),
         // qui offre désormais un lien « Voir tout » vers cette même page.
