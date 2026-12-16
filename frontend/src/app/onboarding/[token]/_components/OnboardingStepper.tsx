@@ -146,3 +146,4 @@ export default function OnboardingStepper({ step, maxReachedStep, onSelectStep }
     </nav>
   )
 }
+

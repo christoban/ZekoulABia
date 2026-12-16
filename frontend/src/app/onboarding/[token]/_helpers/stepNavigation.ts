@@ -53,3 +53,4 @@ export function resolveStepNavigation(params: {
 
   return { allowed: true, nextStep: targetStep }
 }
+

@@ -79,3 +79,4 @@ describe('Onboarding — navigation entre étapes', () => {
     expect(enOnboarding.phase1.step4.edit).toBeTruthy()
   })
 })
+
