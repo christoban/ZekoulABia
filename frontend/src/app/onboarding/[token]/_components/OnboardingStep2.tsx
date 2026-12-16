@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Eye, EyeOff } from 'lucide-react'
+import { ArrowLeft, Eye, EyeOff } from 'lucide-react'
 import PasswordStrengthBar from '@/components/PasswordStrengthBar'
 import { useT } from '@/lib/i18n'
 import type { FormData } from '../_helpers/types'
@@ -43,9 +43,25 @@ export default function OnboardingStep2({
       <button
         type="button"
         onClick={onBack}
-        style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 14, fontWeight: 700, color: 'var(--text3)', cursor: 'pointer', background: 'none', border: 'none', fontFamily: 'inherit', marginBottom: 16, padding: 0 }}
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          alignSelf: 'flex-start',
+          gap: 6,
+          fontSize: 13,
+          fontWeight: 700,
+          color: 'var(--text2)',
+          cursor: 'pointer',
+          background: 'var(--surface-2)',
+          border: '1px solid var(--border)',
+          borderRadius: 8,
+          fontFamily: 'inherit',
+          marginBottom: 16,
+          padding: '6px 12px',
+        }}
       >
-        {t('phase1.step2.back')}
+        <ArrowLeft size={15} strokeWidth={2.2} />
+        <span>{t('phase1.step2.back')}</span>
       </button>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>

@@ -17,6 +17,7 @@ import {
   verifyInviteTokenApi,
 } from './onboardingApi'
 import type { FormData, InviteData, LoadState, PreviewData, Step } from './types'
+import { resolveStepNavigation, type NavigableStep } from './stepNavigation'
 import { useStep3ExtraState } from './useStep3ExtraState'
 import { useTemplateScopeSync } from './useTemplateScopeSync'
 import { validateStep1Data, validateStep2Data, validateStep3Data } from './validation'
@@ -32,6 +33,7 @@ export function useOnboardingWizard() {
   const [inviteData, setInviteData] = useState<InviteData | null>(null)
   const [errorMsg, setErrorMsg] = useState('')
   const [step, setStep] = useState<Step>(1)
+  const [maxReachedStep, setMaxReachedStep] = useState<NavigableStep>(1)
   const [done, setDone] = useState(false)
   const [createdStats, setCreatedStats] = useState<{ classCount?: number; subjectCount?: number; academicYear?: string } | null>(null)
   const [submitLoading, setSubmitLoading] = useState(false)
@@ -224,32 +226,69 @@ export function useOnboardingWizard() {
     template?.code,
   ])
 
+  function validateStep(target: 1 | 2 | 3): string {
+    if (target === 1) {
+      return validateStep1Data({ form, profile, effectiveCode, templateCatalog, t })
+    }
+    if (target === 2) {
+      return validateStep2Data(form, t)
+    }
+    return validateStep3Data({
+      template,
+      form,
+      offers,
+      maternelleSections: extra.maternelleSections,
+      bilingualEnLevels: extra.bilingualEnLevels,
+      bilingualEnFilieres: extra.bilingualEnFilieres,
+      sarMetiers: extra.sarMetiers,
+      cfmFilieres: extra.cfmFilieres,
+      enStreamStartLevel: extra.enStreamStartLevel,
+      enGradingSystem: extra.enGradingSystem,
+      t,
+    })
+  }
+
+  function scrollTopSmooth() {
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+  }
+
+  function goToStep(target: NavigableStep) {
+    if (step !== 1 && step !== 2 && step !== 3 && step !== 4) return
+    const decision = resolveStepNavigation({
+      targetStep: target,
+      currentStep: step,
+      maxReachedStep,
+      validateStep,
+    })
+    if (decision.allowed) {
+      setStepError('')
+      setSubmitError('')
+      setStep(decision.nextStep)
+      scrollTopSmooth()
+    } else if (decision.error) {
+      if (decision.blockedAtStep && decision.blockedAtStep !== step) {
+        setStep(decision.blockedAtStep)
+      }
+      setStepError(decision.error)
+      scrollTopSmooth()
+    }
+  }
+
   function goNext() {
     setStepError('')
-    if (step === 1) {
-      const err = validateStep1Data({ form, profile, effectiveCode, templateCatalog, t })
-      if (err) { setStepError(err); return }
-      setStep(2)
-    } else if (step === 2) {
-      const err = validateStep2Data(form, t)
-      if (err) { setStepError(err); return }
-      setStep(3)
-    } else if (step === 3) {
-      const err = validateStep3Data({
-        template,
-        form,
-        offers,
-        maternelleSections: extra.maternelleSections,
-        bilingualEnLevels: extra.bilingualEnLevels,
-        bilingualEnFilieres: extra.bilingualEnFilieres,
-        sarMetiers: extra.sarMetiers,
-        cfmFilieres: extra.cfmFilieres,
-        enStreamStartLevel: extra.enStreamStartLevel,
-        enGradingSystem: extra.enGradingSystem,
-        t,
-      })
-      if (err) { setStepError(err); return }
-      setStep(4)
+    if (step === 1 || step === 2 || step === 3) {
+      const err = validateStep(step)
+      if (err) {
+        setStepError(err)
+        scrollTopSmooth()
+        return
+      }
+      const nextStep = (step + 1) as NavigableStep
+      setStep(nextStep)
+      setMaxReachedStep((prev) => (nextStep > prev ? nextStep : prev))
+      scrollTopSmooth()
     }
   }
 
@@ -295,6 +334,8 @@ export function useOnboardingWizard() {
     errorMsg,
     step,
     setStep,
+    maxReachedStep,
+    goToStep,
     done,
     createdStats,
     submitLoading,

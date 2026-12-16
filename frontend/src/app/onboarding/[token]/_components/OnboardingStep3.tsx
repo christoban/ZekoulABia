@@ -1,5 +1,6 @@
 'use client'
 
+import { ArrowLeft } from 'lucide-react'
 import { useT } from '@/lib/i18n'
 import { templateDisplayName } from '@/lib/onboarding/templateSelection'
 import type { useOnboardingWizard } from '../_helpers/useOnboardingWizard'
@@ -19,13 +20,26 @@ export default function OnboardingStep3({ w }: { w: WizardState }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
       <button
         type="button"
-        onClick={() => {
-          w.setStep(2)
-          w.setStepError('')
+        onClick={() => w.goToStep(2)}
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          alignSelf: 'flex-start',
+          gap: 6,
+          fontSize: 13,
+          fontWeight: 700,
+          color: 'var(--text2)',
+          cursor: 'pointer',
+          background: 'var(--surface-2)',
+          border: '1px solid var(--border)',
+          borderRadius: 8,
+          fontFamily: 'inherit',
+          marginBottom: 14,
+          padding: '6px 12px',
         }}
-        style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 14, fontWeight: 700, color: 'var(--text3)', cursor: 'pointer', background: 'none', border: 'none', fontFamily: 'inherit', marginBottom: 14, padding: 0 }}
       >
-        {t('phase1.step3.back')}
+        <ArrowLeft size={15} strokeWidth={2.2} />
+        <span>{t('phase1.step3.back')}</span>
       </button>
 
       {/* Q4 — Template détecté */}

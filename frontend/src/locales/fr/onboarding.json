@@ -53,6 +53,8 @@
     "stepper": {
       "step": "Étape",
       "of": "sur",
+      "goToStep": "Aller à l'étape",
+      "lockedStep": "Complétez l'étape actuelle pour débloquer",
       "labels": {
         "establishment": "Établissement",
         "admin": "Administrateur",
@@ -509,6 +511,7 @@
       "title": "Vérification finale",
       "subtitle": "Relisez avant de soumettre votre dossier.",
       "back": "Retour",
+      "edit": "Modifier",
       "establishmentSection": "Établissement",
       "adminSection": "Administrateur",
       "configSection": "Configuration",

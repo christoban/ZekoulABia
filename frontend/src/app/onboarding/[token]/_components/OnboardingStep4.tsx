@@ -1,5 +1,6 @@
 'use client'
 
+import { ArrowLeft, Pencil } from 'lucide-react'
 import { useT } from '@/lib/i18n'
 import { templateDisplayName } from '@/lib/onboarding/templateSelection'
 import {
@@ -20,18 +21,41 @@ export default function OnboardingStep4({ w }: { w: WizardState }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
       <button
         type="button"
-        onClick={() => {
-          w.setStep(3)
-          w.setSubmitError('')
+        onClick={() => w.goToStep(3)}
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          alignSelf: 'flex-start',
+          gap: 6,
+          fontSize: 13,
+          fontWeight: 700,
+          color: 'var(--text2)',
+          cursor: 'pointer',
+          background: 'var(--surface-2)',
+          border: '1px solid var(--border)',
+          borderRadius: 8,
+          fontFamily: 'inherit',
+          marginBottom: 14,
+          padding: '6px 12px',
         }}
-        style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 14, fontWeight: 700, color: 'var(--text3)', cursor: 'pointer', background: 'none', border: 'none', fontFamily: 'inherit', marginBottom: 14, padding: 0 }}
       >
-        {t('phase1.step4.back')}
+        <ArrowLeft size={15} strokeWidth={2.2} />
+        <span>{t('phase1.step4.back')}</span>
       </button>
 
       {/* Établissement summary */}
       <div style={{ background: 'var(--surface)', border: '1.5px solid var(--border)', borderRadius: 12, padding: '14px 16px', marginBottom: 10 }}>
-        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 10 }}>{t('phase1.step4.establishmentSection')}</div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{t('phase1.step4.establishmentSection')}</div>
+          <button
+            type="button"
+            onClick={() => w.goToStep(1)}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 700, color: 'var(--primary)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: '2px 6px', borderRadius: 6 }}
+          >
+            <Pencil size={12} strokeWidth={2.2} />
+            <span>{t('phase1.step4.edit')}</span>
+          </button>
+        </div>
         {form.logoBase64 && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, padding: '8px 0', borderBottom: '1px solid var(--bg2)' }}>
             <img src={form.logoBase64} alt="Logo" style={{ width: 44, height: 44, borderRadius: 10, objectFit: 'cover', border: '1.5px solid var(--border)' }} />
@@ -59,7 +83,17 @@ export default function OnboardingStep4({ w }: { w: WizardState }) {
 
       {/* Admin summary */}
       <div style={{ background: 'var(--surface)', border: '1.5px solid var(--border)', borderRadius: 12, padding: '14px 16px', marginBottom: 10 }}>
-        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 10 }}>{t('phase1.step4.adminSection')}</div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{t('phase1.step4.adminSection')}</div>
+          <button
+            type="button"
+            onClick={() => w.goToStep(2)}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 700, color: 'var(--primary)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: '2px 6px', borderRadius: 6 }}
+          >
+            <Pencil size={12} strokeWidth={2.2} />
+            <span>{t('phase1.step4.edit')}</span>
+          </button>
+        </div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px 20px' }}>
           {[
             { labelKey: 'phase1.step4.fields.firstName', val: form.adminPrenom },
@@ -79,8 +113,18 @@ export default function OnboardingStep4({ w }: { w: WizardState }) {
       {/* Structure summary */}
       {template && (
         <div style={{ background: 'var(--surface)', border: '1.5px solid var(--border)', borderRadius: 12, padding: '14px 16px', marginBottom: 10 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 10 }}>
-            {t('phase1.step4.configSection')}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+              {t('phase1.step4.configSection')}
+            </div>
+            <button
+              type="button"
+              onClick={() => w.goToStep(3)}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 700, color: 'var(--primary)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: '2px 6px', borderRadius: 6 }}
+            >
+              <Pencil size={12} strokeWidth={2.2} />
+              <span>{t('phase1.step4.edit')}</span>
+            </button>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px 20px' }}>
             <div>

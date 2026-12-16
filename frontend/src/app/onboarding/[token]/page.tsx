@@ -3,10 +3,10 @@
 import { useState } from 'react'
 import { useT } from '@/lib/i18n'
 import ZekoulLogo from '@/components/brand/ZekoulLogo'
-import { STEPPER_LABELS } from './_helpers/constants'
 import { useOnboardingWizard } from './_helpers/useOnboardingWizard'
 import { Alert } from './_components/OnboardingPrimitives'
 import { OnboardingDoneScreen, OnboardingInvalidScreen, OnboardingLoadingScreen } from './_components/OnboardingStateScreens'
+import OnboardingStepper from './_components/OnboardingStepper'
 import OnboardingStep1 from './_components/OnboardingStep1'
 import OnboardingStep2 from './_components/OnboardingStep2'
 import OnboardingStep3 from './_components/OnboardingStep3'
@@ -17,22 +17,6 @@ export default function OnboardingPage() {
   const t = useT('onboarding')
   const w = useOnboardingWizard()
   const [multiCompartmentMode, setMultiCompartmentMode] = useState(false)
-
-  const Stepper = (
-    <div style={{ marginBottom: 24 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-        <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text2)' }}>
-          {t('phase1.stepper.step')} {w.step} / {STEPPER_LABELS.length}
-        </span>
-        <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text3)' }}>
-          {t(STEPPER_LABELS.find((s) => s.n === w.step)?.key ?? '')}
-        </span>
-      </div>
-      <div style={{ height: 6, borderRadius: 3, background: 'var(--border)', overflow: 'hidden' }}>
-        <div style={{ height: '100%', width: `${(w.step / STEPPER_LABELS.length) * 100}%`, background: 'linear-gradient(90deg,var(--primary),var(--primary-hover))', borderRadius: 3, transition: 'width 0.4s ease' }} />
-      </div>
-    </div>
-  )
 
   let content: React.ReactNode
   if (w.loadState === 'loading') {
@@ -62,7 +46,13 @@ export default function OnboardingPage() {
           </div>
         </div>
 
-        {w.step <= 4 && Stepper}
+        {w.step <= 4 && (
+          <OnboardingStepper
+            step={w.step}
+            maxReachedStep={w.maxReachedStep}
+            onSelectStep={w.goToStep}
+          />
+        )}
         {w.stepError && <Alert msg={w.stepError} type="error" />}
 
         {w.step === 1 && (
@@ -108,10 +98,7 @@ export default function OnboardingPage() {
             setShowPwd={w.setShowPwd}
             showConfirm={w.showConfirm}
             setShowConfirm={w.setShowConfirm}
-            onBack={() => {
-              w.setStep(1)
-              w.setStepError('')
-            }}
+            onBack={() => w.goToStep(1)}
             onNext={w.goNext}
           />
         )}

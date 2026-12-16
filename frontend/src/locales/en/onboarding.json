@@ -53,6 +53,8 @@
     "stepper": {
       "step": "Step",
       "of": "of",
+      "goToStep": "Go to step",
+      "lockedStep": "Complete the current step to unlock",
       "labels": {
         "establishment": "School",
         "admin": "Administrator",
@@ -509,6 +511,7 @@
       "title": "Final Review",
       "subtitle": "Review before submitting your application.",
       "back": "Back",
+      "edit": "Edit",
       "establishmentSection": "School",
       "adminSection": "Administrator",
       "configSection": "Configuration",
