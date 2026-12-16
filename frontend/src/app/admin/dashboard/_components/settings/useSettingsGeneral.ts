@@ -3,6 +3,7 @@
 import type React from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { fetchApi } from '@/lib/fetchApi'
+import { getLogoErrorMessage, getLogoSuccessMessage, prepareLogoImage } from '@/lib/image/compressLogoImage'
 import { getCachedData, putCachedData } from '@/lib/offline/db'
 import { type Language, useChangeLanguage, useLanguage, useT } from '@/lib/i18n'
 import {
@@ -237,25 +238,39 @@ export function useSettingsGeneral({ activeTab, schoolInfo, onToast, onLogoUpdat
 
   async function handleLogoChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
+    e.target.value = ''
     if (!file) return
-    if (file.size > 1.5 * 1024 * 1024) { onToast(t('settings.profile.logo_too_large'), 'error'); return }
-    const reader = new FileReader()
-    reader.onload = async () => {
-      const logoBase64 = reader.result as string
+    const uiLang: 'fr' | 'en' = lang === 'en' ? 'en' : 'fr'
+    setLogoLoading(true)
+    try {
+      const processed = await prepareLogoImage(file)
+      if (!processed.ok) {
+        onToast(getLogoErrorMessage(processed, uiLang), 'error')
+        return
+      }
+      const logoBase64 = processed.dataUrl
       setLogoPreview(logoBase64)
-      setLogoLoading(true)
-      try {
-        const res = await fetchApi('/api/v2/school/logo', { method: 'PATCH', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ logoBase64 }) })
-        const data = await res.json()
-        if (!data.success) throw new Error(data.message || t('common.error'))
-        onLogoUpdate?.(logoBase64)
-        onToast(t('settings.profile.toast_logo_updated'), 'success')
-      } catch (err: unknown) {
-        onToast(err instanceof Error ? err.message : t('common.error'), 'error')
-        setLogoPreview(schoolInfo?.logoUrl ?? null)
-      } finally { setLogoLoading(false) }
+      const res = await fetchApi('/api/v2/school/logo', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ logoBase64 }),
+      })
+      const data = await res.json()
+      if (!data.success) throw new Error(data.message || t('common.error'))
+      onLogoUpdate?.(logoBase64)
+      onToast(
+        processed.wasCompressed
+          ? getLogoSuccessMessage(processed, uiLang)
+          : t('settings.profile.toast_logo_updated'),
+        'success',
+      )
+    } catch (err: unknown) {
+      onToast(err instanceof Error ? err.message : t('common.error'), 'error')
+      setLogoPreview(schoolInfo?.logoUrl ?? null)
+    } finally {
+      setLogoLoading(false)
     }
-    reader.readAsDataURL(file)
   }
 
   async function handleLogoDelete() {

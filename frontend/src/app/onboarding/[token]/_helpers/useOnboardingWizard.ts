@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useParams } from 'next/navigation'
 import { useT, useChangeLanguage, useLanguage } from '@/lib/i18n'
+import { getLogoErrorMessage, getLogoSuccessMessage, prepareLogoImage } from '@/lib/image/compressLogoImage'
 import type { TemplateCatalogEntry } from '@/lib/onboarding/templateCatalogTypes'
 import { pickEffectiveTemplateCode, suggestTemplateCode } from '@/lib/onboarding/templateSelection'
 import { resolveTemplateCandidates } from '@/lib/onboarding/resolveTemplateCandidates'
@@ -36,6 +37,9 @@ export function useOnboardingWizard() {
   const [submitLoading, setSubmitLoading] = useState(false)
   const [submitError, setSubmitError] = useState('')
   const [stepError, setStepError] = useState('')
+  const [logoError, setLogoError] = useState('')
+  const [logoStatus, setLogoStatus] = useState('')
+  const [logoProcessing, setLogoProcessing] = useState(false)
   const [showPwd, setShowPwd] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
   const [previewData, setPreviewData] = useState<PreviewData | null>(null)
@@ -108,16 +112,31 @@ export function useOnboardingWizard() {
   const ownershipOptions = useMemo(() => OWNERSHIP_KEYS.map((k) => ({ ...k, label: t(k.key) })), [t])
   const conventionOptions = useMemo(() => CONVENTION_KEYS.map((k) => ({ ...k, label: t(k.key), desc: t(k.descKey) })), [t])
 
-  function handleLogoUpload(e: React.ChangeEvent<HTMLInputElement>) {
+  async function handleLogoUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
+    e.target.value = ''
     if (!file) return
-    if (file.size > 1.5 * 1024 * 1024) {
-      setStepError(t('phase1.step1.logo.errorSize'))
-      return
+    setLogoError('')
+    setLogoStatus('')
+    setLogoProcessing(true)
+    const lang: 'fr' | 'en' = currentLang === 'en' ? 'en' : 'fr'
+    try {
+      const result = await prepareLogoImage(file)
+      if (!result.ok) {
+        setLogoError(getLogoErrorMessage(result, lang))
+        return
+      }
+      set('logoBase64')(result.dataUrl)
+      setLogoStatus(getLogoSuccessMessage(result, lang))
+    } finally {
+      setLogoProcessing(false)
     }
-    const reader = new FileReader()
-    reader.onload = () => set('logoBase64')(reader.result as string)
-    reader.readAsDataURL(file)
+  }
+
+  function clearLogo() {
+    set('logoBase64')('')
+    setLogoError('')
+    setLogoStatus('')
   }
 
   useEffect(() => {
@@ -316,6 +335,10 @@ export function useOnboardingWizard() {
     set,
     setWithTemplateReset,
     handleLogoUpload,
+    clearLogo,
+    logoError,
+    logoStatus,
+    logoProcessing,
     setNiveauCount: (niveau: string, count: number) =>
       setForm((f) => ({ ...f, classesParNiveau: { ...f.classesParNiveau, [niveau]: count } })),
     setNiveauPrimaireCount: (niveau: string, count: number) =>

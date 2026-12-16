@@ -183,7 +183,7 @@ export class InviteOnboardingController {
 
       const passwordHash = await bcrypt.hash(String(password), 10);
 
-      const validLogo = typeof logoBase64 === 'string' && logoBase64.startsWith('data:image/') && logoBase64.length <= 2_000_000
+      const validLogo = typeof logoBase64 === 'string' && logoBase64.startsWith('data:image/') && logoBase64.length <= 2_200_000
         ? logoBase64
         : null;
 

@@ -91,6 +91,10 @@ export default function OnboardingPage() {
             suggestedCode={w.suggestedCode}
             currentLang={w.currentLang}
             handleLogoUpload={w.handleLogoUpload}
+            clearLogo={w.clearLogo}
+            logoError={w.logoError}
+            logoStatus={w.logoStatus}
+            logoProcessing={w.logoProcessing}
             onNext={w.goNext}
             onChooseMultiCompartmentGroup={() => setMultiCompartmentMode(true)}
           />

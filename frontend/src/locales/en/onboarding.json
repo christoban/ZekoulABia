@@ -247,7 +247,7 @@
         "upload": "Upload a logo",
         "change": "Change logo",
         "remove": "Remove",
-        "hint": "PNG, JPG, SVG · max 1.5 MB",
+        "hint": "PNG, JPG, WEBP, SVG · auto-compressed if large",
         "errorSize": "Logo too large (max 1.5 MB).",
         "uploaded": "Logo uploaded ✓"
       },

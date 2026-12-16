@@ -43,6 +43,10 @@ interface Props {
   suggestedCode: string | null
   currentLang: string
   handleLogoUpload: (e: React.ChangeEvent<HTMLInputElement>) => void
+  clearLogo: () => void
+  logoError: string
+  logoStatus: string
+  logoProcessing: boolean
   onNext: () => void
   onChooseMultiCompartmentGroup?: () => void
 }
@@ -72,6 +76,10 @@ export default function OnboardingStep1({
   suggestedCode,
   currentLang,
   handleLogoUpload,
+  clearLogo,
+  logoError,
+  logoStatus,
+  logoProcessing,
   onNext,
   onChooseMultiCompartmentGroup,
 }: Props) {
@@ -80,13 +88,14 @@ export default function OnboardingStep1({
     () => Boolean(form.ville) && !isKnownCameroonCity(form.ville),
   )
 
-  const orderedRegions: readonly CameroonRegion[] =
+  const selectedRegion: CameroonRegion | null =
     form.region && (CAMEROON_REGIONS as readonly string[]).includes(form.region)
-      ? [
-          form.region as CameroonRegion,
-          ...CAMEROON_REGIONS.filter((r) => r !== form.region),
-        ]
-      : CAMEROON_REGIONS
+      ? (form.region as CameroonRegion)
+      : null
+
+  const visibleRegions: readonly CameroonRegion[] = selectedRegion
+    ? [selectedRegion]
+    : CAMEROON_REGIONS
 
   const handleCitySelect = (value: string) => {
     if (value === '__OTHER__') {
@@ -332,15 +341,23 @@ export default function OnboardingStep1({
             onChange={(e) => handleCitySelect(e.target.value)}
           >
             <option value="">{t('common.selectCity')}</option>
-            {orderedRegions.map((region) => (
-              <optgroup key={region} label={region}>
-                {CAMEROON_CITIES_BY_REGION[region].map((city) => (
-                  <option key={`${region}-${city}`} value={city}>
-                    {city}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
+            {selectedRegion ? (
+              CAMEROON_CITIES_BY_REGION[selectedRegion].map((city) => (
+                <option key={`${selectedRegion}-${city}`} value={city}>
+                  {city}
+                </option>
+              ))
+            ) : (
+              visibleRegions.map((region) => (
+                <optgroup key={region} label={region}>
+                  {CAMEROON_CITIES_BY_REGION[region].map((city) => (
+                    <option key={`${region}-${city}`} value={city}>
+                      {city}
+                    </option>
+                  ))}
+                </optgroup>
+              ))
+            )}
             <option value="__OTHER__">{t('common.otherCity')}</option>
           </select>
           {customCityMode && (
@@ -396,13 +413,56 @@ export default function OnboardingStep1({
           >
             {form.logoBase64 ? <img src={form.logoBase64} alt="Logo" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <School size={28} strokeWidth={2} style={{ color: 'var(--text3)' }} />}
           </div>
-          <div>
-            <button type="button" onClick={() => logoInputRef.current?.click()} style={{ padding: '9px 16px', border: '1.5px solid var(--border2)', borderRadius: 9, background: 'var(--surface)', fontSize: 14, fontWeight: 700, color: 'var(--text2)', cursor: 'pointer', fontFamily: 'inherit', marginBottom: 6 }}>
-              {form.logoBase64 ? t('phase1.step1.logo.change') : t('phase1.step1.logo.upload')}
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <button
+              type="button"
+              disabled={logoProcessing}
+              onClick={() => logoInputRef.current?.click()}
+              style={{
+                padding: '9px 16px',
+                border: '1.5px solid var(--border2)',
+                borderRadius: 9,
+                background: 'var(--surface)',
+                fontSize: 14,
+                fontWeight: 700,
+                color: 'var(--text2)',
+                cursor: logoProcessing ? 'wait' : 'pointer',
+                opacity: logoProcessing ? 0.7 : 1,
+                fontFamily: 'inherit',
+                marginBottom: 6,
+              }}
+            >
+              {logoProcessing
+                ? (currentLang === 'en' ? 'Optimizing image...' : "Optimisation de l'image...")
+                : form.logoBase64
+                  ? t('phase1.step1.logo.change')
+                  : t('phase1.step1.logo.upload')}
             </button>
             <div style={{ fontSize: 12, color: 'var(--text3)', fontWeight: 600 }}>{t('phase1.step1.logo.hint')}</div>
+            {logoError && (
+              <div
+                role="alert"
+                style={{
+                  marginTop: 6,
+                  padding: '8px 10px',
+                  borderRadius: 8,
+                  background: 'var(--red-light)',
+                  color: 'var(--red)',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  lineHeight: 1.4,
+                }}
+              >
+                {logoError}
+              </div>
+            )}
+            {!logoError && logoStatus && (
+              <div style={{ marginTop: 6, fontSize: 12, fontWeight: 700, color: 'var(--green)' }}>
+                {logoStatus}
+              </div>
+            )}
             {form.logoBase64 && (
-              <button type="button" onClick={() => set('logoBase64')('')} style={{ marginTop: 4, fontSize: 12, fontWeight: 700, color: 'var(--red)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: 0 }}>
+              <button type="button" onClick={clearLogo} style={{ marginTop: 4, fontSize: 12, fontWeight: 700, color: 'var(--red)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: 0 }}>
                 {t('phase1.step1.logo.remove')}
               </button>
             )}

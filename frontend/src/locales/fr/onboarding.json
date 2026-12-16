@@ -247,7 +247,7 @@
         "upload": "Téléverser un logo",
         "change": "Changer le logo",
         "remove": "Supprimer",
-        "hint": "PNG, JPG, SVG · max 1.5 MB",
+        "hint": "PNG, JPG, WEBP, SVG · compression automatique si volumineux",
         "errorSize": "Logo trop volumineux (max 1.5 MB).",
         "uploaded": "Logo téléversé ✓"
       },
